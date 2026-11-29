@@ -22,6 +22,7 @@ import {
   HEARTBEAT_INTERVAL_MS,
   type AllowedEmoji,
 } from '@/lib/constants';
+import { mediaLabel } from '@/lib/format';
 import {
   computeExpectedPositionSec,
   computeNtpSample,
@@ -109,7 +110,7 @@ export function RoomClient({
     {
       id: 'initial',
       url: initialRoom.mediaUrl,
-      label: initialRoom.mediaUrl.split('/').pop()?.slice(0, 28) || 'Video saat ini',
+      label: mediaLabel(initialRoom.mediaUrl),
       type: initialRoom.mediaType,
     },
   ]);
@@ -323,7 +324,7 @@ export function RoomClient({
           .map((item) => ({
             id: item.id,
             url: item.mediaUrl,
-            label: item.displayName,
+            label: mediaLabel(item.mediaUrl),
             type: item.mediaType,
           }));
         return added.length > 0 ? [...prev, ...added] : prev;
@@ -339,7 +340,7 @@ export function RoomClient({
       setMediaType(payload.mediaType);
       setLibrary((prev) => [
         ...prev.filter((item) => item.url !== payload.mediaUrl),
-        { id: `media-${Date.now()}`, url: payload.mediaUrl, label: payload.by, type: payload.mediaType },
+        { id: `media-${Date.now()}`, url: payload.mediaUrl, label: mediaLabel(payload.mediaUrl), type: payload.mediaType },
       ]);
       setIsPlaying(false);
       playerRef.current?.pause();
@@ -832,6 +833,7 @@ export function RoomClient({
                 socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
               }
               onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
+              onQueueAdvance={() => socketRef.current?.emit('queue:advance')}
               onSelect={(item) =>
                 isHost
                   ? socketRef.current?.emit('media:set', { mediaUrl: item.url })

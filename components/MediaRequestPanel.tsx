@@ -2,6 +2,7 @@
 
 import { Check, Film, ListVideo, Play, Send, Upload, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { mediaLabel } from '@/lib/format';
 import type { MediaRequestItem } from '@/server/types';
 
 export type MediaLibraryItem = {
@@ -26,6 +27,7 @@ type MediaRequestPanelProps = {
   onRequest: (mediaUrl: string) => void;
   onDecision: (requestId: string, mediaUrl: string, accept: boolean) => void;
   onQueueNext: (requestId: string) => void;
+  onQueueAdvance: () => void;
   onSelect: (item: MediaLibraryItem) => void;
   onUpload: (file: File, kind: 'video' | 'subtitle') => void;
 };
@@ -35,18 +37,6 @@ const STATUS_LABEL = {
   accepted: 'Diantrekan',
   rejected: 'Ditolak',
 } as const;
-
-/**
- * Returns a short, human-readable media title from a URL.
- *
- * @param mediaUrl Video URL or local media path.
- * @returns Last URL segment, or a fallback label.
- */
-function mediaLabel(mediaUrl: string): string {
-  if (mediaUrl.startsWith('/api/media/')) return `Video lokal ${mediaUrl.slice(-9, -4)}`;
-  const tail = mediaUrl.split('/').pop() ?? '';
-  return tail.length > 34 ? `${tail.slice(0, 34)}…` : tail || 'Video dari peserta';
-}
 
 /**
  * Watch queue: guests send films, hosts put them in order or play them immediately.
@@ -59,6 +49,7 @@ function mediaLabel(mediaUrl: string): string {
  * @param onRequest Sends a guest proposal.
  * @param onDecision Plays now or rejects a request (host).
  * @param onQueueNext Adds a request to the upcoming queue (host).
+ * @param onQueueAdvance Plays the next accepted request immediately (host).
  * @param onSelect Plays a library item directly (host).
  * @param onUpload Uploads a local video or subtitle file.
  * @returns Rendered queue panel.
@@ -72,6 +63,7 @@ export function MediaRequestPanel({
   onRequest,
   onDecision,
   onQueueNext,
+  onQueueAdvance,
   onSelect,
   onUpload,
 }: MediaRequestPanelProps) {
@@ -97,7 +89,20 @@ export function MediaRequestPanel({
             {requests.length}
           </span>
         </div>
-        {isHost && <span className="text-[11px] text-slate-500">Host mengatur urutan</span>}
+        {isHost &&
+          (requests.length > 0 ? (
+            <button
+              type="button"
+              onClick={onQueueAdvance}
+              disabled={disabled || !requests.some((item) => item.status === 'accepted')}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50"
+            >
+              <Play className="h-3 w-3" aria-hidden="true" />
+              Putar berikutnya
+            </button>
+          ) : (
+            <span className="text-[11px] text-slate-500">Host mengatur urutan</span>
+          ))}
       </div>
 
       {requests.length === 0 ? (

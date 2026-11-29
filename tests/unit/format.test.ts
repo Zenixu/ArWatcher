@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlaybackTime, formatTimestampSec } from '@/lib/format';
+import { formatPlaybackTime, formatTimestampSec, mediaLabel } from '@/lib/format';
 
 describe('formatTimestampSec', () => {
   it('keeps the bookmark export format padded to MM:SS', () => {
     expect(formatTimestampSec(5)).toBe('00:05');
     expect(formatTimestampSec(125)).toBe('02:05');
+  });
+});
+
+describe('mediaLabel', () => {
+  it('labels YouTube links by video id', () => {
+    expect(mediaLabel('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('YouTube dQw4w9WgXcQ');
+  });
+
+  it('keeps local demo and upload labels short', () => {
+    expect(mediaLabel('/demo/sample.mp4')).toBe('sample.mp4');
+    expect(mediaLabel('/api/media/12345678-1234-1234-1234-123456789012.mp4')).toBe('Video lokal 89012');
   });
 });
 

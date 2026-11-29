@@ -21,6 +21,30 @@ export function formatTimestampSec(seconds: number): string {
 }
 
 /**
+ * Extracts a readable media title from a room URL for queue and library labels.
+ *
+ * @param mediaUrl Video URL or local upload path.
+ * @returns Short label with a fallback for unknown media.
+ */
+export function mediaLabel(mediaUrl: string): string {
+  if (mediaUrl.startsWith('/api/media/')) return `Video lokal ${mediaUrl.slice(-9, -4)}`;
+
+  try {
+    const parsed = new URL(mediaUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host.includes('youtube') || host === 'youtu.be') {
+      const id = parsed.searchParams.get('v') ?? parsed.pathname.split('/').filter(Boolean).pop() ?? '';
+      return `YouTube ${id.slice(0, 14)}`;
+    }
+  } catch {
+    // Relative paths are handled below.
+  }
+
+  const tail = mediaUrl.split('/').pop() ?? '';
+  return tail.length > 34 ? `${tail.slice(0, 34)}…` : tail || 'Video dari peserta';
+}
+
+/**
  * Formats a seek target for the guest notice, including duration when known.
  *
  * @param positionSec Target playback position in seconds.

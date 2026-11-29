@@ -12,9 +12,10 @@ import {
 } from 'react';
 import ReactPlayer from 'react-player';
 import {
-  GUEST_CONTROLS_VISIBLE_MS,
+  OVERLAY_CONTROLS_VISIBLE_MS,
   SEEK_NOTICE_VISIBLE_MS,
   YOUTUBE_CAPTION_POLL_MS,
+  YOUTUBE_END_THRESHOLD_SEC,
   YOUTUBE_SEEK_POLL_MS,
 } from '@/lib/constants';
 import { formatPlaybackTime } from '@/lib/format';
@@ -71,8 +72,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
   ) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const guestControlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const overlayControlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastSeekNoticeIdRef = useRef(0);
+    const autoAdvanceStateRef = useRef<{ mediaUrl: string; done: boolean }>({ mediaUrl: '', done: false });
     const suppressEmitUntilRef = useRef<number>(0);
     const lastPollRef = useRef<{ timeSec: number; wallMs: number; playing: boolean }>({
       timeSec: 0,
@@ -89,7 +91,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [durationSec, setDurationSec] = useState(0);
     const [playbackTimeSec, setPlaybackTimeSec] = useState(0);
     const [buffering, setBuffering] = useState(false);
-    const [guestControlsVisible, setGuestControlsVisible] = useState(false);
+    const [overlayControlsVisible, setOverlayControlsVisible] = useState(false);
     const [seekToast, setSeekToast] = useState<string | null>(null);
 
     useEffect(() => {
@@ -98,20 +100,20 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       return () => document.removeEventListener('fullscreenchange', onChange);
     }, []);
 
-    // Guest overlays appear only after a touch and disappear after a short idle.
-    function revealGuestControls() {
-      if (isHost || readOnly) return;
-      setGuestControlsVisible(true);
-      if (guestControlsTimerRef.current) clearTimeout(guestControlsTimerRef.current);
-      guestControlsTimerRef.current = setTimeout(
-        () => setGuestControlsVisible(false),
-        GUEST_CONTROLS_VISIBLE_MS,
+    // Player overlays appear after a touch and disappear after a short idle.
+    function revealOverlayControls() {
+      if (readOnly) return;
+      setOverlayControlsVisible(true);
+      if (overlayControlsTimerRef.current) clearTimeout(overlayControlsTimerRef.current);
+      overlayControlsTimerRef.current = setTimeout(
+        () => setOverlayControlsVisible(false),
+        OVERLAY_CONTROLS_VISIBLE_MS,
       );
     }
 
     useEffect(() => {
       return () => {
-        if (guestControlsTimerRef.current) clearTimeout(guestControlsTimerRef.current);
+        if (overlayControlsTimerRef.current) clearTimeout(overlayControlsTimerRef.current);
       };
     }, []);
 
@@ -234,10 +236,22 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         setPlaybackTimeSec(actual);
         const duration = Number(el.duration || 0);
         if (Number.isFinite(duration) && Math.abs(duration - durationSec) > 0.5) setDurationSec(duration);
+        if (autoAdvanceStateRef.current.mediaUrl !== mediaUrl) {
+          autoAdvanceStateRef.current = { mediaUrl, done: false };
+        }
+        if (
+          wasPlaying &&
+          duration > YOUTUBE_END_THRESHOLD_SEC &&
+          actual >= duration - YOUTUBE_END_THRESHOLD_SEC &&
+          !autoAdvanceStateRef.current.done
+        ) {
+          autoAdvanceStateRef.current.done = true;
+          onMediaEnded();
+        }
       }, YOUTUBE_SEEK_POLL_MS);
 
       return () => clearInterval(interval);
-    }, [durationSec, isHost, mediaType, onHostAction, readOnly]);
+    }, [durationSec, isHost, mediaType, mediaUrl, onHostAction, onMediaEnded, readOnly]);
 
     // Mirror the host's YouTube caption track: there is no YT API event for a CC toggle.
     useEffect(() => {
@@ -388,13 +402,14 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const visibleMoments = durationSec > 0
       ? momentPositions.filter((position) => position >= 0 && position <= durationSec)
       : [];
+    const showStatusHud = !readOnly && (isHost && mediaType !== 'youtube' ? true : overlayControlsVisible);
 
     return (
       <div
         ref={containerRef}
-        onPointerMove={revealGuestControls}
-        onPointerDown={revealGuestControls}
-        onFocusCapture={revealGuestControls}
+        onPointerMove={revealOverlayControls}
+        onPointerDown={revealOverlayControls}
+        onFocusCapture={revealOverlayControls}
         className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl"
       >
         {readOnly ? (
@@ -449,7 +464,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </video>
         )}
 
-        {mediaType === 'youtube' && isHost && !readOnly && (
+        {mediaType === 'youtube' && isHost && !readOnly && overlayControlsVisible && (
           <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 shadow-lg">
             <button
               type="button"
@@ -492,7 +507,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!readOnly && (!isHost || guestControlsVisible) && (
+        {showStatusHud && (
           <div className="pointer-events-none absolute top-3 left-3 z-20 max-w-[70%]">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-amber-300">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
@@ -504,7 +519,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!readOnly && durationSec > 0 && visibleMoments.length > 0 && (!isHost || guestControlsVisible) && (
+        {showStatusHud && durationSec > 0 && visibleMoments.length > 0 && (
           <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-slate-100/15">
             {visibleMoments.map((position, index) => (
               <span
@@ -535,7 +550,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {/* Guest volume is local; playback position and host controls stay untouched. */}
-        {!isHost && !readOnly && guestControlsVisible && (
+        {!isHost && !readOnly && overlayControlsVisible && (
           <div className="absolute top-3 right-3 z-30 flex min-h-11 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/90 px-3 shadow">
             <span className="text-xs font-medium text-slate-400">Volume Anda</span>
             <button
@@ -567,7 +582,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!isHost && !readOnly && guestControlsVisible && (
+        {!isHost && !readOnly && overlayControlsVisible && (
           <button
             type="button"
             aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
@@ -605,7 +620,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!isHost && !readOnly && guestControlsVisible && (
+        {!isHost && !readOnly && overlayControlsVisible && (
           <button
             type="button"
             onClick={onResyncClick}
