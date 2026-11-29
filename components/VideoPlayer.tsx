@@ -10,7 +10,13 @@ import {
   useState,
 } from 'react';
 import ReactPlayer from 'react-player';
-import { YOUTUBE_CAPTION_POLL_MS, YOUTUBE_SEEK_POLL_MS } from '@/lib/constants';
+import {
+  GUEST_CONTROLS_VISIBLE_MS,
+  SEEK_NOTICE_VISIBLE_MS,
+  YOUTUBE_CAPTION_POLL_MS,
+  YOUTUBE_SEEK_POLL_MS,
+} from '@/lib/constants';
+import { formatPlaybackTime } from '@/lib/format';
 import { detectSeekJump } from '@/lib/sync';
 
 export type VideoPlayerHandle = {
@@ -29,6 +35,7 @@ type VideoPlayerProps = {
   mediaTitle: string | null;
   momentPositions: number[];
   connectionLost: boolean;
+  seekNotice: { id: number; positionSec: number } | null;
   isHost: boolean;
   readOnly: boolean;
   isPlaying: boolean;
@@ -49,6 +56,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       mediaTitle,
       momentPositions,
       connectionLost,
+      seekNotice,
       isHost,
       readOnly,
       isPlaying,
@@ -62,6 +70,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
   ) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
+    const guestControlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastSeekNoticeIdRef = useRef(0);
     const suppressEmitUntilRef = useRef<number>(0);
     const lastPollRef = useRef<{ timeSec: number; wallMs: number; playing: boolean }>({
       timeSec: 0,
@@ -77,12 +87,39 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [durationSec, setDurationSec] = useState(0);
     const [buffering, setBuffering] = useState(false);
+    const [guestControlsVisible, setGuestControlsVisible] = useState(false);
+    const [seekToast, setSeekToast] = useState<string | null>(null);
 
     useEffect(() => {
       const onChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
       document.addEventListener('fullscreenchange', onChange);
       return () => document.removeEventListener('fullscreenchange', onChange);
     }, []);
+
+    // Guest overlays appear only after a touch and disappear after a short idle.
+    function revealGuestControls() {
+      if (isHost || readOnly) return;
+      setGuestControlsVisible(true);
+      if (guestControlsTimerRef.current) clearTimeout(guestControlsTimerRef.current);
+      guestControlsTimerRef.current = setTimeout(
+        () => setGuestControlsVisible(false),
+        GUEST_CONTROLS_VISIBLE_MS,
+      );
+    }
+
+    useEffect(() => {
+      return () => {
+        if (guestControlsTimerRef.current) clearTimeout(guestControlsTimerRef.current);
+      };
+    }, []);
+
+    useEffect(() => {
+      if (!seekNotice || readOnly || seekNotice.id === lastSeekNoticeIdRef.current) return;
+      lastSeekNoticeIdRef.current = seekNotice.id;
+      setSeekToast(formatPlaybackTime(seekNotice.positionSec, durationSec));
+      const timer = setTimeout(() => setSeekToast(null), SEEK_NOTICE_VISIBLE_MS);
+      return () => clearTimeout(timer);
+    }, [durationSec, readOnly, seekNotice]);
 
     useEffect(() => {
       setYtPlaying(isPlaying && !readOnly);
@@ -322,7 +359,13 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       : [];
 
     return (
-      <div ref={containerRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl">
+      <div
+        ref={containerRef}
+        onPointerMove={revealGuestControls}
+        onPointerDown={revealGuestControls}
+        onFocusCapture={revealGuestControls}
+        className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl"
+      >
         {readOnly ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-950 px-6 text-center">
             <Film className="h-8 w-8 text-amber-400" aria-hidden="true" />
@@ -373,7 +416,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </video>
         )}
 
-        {!readOnly && (
+        {!readOnly && (!isHost || guestControlsVisible) && (
           <div className="pointer-events-none absolute top-3 left-3 z-20 max-w-[70%]">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-amber-300">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
@@ -385,7 +428,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!readOnly && durationSec > 0 && visibleMoments.length > 0 && (
+        {!readOnly && durationSec > 0 && visibleMoments.length > 0 && (!isHost || guestControlsVisible) && (
           <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-slate-100/15">
             {visibleMoments.map((position, index) => (
               <span
@@ -398,6 +441,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
+        {seekToast && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-amber-400/40 bg-slate-950/90 px-3 py-1.5 text-xs font-medium text-amber-200 shadow-lg"
+          >
+            Loncat ke {seekToast}
+          </div>
+        )}
+
         {/* Prevent guest clicks from directly toggling local playback outside host sync. */}
         {!isHost && !readOnly && (
           <div
@@ -407,7 +459,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {/* Guest volume is local; playback position and host controls stay untouched. */}
-        {!isHost && !readOnly && (
+        {!isHost && !readOnly && guestControlsVisible && (
           <div className="absolute top-3 right-3 z-30 flex min-h-11 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/90 px-3 shadow">
             <span className="text-xs font-medium text-slate-400">Volume Anda</span>
             <button
@@ -439,7 +491,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!isHost && !readOnly && (
+        {!isHost && !readOnly && guestControlsVisible && (
           <button
             type="button"
             aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
@@ -477,7 +529,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
-        {!isHost && !readOnly && (
+        {!isHost && !readOnly && guestControlsVisible && (
           <button
             type="button"
             onClick={onResyncClick}

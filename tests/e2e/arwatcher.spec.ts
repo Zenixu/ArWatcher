@@ -43,7 +43,9 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();
   await expect(guestPage).toHaveURL(new RegExp(`/room/${roomCode}$`), { timeout: 15_000 });
 
-  // Wait for both sockets to connect.
+  // Wait for both sockets to connect. Guest HUD is hidden until the player is touched.
+  await expect(guestPage.getByLabel('Volume lokal')).toBeHidden();
+  await guestPage.locator('[aria-label="Playback dikontrol oleh host"]').click();
   await expect(guestPage.getByLabel('Volume lokal')).toBeVisible();
   await expect(guestPage.getByRole('button', { name: 'Masuk fullscreen' })).toBeVisible();
   await expect(guestPage.getByRole('button', { name: /Request · sample.mp4/ })).toBeVisible();
@@ -59,6 +61,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
     }
   });
 
+  await expect(guestPage.getByText(/Loncat ke 0:12/)).toBeVisible({ timeout: 3000 });
   await expect
     .poll(
       async () => {
@@ -83,10 +86,14 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
     )
     .toBe(true);
 
-  // 4. Chat & Tandai Momen verification.
+  // 4. Chat & Tandai Momen verification. Chat is a floating half-screen panel.
+  await guestPage.getByRole('button', { name: 'Buka chat' }).click();
+  await hostPage.getByRole('button', { name: 'Buka chat' }).click();
   await hostPage.getByPlaceholder(/Tulis pesan/i).fill('Halo dari host E2E');
   await hostPage.getByRole('button', { name: 'Kirim pesan' }).click();
   await expect(guestPage.getByText('Halo dari host E2E')).toBeVisible();
+  await hostPage.getByRole('button', { name: 'Tutup chat' }).click();
+  await guestPage.getByRole('button', { name: 'Tutup chat' }).click();
 
   await guestPage.getByPlaceholder(/Catat momen/i).fill('Momen E2E dari Rani');
   await guestPage.getByRole('button', { name: 'Tandai' }).click();

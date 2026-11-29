@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquare, Send } from 'lucide-react';
+import { MessageSquare, Send, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { CHAT_MAX_LENGTH } from '@/lib/constants';
 import type { ChatMessageItem } from '@/server/types';
@@ -11,6 +11,8 @@ type ChatPanelProps = {
   loadingOlder: boolean;
   isMuted: boolean;
   readOnly: boolean;
+  floating?: boolean;
+  onClose?: () => void;
   onLoadOlder: () => void;
   onSendMessage: (body: string) => void;
 };
@@ -21,6 +23,8 @@ export function ChatPanel({
   loadingOlder,
   isMuted,
   readOnly,
+  floating = false,
+  onClose,
   onLoadOlder,
   onSendMessage,
 }: ChatPanelProps) {
@@ -35,22 +39,40 @@ export function ChatPanel({
   }
 
   return (
-    <section className="flex h-[360px] flex-col rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-      <div className="mb-3 flex items-center justify-between">
+    <section
+      className={
+        floating
+          ? 'flex h-full flex-col p-4'
+          : 'flex h-[360px] flex-col rounded-2xl border border-slate-800 bg-slate-900/80 p-4'
+      }
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-amber-400" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">Chat Room</h2>
         </div>
-        {hasOlder && (
-          <button
-            type="button"
-            disabled={loadingOlder}
-            onClick={onLoadOlder}
-            className="text-xs font-medium text-sky-400 hover:text-sky-300 disabled:opacity-50"
-          >
-            {loadingOlder ? 'Memuat...' : 'Muat pesan lama'}
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {hasOlder && (
+            <button
+              type="button"
+              disabled={loadingOlder}
+              onClick={onLoadOlder}
+              className="text-xs font-medium text-sky-400 hover:text-sky-300 disabled:opacity-50"
+            >
+              {loadingOlder ? 'Memuat...' : 'Muat pesan lama'}
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup chat"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">

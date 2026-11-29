@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   Lock,
+  MessageSquare,
   Power,
   Radio,
   Settings,
@@ -123,6 +124,9 @@ export function RoomClient({
     phase: 'uploading' | 'processing';
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
+  const seekNoticeIdRef = useRef(0);
 
   const readOnly = roomStatus === 'closed';
 
@@ -305,6 +309,10 @@ export function RoomClient({
         isPlaying: payload.isPlaying,
         forceSeek: payload.action === 'seek',
       });
+      if (payload.action === 'seek' && !isHost) {
+        seekNoticeIdRef.current += 1;
+        setSeekNotice({ id: seekNoticeIdRef.current, positionSec: payload.positionSec });
+      }
     });
 
     socket.on('queue:update', (payload: { queue: MediaRequestItem[] }) => {
@@ -647,6 +655,17 @@ export function RoomClient({
               Pengaturan
             </button>
 
+            <button
+              type="button"
+              onClick={() => setChatOpen((open) => !open)}
+              aria-expanded={chatOpen}
+              aria-label={chatOpen ? 'Sembunyikan chat' : 'Buka chat'}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+            >
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              Chat
+            </button>
+
             <Link
               href="/settings"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
@@ -779,6 +798,7 @@ export function RoomClient({
               mediaTitle={library.find((item) => item.url === mediaUrl)?.label ?? null}
               momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
               connectionLost={!hostOnline && !isHost && !readOnly}
+              seekNotice={seekNotice}
               onCaptionChange={handleCaptionChange}
               isHost={isHost}
               readOnly={readOnly}
@@ -855,19 +875,37 @@ export function RoomClient({
               }
               onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
             />
+          </aside>
+        </div>
+      </main>
 
+      {chatOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Tutup overlay chat"
+            onClick={() => setChatOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-slate-950/50"
+          />
+          <aside
+            role="dialog"
+            aria-label="Chat Room"
+            className="fixed inset-y-0 right-0 z-50 w-full border-l border-slate-800 bg-slate-950/95 shadow-2xl backdrop-blur sm:w-1/2 lg:w-[42%]"
+          >
             <ChatPanel
               messages={messages}
               hasOlder={Boolean(nextCursor)}
               loadingOlder={loadingOlder}
               isMuted={isMuted}
               readOnly={readOnly}
+              floating
+              onClose={() => setChatOpen(false)}
               onLoadOlder={handleLoadOlderMessages}
               onSendMessage={(body) => socketRef.current?.emit('chat:send', { body })}
             />
           </aside>
-        </div>
-      </main>
+        </>
+      )}
     </div>
   );
 }
