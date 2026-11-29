@@ -1,0 +1,759 @@
+'use client';
+
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Copy,
+  Lock,
+  Power,
+  Radio,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import {
+  CLOCK_SYNC_REFRESH_MS,
+  CLOCK_SYNC_SAMPLE_COUNT,
+  HEARTBEAT_INTERVAL_MS,
+  type AllowedEmoji,
+} from '@/lib/constants';
+import {
+  computeExpectedPositionSec,
+  computeNtpSample,
+  evaluateDriftCorrection,
+  pickBestClockOffset,
+  type NtpSample,
+} from '@/lib/sync';
+import type { BookmarkItem, ChatMessageItem, MediaRequestItem, SyncStatePayload } from '@/server/types';
+import { uploadLocalFile, type UploadKind } from '@/lib/upload-client';
+import { ChatPanel } from './ChatPanel';
+import { MediaRequestPanel, type MediaLibraryItem } from './MediaRequestPanel';
+import { MomentMarker } from './MomentMarker';
+import { ParticipantList, type PresenceMember } from './ParticipantList';
+import { ReactionOverlay, type FloatingReaction } from './ReactionOverlay';
+import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer';
+
+export type InitialRoomAccess = {
+  code: string;
+  mediaUrl: string;
+  mediaType: 'youtube' | 'mp4' | 'hls';
+  status: 'active' | 'closed';
+  hostId: string;
+  role: 'host' | 'guest';
+  isMuted: boolean;
+  expiresAt: string;
+};
+
+type RoomClientProps = {
+  initialRoom: InitialRoomAccess;
+  currentUser: {
+    userId: string;
+    displayName: string;
+  };
+  initialClosedMessages?: ChatMessageItem[];
+  initialClosedNextCursor?: string | null;
+  initialClosedBookmarks?: BookmarkItem[];
+};
+
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001';
+
+export function RoomClient({
+  initialRoom,
+  currentUser,
+  initialClosedMessages = [],
+  initialClosedNextCursor = null,
+  initialClosedBookmarks = [],
+}: RoomClientProps) {
+  const isHost = initialRoom.role === 'host';
+  const playerRef = useRef<VideoPlayerHandle | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const isBufferingRef = useRef(false);
+  const ntpSamplesRef = useRef<NtpSample[]>([]);
+  const clockOffsetMsRef = useRef(0);
+  const syncAnchorRef = useRef<{ positionSec: number; serverTime: number; isPlaying: boolean }>({
+    positionSec: 0,
+    serverTime: 0,
+    isPlaying: false,
+  });
+  const lastHostActionRef = useRef<{ action: string; at: number }>({ action: '', at: 0 });
+
+  const [roomStatus, setRoomStatus] = useState<'active' | 'closed'>(initialRoom.status);
+  const [connected, setConnected] = useState(false);
+  const [hostOnline, setHostOnline] = useState(true);
+  const [hostAutoPaused, setHostAutoPaused] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(initialRoom.isMuted);
+  const [members, setMembers] = useState<PresenceMember[]>([]);
+  const [messages, setMessages] = useState<ChatMessageItem[]>(initialClosedMessages);
+  const [nextCursor, setNextCursor] = useState<string | null>(initialClosedNextCursor);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(initialClosedBookmarks);
+  const [mediaUrl, setMediaUrl] = useState(initialRoom.mediaUrl);
+  const [mediaType, setMediaType] = useState(initialRoom.mediaType);
+  const [mediaRequests, setMediaRequests] = useState<MediaRequestItem[]>([]);
+  const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null);
+  const [captionLanguageCode, setCaptionLanguageCode] = useState<string | null>(null);
+  const [library, setLibrary] = useState<MediaLibraryItem[]>([
+    {
+      id: 'initial',
+      url: initialRoom.mediaUrl,
+      label: initialRoom.mediaUrl.split('/').pop()?.slice(0, 28) || 'Video saat ini',
+      type: initialRoom.mediaType,
+    },
+  ]);
+  const [reactions, setReactions] = useState<FloatingReaction[]>([]);
+  const [syncLabel, setSyncLabel] = useState<string>(
+    initialRoom.status === 'closed' ? 'Arsip baca-saja' : 'Menghubungkan...',
+  );
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [uploadState, setUploadState] = useState<{
+    fileName: string;
+    percent: number;
+    phase: 'uploading' | 'processing';
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const readOnly = roomStatus === 'closed';
+
+  const applySyncSnapshot = useCallback(
+    async (snapshot: {
+      positionSec: number;
+      serverTime: number;
+      isPlaying: boolean;
+      forceSeek?: boolean;
+    }) => {
+      syncAnchorRef.current = {
+        positionSec: snapshot.positionSec,
+        serverTime: snapshot.serverTime,
+        isPlaying: snapshot.isPlaying,
+      };
+      setIsPlaying(snapshot.isPlaying);
+
+      const player = playerRef.current;
+      if (!player) return;
+
+      if (isHost) {
+        if (snapshot.forceSeek) {
+          player.seekTo(snapshot.positionSec);
+          if (snapshot.isPlaying) {
+            await player.play();
+          } else {
+            player.pause();
+          }
+        }
+        setSyncLabel('Anda mengontrol playback (Host)');
+        return;
+      }
+
+      if (isBufferingRef.current) {
+        setSyncLabel('Buffering — menunggu pemutaran stabil');
+        return;
+      }
+
+      const expected = computeExpectedPositionSec({
+        positionSec: snapshot.positionSec,
+        serverTime: snapshot.serverTime,
+        isPlaying: snapshot.isPlaying,
+        clockOffsetMs: clockOffsetMsRef.current,
+        clientNowMs: Date.now(),
+      });
+
+      const current = player.getCurrentTime();
+      const correction = evaluateDriftCorrection(current, expected, mediaType);
+
+      if (snapshot.forceSeek || correction.action === 'seek') {
+        player.setPlaybackRate(1);
+        player.seekTo(expected);
+        setSyncLabel(`Resync (${correction.driftSec.toFixed(2)}s)`);
+      } else if (correction.action === 'rate') {
+        player.setPlaybackRate(correction.playbackRate);
+        setSyncLabel(`Menyesuaikan laju (${correction.playbackRate}x)`);
+      } else {
+        player.setPlaybackRate(1);
+        setSyncLabel('Mengikuti host (sinkron)');
+      }
+
+      if (snapshot.isPlaying) {
+        await player.play();
+      } else {
+        player.pause();
+      }
+    },
+    [mediaType, isHost],
+  );
+
+  const triggerClockBurst = useCallback((socket: Socket) => {
+    for (let i = 0; i < CLOCK_SYNC_SAMPLE_COUNT; i += 1) {
+      setTimeout(() => {
+        if (socket.connected) {
+          socket.emit('clock:ping', { t0: Date.now() });
+        }
+      }, i * 120);
+    }
+  }, []);
+
+  const handleCaptionChange = useCallback((languageCode: string | null) => {
+    socketRef.current?.emit('caption:set', { languageCode });
+  }, []);
+
+  useEffect(() => {
+    if (readOnly) return;
+
+    const socket = io(SOCKET_URL, {
+      transports: ['websocket', 'polling'],
+      auth: async (cb) => {
+        try {
+          const res = await fetch('/api/socket-token', { method: 'POST' });
+          if (!res.ok) {
+            cb({ token: '' });
+            return;
+          }
+          const data = (await res.json()) as { token?: string };
+          cb({ token: data.token || '' });
+        } catch {
+          cb({ token: '' });
+        }
+      },
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      setConnected(true);
+      setErrorBanner(null);
+      ntpSamplesRef.current = [];
+      triggerClockBurst(socket);
+      socket.emit('room:join', { code: initialRoom.code });
+    });
+
+    socket.on('disconnect', () => {
+      setConnected(false);
+      setSyncLabel('Koneksi terputus, mencoba ulang...');
+    });
+
+    socket.on('connect_error', () => {
+      setConnected(false);
+      setSyncLabel('Menunggu autentikasi ulang socket...');
+    });
+
+    socket.on('clock:pong', (payload: { t0: number; serverTime: number }) => {
+      const sample = computeNtpSample(payload.t0, payload.serverTime, Date.now());
+      ntpSamplesRef.current = [...ntpSamplesRef.current.slice(-7), sample];
+      clockOffsetMsRef.current = pickBestClockOffset(ntpSamplesRef.current);
+    });
+
+    socket.on(
+      'room:state',
+      (payload: {
+        room: {
+          isPlaying: boolean;
+          positionSec: number;
+          status: 'active' | 'closed';
+          mediaUrl: string;
+          mediaType: 'youtube' | 'mp4' | 'hls';
+          subtitleUrl: string | null;
+          captionLanguageCode: string | null;
+        };
+        members: PresenceMember[];
+        messages: ChatMessageItem[];
+        bookmarks: BookmarkItem[];
+        hostOnline: boolean;
+        serverTime: number;
+      }) => {
+        setMembers(payload.members);
+        setMessages(payload.messages);
+        setNextCursor(payload.messages[0]?.id ?? null);
+        setBookmarks(payload.bookmarks);
+        setHostOnline(payload.hostOnline);
+        setRoomStatus(payload.room.status);
+        setMediaUrl(payload.room.mediaUrl);
+        setMediaType(payload.room.mediaType);
+        setSubtitleUrl(payload.room.subtitleUrl);
+        setCaptionLanguageCode(payload.room.captionLanguageCode);
+
+        void applySyncSnapshot({
+          positionSec: payload.room.positionSec,
+          serverTime: payload.serverTime,
+          isPlaying: payload.room.isPlaying,
+          forceSeek: true,
+        });
+      },
+    );
+
+    socket.on('sync:state', (payload: SyncStatePayload) => {
+      void applySyncSnapshot({
+        positionSec: payload.positionSec,
+        serverTime: payload.serverTime,
+        isPlaying: payload.isPlaying,
+        forceSeek: payload.action === 'seek',
+      });
+    });
+
+    socket.on('media:request', (payload: MediaRequestItem) => {
+      setLibrary((prev) => [
+        ...prev.filter((item) => item.url !== payload.mediaUrl),
+        {
+          id: payload.id,
+          url: payload.mediaUrl,
+          label: payload.displayName,
+          type: payload.mediaType,
+        },
+      ]);
+      if (!isHost) return;
+      setMediaRequests((prev) => [...prev, payload]);
+    });
+
+    socket.on('media:request:resolved', (payload: { requestId: string; accepted: boolean }) => {
+      setMediaRequests((prev) => prev.filter((item) => item.id !== payload.requestId));
+      setSyncLabel(payload.accepted ? 'Request diterima host' : 'Request ditolak host');
+    });
+
+    socket.on('media:changed', (payload: { mediaUrl: string; mediaType: 'youtube' | 'mp4' | 'hls'; by: string }) => {
+      setMediaUrl(payload.mediaUrl);
+      setMediaType(payload.mediaType);
+      setLibrary((prev) => [
+        ...prev.filter((item) => item.url !== payload.mediaUrl),
+        { id: `media-${Date.now()}`, url: payload.mediaUrl, label: payload.by, type: payload.mediaType },
+      ]);
+      setIsPlaying(false);
+      playerRef.current?.pause();
+      playerRef.current?.seekTo(0);
+      setSyncLabel(`${payload.by} mengganti video. Tekan play untuk mulai bareng.`);
+    });
+
+    socket.on('subtitle:changed', (payload: { subtitleUrl: string | null; by: string }) => {
+      setSubtitleUrl(payload.subtitleUrl);
+      setSyncLabel(`${payload.by} memperbarui subtitle lokal`);
+    });
+
+    socket.on('caption:changed', (payload: { languageCode: string | null }) => {
+      setCaptionLanguageCode(payload.languageCode);
+    });
+
+    socket.on('presence:update', (payload: { members: PresenceMember[] }) => {
+      setMembers(payload.members);
+      const self = payload.members.find((m) => m.userId === currentUser.userId);
+      if (self) setIsMuted(self.isMuted);
+    });
+
+    socket.on('chat:new', (payload: { message: ChatMessageItem }) => {
+      setMessages((prev) => [...prev, payload.message]);
+    });
+
+    socket.on('reaction:new', (payload: { emoji: AllowedEmoji }) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const xOffset = Math.floor(10 + Math.random() * 75);
+      setReactions((prev) => [...prev.slice(-12), { id, emoji: payload.emoji, xOffset }]);
+      setTimeout(() => {
+        setReactions((prev) => prev.filter((item) => item.id !== id));
+      }, 1500);
+    });
+
+    socket.on('mark:new', (payload: { bookmark: BookmarkItem }) => {
+      setBookmarks((prev) =>
+        [...prev, payload.bookmark].sort((a, b) => a.positionSec - b.positionSec),
+      );
+    });
+
+    socket.on('mark:updated', (payload: { bookmark: BookmarkItem }) => {
+      setBookmarks((prev) =>
+        prev.map((item) => (item.id === payload.bookmark.id ? payload.bookmark : item)),
+      );
+    });
+
+    socket.on('mark:deleted', (payload: { bookmarkId: string }) => {
+      setBookmarks((prev) => prev.filter((item) => item.id !== payload.bookmarkId));
+    });
+
+    socket.on('room:host_status', (payload: { online: boolean; autoPaused: boolean }) => {
+      setHostOnline(payload.online);
+      setHostAutoPaused(payload.autoPaused);
+    });
+
+    socket.on('room:muted', (payload: { muted: boolean }) => {
+      setIsMuted(payload.muted);
+    });
+
+    socket.on('room:kicked', (payload: { reason: string }) => {
+      setErrorBanner(payload.reason);
+      setRoomStatus('closed');
+      socket.disconnect();
+    });
+
+    socket.on('room:closed', () => {
+      setRoomStatus('closed');
+      setIsPlaying(false);
+      playerRef.current?.pause();
+      setSyncLabel('Room ditutup oleh host (mode baca-saja)');
+    });
+
+    socket.on('room:error', (payload: { code: string; message: string }) => {
+      if (payload.code === 'ROOM_CLOSED') {
+        setRoomStatus('closed');
+      }
+      setErrorBanner(payload.message);
+    });
+
+    const clockRefreshTimer = setInterval(() => {
+      if (socket.connected) {
+        triggerClockBurst(socket);
+      }
+    }, CLOCK_SYNC_REFRESH_MS);
+
+    return () => {
+      clearInterval(clockRefreshTimer);
+      socket.emit('room:leave');
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [applySyncSnapshot, currentUser.userId, initialRoom.code, isHost, readOnly, triggerClockBurst]);
+
+  // Host sends heartbeat every 3 seconds while playing without writing to DB on each tick.
+  useEffect(() => {
+    if (!isHost || readOnly || !isPlaying) return;
+    const timer = setInterval(() => {
+      const socket = socketRef.current;
+      const player = playerRef.current;
+      if (!socket?.connected || !player) return;
+      const pos = player.getCurrentTime();
+      syncAnchorRef.current = {
+        positionSec: pos,
+        serverTime: Date.now() + clockOffsetMsRef.current,
+        isPlaying: true,
+      };
+      socket.emit('sync:heartbeat', { positionSec: pos, clientTimeMs: Date.now() });
+    }, HEARTBEAT_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [isHost, isPlaying, readOnly]);
+
+  function handleHostAction(action: 'play' | 'pause' | 'seek', positionSec: number) {
+    if (!isHost || readOnly) return;
+    // Native players can emit duplicate play/pause events while React state is still catching up.
+    if (action !== 'seek') {
+      const now = Date.now();
+      if (lastHostActionRef.current.action === action && now - lastHostActionRef.current.at < 600) return;
+      if (action === 'pause' && !isPlaying) return;
+      if (action === 'play' && isPlaying) return;
+      lastHostActionRef.current = { action, at: now };
+    }
+    const nextPlaying = action === 'play' ? true : action === 'pause' ? false : isPlaying;
+    setIsPlaying(nextPlaying);
+    syncAnchorRef.current = {
+      positionSec,
+      serverTime: Date.now() + clockOffsetMsRef.current,
+      isPlaying: nextPlaying,
+    };
+    socketRef.current?.emit('sync:action', {
+      action,
+      positionSec,
+      clientTimeMs: Date.now(),
+    });
+  }
+
+  function handleHostSeekBookmark(positionSec: number) {
+    if (!isHost || readOnly) return;
+    playerRef.current?.seekTo(positionSec);
+    handleHostAction('seek', positionSec);
+  }
+
+  async function handleUpload(file: File, kind: UploadKind) {
+    if (readOnly) return;
+    setErrorBanner(null);
+    setUploadState({ fileName: file.name, percent: 0, phase: 'uploading' });
+
+    try {
+      const data = await uploadLocalFile(file, kind, (percent) => {
+        setUploadState((prev) => (prev ? { ...prev, percent } : prev));
+      });
+      setUploadState((prev) => (prev ? { ...prev, percent: 100, phase: 'processing' } : prev));
+
+      if (kind === 'subtitle') {
+        socketRef.current?.emit('subtitle:set', { subtitleUrl: data.url });
+        setUploadState(null);
+        return;
+      }
+
+      const item: MediaLibraryItem = {
+        id: `upload-${Date.now()}`,
+        url: data.url,
+        label: file.name,
+        type: 'mp4',
+      };
+      setLibrary((prev) => [...prev, item]);
+      if (isHost) {
+        socketRef.current?.emit('media:decision', {
+          requestId: item.id,
+          mediaUrl: item.url,
+          accept: true,
+        });
+      } else {
+        socketRef.current?.emit('media:request', { mediaUrl: item.url });
+      }
+      setUploadState(null);
+    } catch (error) {
+      setErrorBanner(error instanceof Error ? error.message : 'Gagal mengunggah file');
+      setUploadState(null);
+    }
+  }
+
+  function handleAddBookmark(note: string) {
+    if (readOnly || isMuted) return;
+    const expectedSec = isHost
+      ? playerRef.current?.getCurrentTime() ?? 0
+      : computeExpectedPositionSec({
+          positionSec: syncAnchorRef.current.positionSec,
+          serverTime: syncAnchorRef.current.serverTime,
+          isPlaying: syncAnchorRef.current.isPlaying,
+          clockOffsetMs: clockOffsetMsRef.current,
+          clientNowMs: Date.now(),
+        });
+    socketRef.current?.emit('mark:add', { positionSec: expectedSec, note });
+  }
+
+  async function handleLoadOlderMessages() {
+    if (!nextCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const res = await fetch(
+        `/api/rooms/${encodeURIComponent(initialRoom.code)}/messages?cursor=${encodeURIComponent(nextCursor)}`,
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        messages: ChatMessageItem[];
+        nextCursor: string | null;
+      };
+      setMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const older = data.messages.filter((m) => !seen.has(m.id));
+        return [...older, ...prev];
+      });
+      setNextCursor(data.nextCursor);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
+  async function handleCopyRoomLink() {
+    const shareUrl = `${window.location.origin}/room/${initialRoom.code}`;
+    await navigator.clipboard.writeText(shareUrl).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-800 bg-slate-950/90 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Beranda
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-base font-bold tracking-widest text-white">
+                  {initialRoom.code}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  Room Privat
+                </span>
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                  {isHost ? 'Host' : 'Guest'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400">{syncLabel}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!readOnly && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
+                  connected
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                }`}
+              >
+                {connected ? (
+                  <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {connected ? 'Terhubung' : 'Terputus'}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCopyRoomLink}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {copied ? 'Link disalin' : 'Salin Link'}
+            </button>
+
+            {isHost && !readOnly && (
+              <button
+                type="button"
+                onClick={() => socketRef.current?.emit('room:close')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-900/60"
+              >
+                <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                Tutup Room
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-4 p-4">
+        {!hostOnline && !readOnly && !isHost && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/50 px-4 py-2.5 text-xs font-medium text-amber-200"
+          >
+            <Radio className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            {hostAutoPaused
+              ? 'Host terputus — playback dijeda sementara menunggu host kembali.'
+              : 'Koneksi host sedang terganggu...'}
+          </div>
+        )}
+
+        {readOnly && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-slate-200"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+            Room ini sudah ditutup (mode baca-saja). Anda tetap dapat membaca chat, melihat penanda momen, dan
+            mengekspor catatan.
+          </div>
+        )}
+
+        {errorBanner && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-xs text-rose-200"
+          >
+            <span>{errorBanner}</span>
+            <button
+              type="button"
+              onClick={() => setErrorBanner(null)}
+              className="text-rose-300 underline"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <VideoPlayer
+              ref={playerRef}
+              mediaUrl={mediaUrl}
+              mediaType={mediaType}
+              subtitleUrl={subtitleUrl}
+              captionLanguageCode={captionLanguageCode}
+              onCaptionChange={handleCaptionChange}
+              isHost={isHost}
+              readOnly={readOnly}
+              isPlaying={isPlaying}
+              onHostAction={handleHostAction}
+              onBufferingChange={(buffering) => {
+                isBufferingRef.current = buffering;
+                if (!buffering && !isHost && !readOnly) {
+                  void applySyncSnapshot({ ...syncAnchorRef.current, forceSeek: false });
+                }
+              }}
+              onResyncClick={() => {
+                void applySyncSnapshot({ ...syncAnchorRef.current, forceSeek: true });
+              }}
+            />
+
+            <ReactionOverlay
+              reactions={reactions}
+              disabled={readOnly || isMuted}
+              onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
+            />
+
+            <MediaRequestPanel
+              isHost={isHost}
+              requests={mediaRequests}
+              library={library}
+              disabled={readOnly || isMuted}
+              onRequest={(url) => socketRef.current?.emit('media:request', { mediaUrl: url })}
+              onDecision={(requestId, url, accept) =>
+                socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
+              }
+              onSelect={(item) =>
+                socketRef.current?.emit('media:decision', {
+                  requestId: item.id,
+                  mediaUrl: item.url,
+                  accept: true,
+                })
+              }
+              onUpload={handleUpload}
+              uploadState={uploadState}
+            />
+
+            <MomentMarker
+              bookmarks={bookmarks}
+              currentUserId={currentUser.userId}
+              isHost={isHost}
+              isMuted={isMuted}
+              readOnly={readOnly}
+              onAddBookmark={handleAddBookmark}
+              onUpdateBookmark={(bookmarkId, note) =>
+                socketRef.current?.emit('mark:update', { bookmarkId, note })
+              }
+              onDeleteBookmark={(bookmarkId) =>
+                socketRef.current?.emit('mark:delete', { bookmarkId })
+              }
+              onHostSeekBookmark={handleHostSeekBookmark}
+            />
+
+            {initialRoom.mediaUrl.startsWith('/demo/') && (
+              <p className="text-xs text-slate-400">
+                Kredit video demo: <strong>Big Buck Bunny</strong> — Blender Foundation (CC-BY 3.0).
+              </p>
+            )}
+          </div>
+
+          <aside className="space-y-4">
+            <ParticipantList
+              members={members}
+              currentUserId={currentUser.userId}
+              isHost={isHost}
+              readOnly={readOnly}
+              onToggleMute={(targetUserId, muted) =>
+                socketRef.current?.emit('member:mute', { targetUserId, muted })
+              }
+              onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
+            />
+
+            <ChatPanel
+              messages={messages}
+              hasOlder={Boolean(nextCursor)}
+              loadingOlder={loadingOlder}
+              isMuted={isMuted}
+              readOnly={readOnly}
+              onLoadOlder={handleLoadOlderMessages}
+              onSendMessage={(body) => socketRef.current?.emit('chat:send', { body })}
+            />
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}

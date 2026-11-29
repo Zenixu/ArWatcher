@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MediaType {
+  youtube
+  mp4
+  hls
+}
+
+enum RoomStatus {
+  active
+  closed
+}
+
+enum MemberRole {
+  host
+  guest
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  hostedRooms  Room[]       @relation("HostedRooms")
+  memberships  RoomMember[]
+  messages     Message[]
+  bookmarks    Bookmark[]
+}
+
+model Room {
+  id                String       @id @default(cuid())
+  code              String       @unique
+  hostId            String
+  host              User         @relation("HostedRooms", fields: [hostId], references: [id], onDelete: Cascade)
+  mediaUrl          String
+  mediaType         MediaType
+  isPlaying         Boolean      @default(false)
+  positionSec       Float        @default(0)
+  positionUpdatedAt DateTime     @default(now())
+  status            RoomStatus   @default(active)
+  expiresAt         DateTime
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  members           RoomMember[]
+  messages          Message[]
+  bookmarks         Bookmark[]
+
+  @@index([hostId])
+  @@index([status, expiresAt])
+}
+
+model RoomMember {
+  id       String     @id @default(cuid())
+  roomId   String
+  userId   String
+  role     MemberRole
+  isMuted  Boolean    @default(false)
+  kickedAt DateTime?
+  joinedAt DateTime   @default(now())
+  room     Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+}
+
+model Bookmark {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  positionSec Float
+  note        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, positionSec])
+}

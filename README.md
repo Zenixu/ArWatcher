@@ -1,0 +1,52 @@
+# ArWatcher
+
+Aplikasi web nonton bareng privat berbasis room dengan kontrol playback oleh host, chat real-time, reaksi emoji, dan fitur **Tandai Momen** (bookmark bertimestamp yang dapat diekspor ke Markdown/JSON sebagai catatan belajar).
+
+## Fitur Utama
+
+- **Autentikasi & Room Privat Berkode**: Register/login email + password (`httpOnly` cookie), kode room 6 karakter tanpa huruf ambigu (`0/O/1/I`).
+- **Sinkronisasi Real-Time**: Estimasi clock offset gaya NTP (sampel RTT terkecil), heartbeat in-memory 3 detik (tanpa DB write tiap tick), serta koreksi drift adaptif (`playbackRate` / `seek`).
+- **Kontrol Host & Auto-Pause**: Hanya host yang mengontrol `play`, `pause`, dan `seek`. Jika host terputus >5 detik, room dijeda otomatis untuk guest.
+- **Tandai Momen & Ekspor Catatan**: Penanda bertimestamp `expectedPositionSec`, edit/hapus oleh pembuat atau host, riwayat room, mode baca-saja saat room ditutup, serta ekspor ke `.md` / `.json`.
+- **Moderasi Minimal**: Host dapat mute chat, kick peserta, atau menutup room.
+- **Request Tonton & Upload Film**: Guest bisa mengirim URL, memilih dari daftar, atau upload film lokal; host memilih "Putar bareng" atau "Tolak". Film MKV/MOV di-remux ke MP4 tanpa transcode video. Subtitle `.srt`/`.vtt` ikut tersinkron.
+- **Tampilan Guest**: Volume lokal, fullscreen, dan track CC YouTube mengikuti host tanpa bisa mengubah posisi playback.
+
+## Cara Menjalankan
+
+Prasyarat: **Node.js ≥22 LTS**, **pnpm**, **Docker / Podman Compose**, dan **ffmpeg/ffprobe** untuk upload film lokal.
+
+```bash
+cp .env.example .env && pnpm dev
+```
+
+`LOCAL_UPLOAD_DIR` di `.env` menentukan folder upload sementara; kosongkan untuk memakai `./uploads`.
+Saat dijalankan di instabox, arahkan ke path di box tersebut, misalnya `LOCAL_UPLOAD_DIR=/var/lib/arwatcher/uploads`.
+File upload dihapus saat room ditutup, video/subtitle diganti, atau setelah 24 jam (sweep saat server start dan tiap jam). Data tidak disimpan permanen, jadi tidak perlu Google Drive.
+
+Script `pnpm dev` akan menjalankan:
+1. PostgreSQL via Docker/Podman Compose (`--wait` + healthcheck `pg_isready`)
+2. `prisma migrate deploy`
+3. `prisma db seed` (idempoten)
+4. Next.js (`http://localhost:3000`) dan server Socket.io (`http://localhost:3001`)
+
+### Akun & Room Demo Bawaan
+
+- **Host**: `demo@arwatcher.local` / `ArWatcherDemo2026!`
+- **Guest**: `guest@arwatcher.local` / `ArWatcherDemo2026!`
+- **Kode Room Demo**: `DEMK42` (memakai klip lokal `/demo/sample.mp4`)
+
+## Pengujian
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
+## Atribusi & Referensi
+
+- Video demo lokal `public/demo/sample.mp4` menggunakan cuplikan pendek **Big Buck Bunny** oleh **Blender Foundation** (lisensi **CC-BY 3.0**).
+- Seluruh kode ditulis mandiri. Referensi arsitektur umum sinkronisasi room dipelajari dari proyek open-source *OpenTogetherTube* dan *stremio-watch-together*.

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment
+.env
+.env*.local
+
+# Prisma generated client
+generated/
+
+# Local uploads
+uploads/
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Scratch
+tmp/
+
+# OS / Editor
+.DS_Store
+*.log

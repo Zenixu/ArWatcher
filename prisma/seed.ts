@@ -1,0 +1,115 @@
+import { prisma } from '../lib/db';
+import { hashPassword } from '../lib/password';
+
+const DEMO_HOST_EMAIL = 'demo@arwatcher.local';
+const DEMO_GUEST_EMAIL = 'guest@arwatcher.local';
+const DEMO_PASSWORD = 'ArWatcherDemo2026!';
+const DEMO_ROOM_CODE = 'DEMK42';
+const DEMO_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function main(): Promise<void> {
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const demoMediaUrl = process.env.DEMO_VIDEO_URL?.trim() || '/demo/sample.mp4';
+
+  const hostUser = await prisma.user.upsert({
+    where: { email: DEMO_HOST_EMAIL },
+    update: { displayName: 'Dimas (Host)' },
+    create: {
+      email: DEMO_HOST_EMAIL,
+      passwordHash,
+      displayName: 'Dimas (Host)',
+    },
+  });
+
+  const guestUser = await prisma.user.upsert({
+    where: { email: DEMO_GUEST_EMAIL },
+    update: { displayName: 'Rani (Guest)' },
+    create: {
+      email: DEMO_GUEST_EMAIL,
+      passwordHash,
+      displayName: 'Rani (Guest)',
+    },
+  });
+
+  const expiresAt = new Date(Date.now() + DEMO_EXPIRY_MS);
+  const demoRoom = await prisma.room.upsert({
+    where: { code: DEMO_ROOM_CODE },
+    update: {
+      status: 'active',
+      mediaUrl: demoMediaUrl,
+      mediaType: 'mp4',
+      expiresAt,
+    },
+    create: {
+      code: DEMO_ROOM_CODE,
+      hostId: hostUser.id,
+      mediaUrl: demoMediaUrl,
+      mediaType: 'mp4',
+      isPlaying: false,
+      positionSec: 0,
+      status: 'active',
+      expiresAt,
+    },
+  });
+
+  await prisma.roomMember.upsert({
+    where: { roomId_userId: { roomId: demoRoom.id, userId: hostUser.id } },
+    update: { role: 'host', kickedAt: null, isMuted: false },
+    create: { roomId: demoRoom.id, userId: hostUser.id, role: 'host' },
+  });
+
+  await prisma.roomMember.upsert({
+    where: { roomId_userId: { roomId: demoRoom.id, userId: guestUser.id } },
+    update: { role: 'guest', kickedAt: null, isMuted: false },
+    create: { roomId: demoRoom.id, userId: guestUser.id, role: 'guest' },
+  });
+
+  const messageCount = await prisma.message.count({ where: { roomId: demoRoom.id } });
+  if (messageCount === 0) {
+    await prisma.message.createMany({
+      data: [
+        {
+          roomId: demoRoom.id,
+          userId: hostUser.id,
+          body: 'Selamat datang di room demo DEMK42! Gunakan Tandai Momen untuk mencatat detik penting.',
+        },
+        {
+          roomId: demoRoom.id,
+          userId: guestUser.id,
+          body: 'Siap, saya sudah mengikuti playback host.',
+        },
+      ],
+    });
+  }
+
+  const bookmarkCount = await prisma.bookmark.count({ where: { roomId: demoRoom.id } });
+  if (bookmarkCount === 0) {
+    await prisma.bookmark.createMany({
+      data: [
+        {
+          roomId: demoRoom.id,
+          userId: hostUser.id,
+          positionSec: 5,
+          note: 'Pembukaan adegan Big Buck Bunny (CC-BY 3.0)',
+        },
+        {
+          roomId: demoRoom.id,
+          userId: guestUser.id,
+          positionSec: 18,
+          note: 'Titik uji sinkronisasi & diskusi frame',
+        },
+      ],
+    });
+  }
+
+  console.info(`Seed complete: room ${DEMO_ROOM_CODE}, host ${DEMO_HOST_EMAIL}, guest ${DEMO_GUEST_EMAIL}`);
+}
+
+main()
+  .catch((error) => {
+    console.error('Seed failed:', error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
