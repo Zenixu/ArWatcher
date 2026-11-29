@@ -402,7 +402,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const visibleMoments = durationSec > 0
       ? momentPositions.filter((position) => position >= 0 && position <= durationSec)
       : [];
-    const showStatusHud = !readOnly && (isHost && mediaType !== 'youtube' ? true : overlayControlsVisible);
+    const showStatusHud = !readOnly && mediaType !== 'youtube' && (isHost || overlayControlsVisible);
 
     return (
       <div
@@ -464,8 +464,25 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </video>
         )}
 
+        {mediaType === 'youtube' && isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center">
+            {mediaTitle && <p className="line-clamp-2 text-sm font-semibold text-slate-100">{mediaTitle}</p>}
+            <button
+              type="button"
+              onClick={handleHostPlayToggle}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Putar bareng
+            </button>
+            <p className="text-xs text-slate-400">Kontrol play, seek, dan subtitle ada di bawah saat diputar.</p>
+          </div>
+        )}
+
         {mediaType === 'youtube' && isHost && !readOnly && overlayControlsVisible && (
-          <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 shadow-lg">
+          <>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-slate-950 to-transparent" />
+            <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 shadow-lg">
             <button
               type="button"
               onClick={handleHostPlayToggle}
@@ -504,7 +521,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-          </div>
+            </div>
+          </>
         )}
 
         {showStatusHud && (
