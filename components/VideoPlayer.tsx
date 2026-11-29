@@ -1,13 +1,14 @@
 'use client';
 
 import Hls from 'hls.js';
-import { AlertTriangle, Film, Maximize2, Minimize2, Play, RefreshCw, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Captions, Film, Maximize2, Minimize2, Pause, Play, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
+  type ChangeEvent,
 } from 'react';
 import ReactPlayer from 'react-player';
 import {
@@ -86,6 +87,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [localMuted, setLocalMuted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [durationSec, setDurationSec] = useState(0);
+    const [playbackTimeSec, setPlaybackTimeSec] = useState(0);
     const [buffering, setBuffering] = useState(false);
     const [guestControlsVisible, setGuestControlsVisible] = useState(false);
     const [seekToast, setSeekToast] = useState<string | null>(null);
@@ -229,6 +231,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         }
 
         lastPollRef.current = { timeSec: actual, wallMs: now, playing: wasPlaying };
+        setPlaybackTimeSec(actual);
         const duration = Number(el.duration || 0);
         if (Number.isFinite(duration) && Math.abs(duration - durationSec) > 0.5) setDurationSec(duration);
       }, YOUTUBE_SEEK_POLL_MS);
@@ -293,6 +296,34 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
     function handleEnded() {
       if (isHost && !readOnly) onMediaEnded();
+    }
+
+    function handleHostPlayToggle() {
+      const el = videoRef.current;
+      if (!el) return;
+      if (ytPlaying) el.pause();
+      else void el.play().catch(() => setAutoplayBlocked(true));
+    }
+
+    function handleHostSeek(event: ChangeEvent<HTMLInputElement>) {
+      const el = videoRef.current;
+      if (!el) return;
+      const next = Number(event.target.value);
+      suppressEmitUntilRef.current = Date.now() + 350;
+      el.currentTime = next;
+      setPlaybackTimeSec(next);
+      onHostAction('seek', next);
+    }
+
+    function handleCaptionCycle() {
+      const tracks = Array.from(videoRef.current?.textTracks ?? []);
+      if (tracks.length === 0 || !onCaptionChange) return;
+      const activeIndex = tracks.findIndex((track) => track.mode === 'showing');
+      const nextIndex = (activeIndex + 1) % (tracks.length + 1);
+      tracks.forEach((track, index) => {
+        track.mode = index === nextIndex ? 'showing' : 'disabled';
+      });
+      onCaptionChange(nextIndex === tracks.length ? null : tracks[nextIndex]?.language ?? null);
     }
 
     function handleNativePlay() {
@@ -375,13 +406,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             </p>
           </div>
         ) : mediaType === 'youtube' ? (
+          // YouTube end-screen cards navigate away on click, so the iframe never receives pointer events.
           <ReactPlayer
             ref={videoRef}
             src={mediaUrl}
             playing={ytPlaying}
             volume={localVolume}
             muted={localMuted}
-            controls={isHost}
+            controls={false}
+            style={{ pointerEvents: 'none' }}
             width="100%"
             height="100%"
             onPlay={handleNativePlay}
@@ -414,6 +447,49 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               <track kind="subtitles" src={subtitleUrl} srcLang="id" label="Subtitle lokal" default />
             )}
           </video>
+        )}
+
+        {mediaType === 'youtube' && isHost && !readOnly && (
+          <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 shadow-lg">
+            <button
+              type="button"
+              onClick={handleHostPlayToggle}
+              aria-label={ytPlaying ? 'Jeda video' : 'Putar video'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-100 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              {ytPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </button>
+            <span className="shrink-0 font-mono text-[11px] text-slate-300">
+              {formatPlaybackTime(playbackTimeSec, durationSec)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={durationSec || 1}
+              step={0.1}
+              value={Math.min(playbackTimeSec, durationSec || playbackTimeSec || 1)}
+              aria-label="Posisi video YouTube"
+              onChange={handleHostSeek}
+              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-amber-400"
+            />
+            <button
+              type="button"
+              onClick={handleCaptionCycle}
+              aria-label="Ganti subtitle"
+              aria-pressed={captionLanguageCode !== null}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <Captions className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+          </div>
         )}
 
         {!readOnly && (!isHost || guestControlsVisible) && (
