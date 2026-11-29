@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
 import { prisma } from '../lib/db';
-import { CAPTION_LANGUAGE_PATTERN, LOCAL_UPLOAD_SWEEP_INTERVAL_MS, LOCAL_UPLOAD_TTL_MS } from '../lib/constants';
+import { CAPTION_LANGUAGE_PATTERN, LOCAL_UPLOAD_SWEEP_INTERVAL_MS, LOCAL_UPLOAD_TTL_MS, ROOM_EXPIRY_HOURS } from '../lib/constants';
 import { deleteUploadsByUrl, sweepOldUploads } from '../lib/local-media';
 import { checkRateLimit } from '../lib/rate-limit';
 import type { SessionPayload } from '../lib/session';
@@ -14,6 +14,7 @@ import {
   emojiSchema,
   isLocalSubtitleUrl,
   roomCodeSchema,
+  roomSettingsSchema,
   validateAndClassifyMediaUrl,
 } from '../lib/validation';
 import {
@@ -24,7 +25,8 @@ import {
   handleSocketLeave,
   serializeOnlineMembers,
 } from './room-manager';
-import type { SyncAction } from './types';
+import type { ActiveRoom } from './room-manager';
+import type { MediaRequestItem, SyncAction } from './types';
 
 const SOCKET_PORT = Number(process.env.SOCKET_PORT || 3001);
 const ALLOWED_ORIGIN = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
@@ -55,6 +57,62 @@ function requireUnmutedRoomMember(socket: Socket) {
   }
 
   return { room, user, member };
+}
+
+/**
+ * Switches a room to host-approved media and broadcasts the change to everyone.
+ *
+ * @param io Socket.io server instance.
+ * @param socket Host socket used for validation errors.
+ * @param room Active room to update.
+ * @param rawUrl Candidate media URL from a request, upload, or queued item.
+ * @returns True when the media switch succeeded.
+ */
+async function changeRoomMedia(
+  io: Server,
+  socket: Socket,
+  room: ActiveRoom,
+  rawUrl: string,
+): Promise<boolean> {
+  const classified = validateAndClassifyMediaUrl(rawUrl);
+  if (!classified.ok) {
+    socket.emit('room:error', { code: 'INVALID_MEDIA_URL', message: classified.message });
+    return false;
+  }
+
+  const user = socket.data.user as SessionPayload;
+  const nowMs = Date.now();
+  const previousMediaUrl = room.mediaUrl;
+  room.mediaUrl = classified.data.mediaUrl;
+  room.mediaType = classified.data.mediaType;
+  room.captionLanguageCode = null;
+  room.isPlaying = false;
+  room.positionSec = 0;
+  room.positionUpdatedAtMs = nowMs;
+
+  await prisma.room.update({
+    where: { id: room.roomId },
+    data: {
+      mediaUrl: room.mediaUrl,
+      mediaType: room.mediaType,
+      isPlaying: false,
+      positionSec: 0,
+      positionUpdatedAt: new Date(nowMs),
+    },
+  });
+
+  // Replaced uploads are session-scoped; keep only the file still in use.
+  if (previousMediaUrl !== room.mediaUrl) {
+    await deleteUploadsByUrl([previousMediaUrl]);
+  }
+
+  io.to(room.code).emit('media:changed', {
+    mediaUrl: room.mediaUrl,
+    mediaType: room.mediaType,
+    by: user.displayName,
+  });
+  io.to(room.code).emit('caption:changed', { languageCode: null });
+  return true;
 }
 
 /**
@@ -266,6 +324,11 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
     const ctx = requireUnmutedRoomMember(socket);
     if (!ctx) return;
 
+    if (!ctx.room.allowRequests) {
+      socket.emit('room:error', { code: 'REQUESTS_DISABLED', message: 'Host sedang menonaktifkan request tonton' });
+      return;
+    }
+
     const rate = checkRateLimit(`media-request:${ctx.room.code}:${ctx.user.userId}`, 1, 5000);
     if (!rate.allowed) {
       socket.emit('room:error', { code: 'RATE_LIMITED', message: 'Tunggu 5 detik sebelum mengirim request lagi' });
@@ -278,21 +341,18 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
       return;
     }
 
-    const hostSocketId = ctx.room.onlineUsers.get(ctx.room.hostId)?.socketId;
-    if (!hostSocketId) {
-      socket.emit('room:error', { code: 'HOST_OFFLINE', message: 'Host sedang tidak terhubung' });
-      return;
-    }
-
-    io.to(hostSocketId).emit('media:request', {
+    const item: MediaRequestItem = {
       id: randomUUID(),
       userId: ctx.user.userId,
       displayName: ctx.user.displayName,
       mediaUrl: classified.data.mediaUrl,
       mediaType: classified.data.mediaType,
+      status: 'pending',
       createdAt: new Date().toISOString(),
-    });
-    socket.emit('media:request:queued', { message: 'Request terkirim ke host' });
+    };
+    ctx.room.queue.push(item);
+    io.to(ctx.room.code).emit('queue:update', { queue: ctx.room.queue });
+    socket.emit('media:request:queued', { message: 'Request masuk antrean' });
   });
 
   socket.on('media:decision', async (payload: {
@@ -308,49 +368,63 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
     if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
 
     const requestId = payload.requestId;
+    const queued = room.queue.find((item) => item.id === requestId);
+    if (!queued) return;
+
     if (!payload.accept) {
+      queued.status = 'rejected';
+      io.to(room.code).emit('queue:update', { queue: room.queue });
       io.to(room.code).emit('media:request:resolved', { requestId, accepted: false });
       return;
     }
 
-    const classified = validateAndClassifyMediaUrl(String(payload.mediaUrl ?? ''));
-    if (!classified.ok) {
-      socket.emit('room:error', { code: 'INVALID_MEDIA_URL', message: classified.message });
-      return;
-    }
+    const changed = await changeRoomMedia(io, socket, room, String(payload.mediaUrl ?? ''));
+    if (!changed) return;
 
-    const nowMs = Date.now();
-    const previousMediaUrl = room.mediaUrl;
-    room.mediaUrl = classified.data.mediaUrl;
-    room.mediaType = classified.data.mediaType;
-    room.captionLanguageCode = null;
-    room.isPlaying = false;
-    room.positionSec = 0;
-    room.positionUpdatedAtMs = nowMs;
-
-    await prisma.room.update({
-      where: { id: room.roomId },
-      data: {
-        mediaUrl: room.mediaUrl,
-        mediaType: room.mediaType,
-        isPlaying: false,
-        positionSec: 0,
-        positionUpdatedAt: new Date(nowMs),
-      },
-    });
-
-    // The replaced movie is session-scoped, so drop its file as soon as the room switches away.
-    if (previousMediaUrl !== room.mediaUrl) {
-      await deleteUploadsByUrl([previousMediaUrl]);
-    }
-
+    queued.status = 'accepted';
+    io.to(room.code).emit('queue:update', { queue: room.queue });
     io.to(room.code).emit('media:request:resolved', { requestId, accepted: true });
-    io.to(room.code).emit('media:changed', {
-      mediaUrl: room.mediaUrl,
-      mediaType: room.mediaType,
-      by: user.displayName,
-    });
-    io.to(room.code).emit('caption:changed', { languageCode: null });
+  });
+
+  socket.on('media:set', async (payload: { mediaUrl?: unknown }) => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user || typeof payload?.mediaUrl !== 'string') return;
+
+    const room = getActiveRoom(roomCode);
+    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
+    await changeRoomMedia(io, socket, room, payload.mediaUrl);
+  });
+
+  socket.on('queue:next', (payload: { requestId?: unknown }) => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user || typeof payload?.requestId !== 'string') return;
+
+    const room = getActiveRoom(roomCode);
+    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
+
+    const queued = room.queue.find((item) => item.id === payload.requestId);
+    if (!queued || queued.status !== 'pending') return;
+    queued.status = 'accepted';
+    io.to(room.code).emit('queue:update', { queue: room.queue });
+  });
+
+  socket.on('queue:advance', async () => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user) return;
+
+    const room = getActiveRoom(roomCode);
+    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
+
+    const next = room.queue.find(
+      (item) => item.status === 'accepted' && item.mediaUrl !== room.mediaUrl,
+    );
+    if (!next) return;
+
+    const changed = await changeRoomMedia(io, socket, room, next.mediaUrl);
+    if (changed) io.to(room.code).emit('queue:update', { queue: room.queue });
   });
 
   socket.on('subtitle:set', async (payload: { subtitleUrl?: unknown }) => {
@@ -389,6 +463,43 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
 
     room.captionLanguageCode = languageCode as string | null;
     io.to(room.code).emit('caption:changed', { languageCode: room.captionLanguageCode });
+  });
+
+  socket.on('room:update', async (payload: { title?: unknown; allowRequests?: unknown }) => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user) return;
+
+    const parsed = roomSettingsSchema.safeParse(payload ?? {});
+    if (!parsed.success) return;
+    if (Object.keys(parsed.data).length === 0) return;
+
+    const room = getActiveRoom(roomCode);
+    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
+
+    room.title = parsed.data.title ?? room.title;
+    room.allowRequests = parsed.data.allowRequests ?? room.allowRequests;
+    await prisma.room.update({
+      where: { id: room.roomId },
+      data: { title: room.title, allowRequests: room.allowRequests },
+    });
+    io.to(room.code).emit('room:settings', {
+      title: room.title,
+      allowRequests: room.allowRequests,
+    });
+  });
+
+  socket.on('room:extend', async () => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user) return;
+
+    const room = getActiveRoom(roomCode);
+    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
+
+    room.expiresAt = new Date(room.expiresAt.getTime() + ROOM_EXPIRY_HOURS * 60 * 60 * 1000);
+    await prisma.room.update({ where: { id: room.roomId }, data: { expiresAt: room.expiresAt } });
+    io.to(room.code).emit('room:extended', { expiresAt: room.expiresAt.toISOString() });
   });
 }
 

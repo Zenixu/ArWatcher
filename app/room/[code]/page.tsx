@@ -124,6 +124,8 @@ export default async function RoomPage({ params }: RoomPageProps) {
     <RoomClient
       initialRoom={{
         code: room.code,
+        title: room.title,
+        allowRequests: room.allowRequests,
         mediaUrl: room.mediaUrl,
         mediaType: room.mediaType,
         status: room.status,

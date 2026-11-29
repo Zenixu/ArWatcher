@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { SOCKET_TOKEN_TTL_SECONDS } from './constants';
+import { prisma } from './db';
 import type { SessionPayload } from './session';
 
 /**
@@ -26,6 +27,7 @@ export async function signSocketToken(user: SessionPayload): Promise<string> {
   return new SignJWT({
     email: user.email,
     displayName: user.displayName,
+    sv: user.sessionVersion,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(user.userId)
@@ -50,10 +52,18 @@ export async function verifySocketToken(token: string): Promise<SessionPayload |
     ) {
       return null;
     }
+    const sessionVersion = typeof payload.sv === 'number' ? payload.sv : 0;
+    const stored = await prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { sessionVersion: true },
+    });
+    if (!stored || stored.sessionVersion !== sessionVersion) return null;
+
     return {
       userId: payload.sub,
       email: payload.email,
       displayName: payload.displayName,
+      sessionVersion,
     };
   } catch {
     return null;

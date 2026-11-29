@@ -9,10 +9,13 @@ export type OnlineMember = {
 export type RoomStateSnapshot = {
   code: string;
   hostId: string;
+  title: string | null;
+  allowRequests: boolean;
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
   captionLanguageCode: string | null;
+  queue: MediaRequestItem[];
   status: 'active' | 'closed';
   isPlaying: boolean;
   positionSec: number;
@@ -53,5 +56,6 @@ export type MediaRequestItem = {
   displayName: string;
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
+  status: 'pending' | 'accepted' | 'rejected';
   createdAt: string;
 };

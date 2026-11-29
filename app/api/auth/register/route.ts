@@ -41,13 +41,14 @@ export async function POST(request: Request) {
   const passwordHash = await hashPassword(password);
   const user = await prisma.user.create({
     data: { email, passwordHash, displayName },
-    select: { id: true, email: true, displayName: true },
+    select: { id: true, email: true, displayName: true, sessionVersion: true },
   });
 
   const token = await signSessionToken({
     userId: user.id,
     email: user.email,
     displayName: user.displayName,
+    sessionVersion: user.sessionVersion,
   });
 
   const response = NextResponse.json({ userId: user.id }, { status: 201 });

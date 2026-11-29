@@ -12,6 +12,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var p=JSON.parse(localStorage.getItem('arwatcher-preferences')||'null');if(p){document.documentElement.style.fontSize=p.textScale+'%';document.documentElement.dataset.reduceMotion=String(!!p.reduceMotion);document.documentElement.style.setProperty('--subtitle-size',p.subtitleSize+'px')}}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-screen antialiased selection:bg-amber-400/30 selection:text-amber-100">
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </body>

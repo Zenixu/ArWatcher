@@ -36,6 +36,34 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password wajib diisi').max(128),
 });
 
+export const profileSchema = z.object({
+  displayName: z.string().trim().min(2, 'Nama tampilan minimal 2 karakter').max(40),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, 'Password lama wajib diisi').max(128),
+  newPassword: z.string().min(8, 'Password baru minimal 8 karakter').max(128),
+});
+
+export const preferencesSchema = z.object({
+  textScale: z.number().int().refine((value) => [100, 110, 120].includes(value)),
+  reduceMotion: z.boolean(),
+  subtitleSize: z.number().int().refine((value) => [14, 18, 22].includes(value)),
+});
+
+export type UserPreferences = z.infer<typeof preferencesSchema>;
+
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  textScale: 100,
+  reduceMotion: false,
+  subtitleSize: 18,
+};
+
+export const roomSettingsSchema = z.object({
+  title: z.string().trim().min(2, 'Judul room minimal 2 karakter').max(60).optional(),
+  allowRequests: z.boolean().optional(),
+});
+
 export const createRoomSchema = z.object({
   mediaUrl: z.string().trim().min(1, 'URL video wajib diisi').max(2048),
   legalConfirmed: z.literal(true, {

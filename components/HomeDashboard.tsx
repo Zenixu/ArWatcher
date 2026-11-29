@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  Bookmark,
-  Clock,
   Download,
   Film,
   History,
@@ -10,6 +8,7 @@ import {
   LogIn,
   LogOut,
   PlusCircle,
+  Settings,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -138,6 +137,14 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 <p className="text-sm font-medium text-white">{user.displayName}</p>
                 <p className="hidden text-xs text-slate-400 sm:block">{user.email}</p>
               </div>
+              <Link
+                href="/settings"
+                aria-label="Pengaturan akun"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400 hover:text-white"
+              >
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                Pengaturan
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -164,7 +171,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8"
+          className="hero-ambience py-8 sm:py-12"
         >
           <div className="max-w-3xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
@@ -200,11 +207,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
 
         {user && (
           <>
-            <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+            <div className="grid gap-8 lg:grid-cols-2">
+              <section className="border-t border-slate-800 pt-6">
                 <div className="mb-4 flex items-center gap-2.5">
                   <PlusCircle className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold text-white">Buat Room Baru</h2>
+                  <h2 className="text-xl font-semibold text-white">Buat room baru</h2>
                 </div>
 
                 <form onSubmit={handleCreateRoom} className="space-y-4">
@@ -266,11 +273,10 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 </form>
               </section>
 
-              <section className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
-                <div>
-                  <div className="mb-4 flex items-center gap-2.5">
-                    <Users className="h-5 w-5 text-sky-400" aria-hidden="true" />
-                    <h2 className="text-lg font-semibold text-white">Gabung Room Privat</h2>
+              <section className="border-t border-slate-800 pt-6 lg:border-l lg:border-t-0 lg:pl-8">
+                <div className="mb-4 flex items-center gap-2.5">
+                  <Users className="h-5 w-5 text-sky-400" aria-hidden="true" />
+                  <h2 className="text-xl font-semibold text-white">Gabung room privat</h2>
                   </div>
 
                   <form onSubmit={handleJoinRoom} className="space-y-4">
@@ -309,9 +315,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                       Gabung ke Room
                     </button>
                   </form>
-                </div>
 
-                <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-300">
+                <div className="mt-6 text-xs text-slate-400">
                   Ingin langsung mencoba? Gabung room demo{' '}
                   <button
                     type="button"
@@ -325,76 +330,67 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               </section>
             </div>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
-              <div className="mb-4 flex items-center justify-between gap-2">
+            <section className="border-t border-slate-800 pt-6">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <History className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold text-white">Riwayat Room Saya</h2>
+                  <h2 className="text-xl font-semibold text-white">Room terakhir</h2>
                 </div>
-                <span className="text-xs text-slate-400">{rooms.length} room</span>
+                <span className="text-xs text-slate-500">{rooms.length} room</span>
               </div>
 
               {rooms.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
+                <p className="py-6 text-sm text-slate-500">
                   Belum ada riwayat room. Buat room baru atau gabung dengan kode 6 karakter.
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="divide-y divide-slate-800">
                   {rooms.map((room) => (
-                    <article
-                      key={room.code}
-                      className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/80 p-4"
-                    >
-                      <div>
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="font-mono text-base font-bold tracking-wider text-white">
+                    <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm font-bold tracking-wider text-white">
                             {room.code}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                              room.status === 'active'
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-slate-800 text-slate-300'
+                            className={`inline-flex items-center gap-1 text-[11px] ${
+                              room.status === 'active' ? 'text-emerald-300' : 'text-slate-500'
                             }`}
                           >
-                            {room.status === 'active' ? 'Aktif' : 'Tertutup (Baca-saja)'}
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                room.status === 'active' ? 'bg-emerald-400' : 'bg-slate-600'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            {room.status === 'active' ? 'Aktif' : 'Selesai'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400">
-                          Peran: <span className="font-medium text-slate-200">{room.role}</span> •{' '}
-                          {room.mediaType.toUpperCase()} • Host: {room.hostName}
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {room.role} · {room.mediaType.toUpperCase()} · Host: {room.hostName} ·{' '}
+                          {room.bookmarkCount} momen ·{' '}
+                          {new Date(room.createdAt).toLocaleDateString('id-ID')}
                         </p>
-                        <div className="mt-2 flex items-center gap-3 text-xs text-slate-400">
-                          <span className="inline-flex items-center gap-1">
-                            <Bookmark className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                            {room.bookmarkCount} momen
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            {new Date(room.createdAt).toLocaleDateString('id-ID')}
-                          </span>
-                        </div>
                       </div>
-
-                      <div className="mt-4 flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <Link
                           href={`/room/${room.code}`}
-                          className="flex-1 rounded-lg bg-slate-800 px-3 py-1.5 text-center text-xs font-medium text-white transition hover:bg-slate-700"
+                          className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-200 transition hover:border-amber-400"
                         >
                           {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
                         </Link>
                         <a
                           href={`/api/rooms/${room.code}/export?format=md`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:text-amber-300"
                           title="Ekspor catatan Markdown"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           .md
                         </a>
                       </div>
-                    </article>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </section>
           </>

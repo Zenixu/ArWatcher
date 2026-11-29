@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Film, Send, Upload, X } from 'lucide-react';
+import { Check, Film, ListVideo, Play, Send, Upload, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { MediaRequestItem } from '@/server/types';
 
@@ -25,23 +25,43 @@ type MediaRequestPanelProps = {
   uploadState: UploadState | null;
   onRequest: (mediaUrl: string) => void;
   onDecision: (requestId: string, mediaUrl: string, accept: boolean) => void;
+  onQueueNext: (requestId: string) => void;
   onSelect: (item: MediaLibraryItem) => void;
   onUpload: (file: File, kind: 'video' | 'subtitle') => void;
 };
 
+const STATUS_LABEL = {
+  pending: 'Menunggu',
+  accepted: 'Diantrekan',
+  rejected: 'Ditolak',
+} as const;
+
 /**
- * In-app media picker: guests request or upload, hosts accept and switch videos.
+ * Returns a short, human-readable media title from a URL.
+ *
+ * @param mediaUrl Video URL or local media path.
+ * @returns Last URL segment, or a fallback label.
+ */
+function mediaLabel(mediaUrl: string): string {
+  if (mediaUrl.startsWith('/api/media/')) return `Video lokal ${mediaUrl.slice(-9, -4)}`;
+  const tail = mediaUrl.split('/').pop() ?? '';
+  return tail.length > 34 ? `${tail.slice(0, 34)}…` : tail || 'Video dari peserta';
+}
+
+/**
+ * Watch queue: guests send films, hosts put them in order or play them immediately.
  *
  * @param isHost Whether the current user controls the room.
- * @param requests Pending guest requests shown to the host.
- * @param library Videos available to click without leaving the room.
+ * @param requests Ordered queue shared with everyone in the room.
+ * @param library Videos already seen in this room.
  * @param disabled True for read-only rooms.
  * @param uploadState Current upload progress, or null when idle.
  * @param onRequest Sends a guest proposal.
- * @param onDecision Sends the host decision.
- * @param onSelect Plays a library item directly as host.
+ * @param onDecision Plays now or rejects a request (host).
+ * @param onQueueNext Adds a request to the upcoming queue (host).
+ * @param onSelect Plays a library item directly (host).
  * @param onUpload Uploads a local video or subtitle file.
- * @returns Rendered picker panel.
+ * @returns Rendered queue panel.
  */
 export function MediaRequestPanel({
   isHost,
@@ -51,6 +71,7 @@ export function MediaRequestPanel({
   uploadState,
   onRequest,
   onDecision,
+  onQueueNext,
   onSelect,
   onUpload,
 }: MediaRequestPanelProps) {
@@ -67,78 +88,116 @@ export function MediaRequestPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <div className="flex items-center gap-2">
-        <Film className="h-4 w-4 text-amber-400" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-white">Request Tonton</h2>
+    <section className="border-t border-slate-800 pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ListVideo className="h-4 w-4 text-amber-400" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-white">Antrean Tonton</h2>
+          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+            {requests.length}
+          </span>
+        </div>
+        {isHost && <span className="text-[11px] text-slate-500">Host mengatur urutan</span>}
       </div>
 
-      {isHost ? (
-        requests.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-500">Belum ada request dari peserta.</p>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {requests.map((request) => (
-              <div key={request.id} className="rounded-xl border border-slate-700 bg-slate-950 p-3">
-                <p className="text-xs font-medium text-amber-300">{request.displayName}</p>
-                <p className="mt-1 break-all text-xs text-slate-400">{request.mediaUrl}</p>
-                <div className="mt-3 flex gap-2">
+      {requests.length === 0 ? (
+        <p className="mt-3 text-xs text-slate-500">
+          Belum ada request. Kirim video atau upload film untuk mulai antrean.
+        </p>
+      ) : (
+        <ol className="mt-3 space-y-2">
+          {requests.map((request, index) => (
+            <li
+              key={request.id}
+              className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
+                request.status === 'rejected'
+                  ? 'border-slate-800 bg-transparent opacity-60'
+                  : 'border-slate-800 bg-slate-950/60'
+              }`}
+            >
+              <span className="w-5 shrink-0 font-mono text-xs text-slate-500">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded bg-slate-800/70">
+                <Film className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-slate-100">{mediaLabel(request.mediaUrl)}</p>
+                <p className="text-[11px] text-slate-500">
+                  {request.displayName} · <span className="text-amber-300/80">{STATUS_LABEL[request.status]}</span>
+                </p>
+              </div>
+              {isHost && request.status !== 'rejected' && (
+                <div className="flex shrink-0 gap-1.5">
+                  {request.status === 'pending' && (
+                    <button
+                      type="button"
+                      onClick={() => onQueueNext(request.id)}
+                      title="Putar berikutnya"
+                      aria-label={`Antrekan ${mediaLabel(request.mediaUrl)}`}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 px-2.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    >
+                      Berikutnya
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onDecision(request.id, request.mediaUrl, true)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-amber-500 px-3 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                    title="Putar sekarang"
+                    aria-label={`Putar sekarang ${mediaLabel(request.mediaUrl)}`}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-[11px] font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                   >
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    Putar bareng
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sekarang
                   </button>
                   <button
                     type="button"
                     onClick={() => onDecision(request.id, request.mediaUrl, false)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-rose-400 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    title="Tolak request"
+                    aria-label={`Tolak ${mediaLabel(request.mediaUrl)}`}
+                    className="inline-flex min-h-11 items-center rounded-lg px-2 text-slate-400 transition-colors hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
-                    Tolak
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        )
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
-          <input
-            type="text"
-            value={mediaUrl}
-            disabled={disabled}
-            onChange={(event) => {
-              setMediaUrl(event.target.value);
-              setSent(false);
-            }}
-            placeholder="URL YouTube, MP4, atau HLS"
-            aria-label="URL request tonton"
-            className="min-h-11 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
-          />
-          <button
-            type="submit"
-            disabled={disabled || !mediaUrl.trim()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-500 px-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            Kirim
-          </button>
-        </form>
+              )}
+              {!isHost && request.status === 'accepted' && (
+                <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              )}
+            </li>
+          ))}
+        </ol>
       )}
 
-      {!isHost && sent && (
-        <p className="mt-2 text-xs text-emerald-300">Request terkirim ke host.</p>
-      )}
+      <form onSubmit={handleSubmit} className="mt-4 flex gap-2 border-t border-slate-800 pt-4">
+        <input
+          type="text"
+          value={mediaUrl}
+          disabled={disabled}
+          onChange={(event) => {
+            setMediaUrl(event.target.value);
+            setSent(false);
+          }}
+          placeholder="URL YouTube, MP4, atau HLS"
+          aria-label="URL request tonton"
+          className="min-h-11 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+        />
+        <button
+          type="submit"
+          disabled={disabled || !mediaUrl.trim()}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 transition-colors hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          Kirim
+        </button>
+      </form>
 
-      <div className="mt-4 border-t border-slate-800 pt-3">
-        <p className="text-xs font-semibold tracking-wide text-slate-400">PILIH DARI DAFTAR</p>
-        {library.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">Belum ada video di daftar room.</p>
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-2">
+      {sent && <p className="mt-2 text-xs text-emerald-300">Request masuk antrean.</p>}
+
+      {library.length > 0 && (
+        <div className="mt-4 border-t border-slate-800 pt-3">
+          <p className="text-[11px] font-semibold tracking-wide text-slate-500">DIPAKAI DI ROOM INI</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {library.map((item) => (
               <button
                 key={item.id}
@@ -146,18 +205,18 @@ export function MediaRequestPanel({
                 disabled={disabled}
                 onClick={() => (isHost ? onSelect(item) : onRequest(item.url))}
                 title={item.url}
-                className="max-w-full truncate rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-200 transition-colors hover:border-amber-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+                className="max-w-full truncate rounded-lg border border-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300 transition-colors hover:border-amber-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
               >
                 {isHost ? 'Putar · ' : 'Request · '}
                 {item.label}
               </button>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-2 border-t border-slate-800 pt-3 sm:grid-cols-2">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-medium text-slate-200 transition-colors hover:border-amber-400">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-800 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-amber-400">
           <Upload className="h-4 w-4 text-amber-400" aria-hidden="true" />
           Upload film (MP4/MKV)
           <input
@@ -173,7 +232,7 @@ export function MediaRequestPanel({
           />
         </label>
         {isHost && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-medium text-slate-200 transition-colors hover:border-amber-400">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-800 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-amber-400">
             <Upload className="h-4 w-4 text-amber-400" aria-hidden="true" />
             Pasang subtitle
             <input
@@ -199,7 +258,7 @@ export function MediaRequestPanel({
               {uploadState.phase === 'processing' ? 'Memproses video…' : `${uploadState.percent}%`}
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-800">
             <div
               className="h-full rounded-full bg-amber-400 transition-[width] duration-200"
               style={{ width: `${uploadState.phase === 'processing' ? 100 : uploadState.percent}%` }}

@@ -4,6 +4,7 @@ import { io as createClient, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/db';
 import { signSocketToken } from '@/lib/socket-token';
+import { generateRoomCode } from '@/lib/validation';
 import { createSocketServer } from '@/server/index';
 
 let serverPort = 0;
@@ -52,8 +53,8 @@ describe('Socket.io room sync & authorization integration', () => {
     const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
 
     const [hostToken, guestToken] = await Promise.all([
-      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName }),
-      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName }),
+      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName, sessionVersion: hostUser.sessionVersion }),
+      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName, sessionVersion: guestUser.sessionVersion }),
     ]);
 
     const hostSocket = await connectWithToken(hostToken);
@@ -106,8 +107,8 @@ describe('Socket.io room sync & authorization integration', () => {
     const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
     const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
     const [hostToken, guestToken] = await Promise.all([
-      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName }),
-      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName }),
+      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName, sessionVersion: hostUser.sessionVersion }),
+      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName, sessionVersion: guestUser.sessionVersion }),
     ]);
 
     const hostSocket = await connectWithToken(hostToken);
@@ -139,6 +140,75 @@ describe('Socket.io room sync & authorization integration', () => {
     } finally {
       hostSocket.disconnect();
       guestSocket.disconnect();
+    }
+  });
+
+  it('queues guest requests, auto-advances accepted media, and blocks guest media:set', async () => {
+    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
+    const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
+    const code = generateRoomCode();
+    const room = await prisma.room.create({
+      data: {
+        code,
+        hostId: hostUser.id,
+        mediaUrl: '/demo/sample.mp4',
+        mediaType: 'mp4',
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        members: {
+          create: [
+            { userId: hostUser.id, role: 'host' },
+            { userId: guestUser.id, role: 'guest' },
+          ],
+        },
+      },
+    });
+
+    const [hostToken, guestToken] = await Promise.all([
+      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName, sessionVersion: hostUser.sessionVersion }),
+      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName, sessionVersion: guestUser.sessionVersion }),
+    ]);
+    const hostSocket = await connectWithToken(hostToken);
+    const guestSocket = await connectWithToken(guestToken);
+
+    type QueuePayload = {
+      queue: Array<{ id: string; status: string; mediaUrl: string }>;
+    };
+
+    try {
+      const joined = Promise.all([
+        new Promise((resolve) => hostSocket.once('room:state', resolve)),
+        new Promise((resolve) => guestSocket.once('room:state', resolve)),
+      ]);
+      hostSocket.emit('room:join', { code });
+      guestSocket.emit('room:join', { code });
+      await joined;
+
+      const queued = new Promise<QueuePayload>((resolve) => guestSocket.once('queue:update', resolve));
+      guestSocket.emit('media:request', { mediaUrl: '/demo/second.mp4' });
+      const pending = await queued;
+      expect(pending.queue[0]?.status).toBe('pending');
+      const requestId = pending.queue[0]?.id;
+      expect(requestId).toBeTruthy();
+
+      const queuedNext = new Promise<QueuePayload>((resolve) => hostSocket.once('queue:update', resolve));
+      hostSocket.emit('queue:next', { requestId });
+      expect((await queuedNext).queue[0]?.status).toBe('accepted');
+
+      const hostChanges: unknown[] = [];
+      hostSocket.on('media:changed', (payload) => hostChanges.push(payload));
+      guestSocket.emit('media:set', { mediaUrl: '/demo/third.mp4' });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(hostChanges).toEqual([]);
+
+      const advanced = new Promise<{ mediaUrl: string }>((resolve) =>
+        guestSocket.once('media:changed', resolve),
+      );
+      hostSocket.emit('queue:advance');
+      expect((await advanced).mediaUrl).toBe('/demo/second.mp4');
+    } finally {
+      hostSocket.disconnect();
+      guestSocket.disconnect();
+      await prisma.room.delete({ where: { id: room.id } });
     }
   });
 });

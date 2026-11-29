@@ -8,6 +8,7 @@ import {
   Lock,
   Power,
   Radio,
+  Settings,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -38,6 +39,8 @@ import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer';
 
 export type InitialRoomAccess = {
   code: string;
+  title: string | null;
+  allowRequests: boolean;
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   status: 'active' | 'closed';
@@ -80,6 +83,11 @@ export function RoomClient({
   });
   const lastHostActionRef = useRef<{ action: string; at: number }>({ action: '', at: 0 });
 
+  const [roomTitle, setRoomTitle] = useState(initialRoom.title ?? '');
+  const [settingsTitle, setSettingsTitle] = useState(initialRoom.title ?? '');
+  const [allowRequests, setAllowRequests] = useState(initialRoom.allowRequests);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [expiresAt, setExpiresAt] = useState(initialRoom.expiresAt);
   const [roomStatus, setRoomStatus] = useState<'active' | 'closed'>(initialRoom.status);
   const [connected, setConnected] = useState(false);
   const [hostOnline, setHostOnline] = useState(true);
@@ -253,7 +261,11 @@ export function RoomClient({
           status: 'active' | 'closed';
           mediaUrl: string;
           mediaType: 'youtube' | 'mp4' | 'hls';
+          title: string | null;
+          allowRequests: boolean;
+          expiresAt: string;
           subtitleUrl: string | null;
+          queue: MediaRequestItem[];
           captionLanguageCode: string | null;
         };
         members: PresenceMember[];
@@ -268,10 +280,14 @@ export function RoomClient({
         setBookmarks(payload.bookmarks);
         setHostOnline(payload.hostOnline);
         setRoomStatus(payload.room.status);
+        setRoomTitle(payload.room.title ?? '');
+        setAllowRequests(payload.room.allowRequests);
+        setExpiresAt(payload.room.expiresAt);
         setMediaUrl(payload.room.mediaUrl);
         setMediaType(payload.room.mediaType);
         setSubtitleUrl(payload.room.subtitleUrl);
         setCaptionLanguageCode(payload.room.captionLanguageCode);
+        setMediaRequests(payload.room.queue);
 
         void applySyncSnapshot({
           positionSec: payload.room.positionSec,
@@ -291,22 +307,22 @@ export function RoomClient({
       });
     });
 
-    socket.on('media:request', (payload: MediaRequestItem) => {
-      setLibrary((prev) => [
-        ...prev.filter((item) => item.url !== payload.mediaUrl),
-        {
-          id: payload.id,
-          url: payload.mediaUrl,
-          label: payload.displayName,
-          type: payload.mediaType,
-        },
-      ]);
-      if (!isHost) return;
-      setMediaRequests((prev) => [...prev, payload]);
+    socket.on('queue:update', (payload: { queue: MediaRequestItem[] }) => {
+      setMediaRequests(payload.queue);
+      setLibrary((prev) => {
+        const added = payload.queue
+          .filter((item) => !prev.some((entry) => entry.url === item.mediaUrl))
+          .map((item) => ({
+            id: item.id,
+            url: item.mediaUrl,
+            label: item.displayName,
+            type: item.mediaType,
+          }));
+        return added.length > 0 ? [...prev, ...added] : prev;
+      });
     });
 
     socket.on('media:request:resolved', (payload: { requestId: string; accepted: boolean }) => {
-      setMediaRequests((prev) => prev.filter((item) => item.id !== payload.requestId));
       setSyncLabel(payload.accepted ? 'Request diterima host' : 'Request ditolak host');
     });
 
@@ -330,6 +346,18 @@ export function RoomClient({
 
     socket.on('caption:changed', (payload: { languageCode: string | null }) => {
       setCaptionLanguageCode(payload.languageCode);
+    });
+
+    socket.on('room:settings', (payload: { title: string | null; allowRequests: boolean }) => {
+      setRoomTitle(payload.title ?? '');
+      setSettingsTitle(payload.title ?? '');
+      setAllowRequests(payload.allowRequests);
+      setSyncLabel('Pengaturan room diperbarui host');
+    });
+
+    socket.on('room:extended', (payload: { expiresAt: string }) => {
+      setExpiresAt(payload.expiresAt);
+      setSyncLabel('Masa aktif room diperpanjang 24 jam');
     });
 
     socket.on('presence:update', (payload: { members: PresenceMember[] }) => {
@@ -484,11 +512,7 @@ export function RoomClient({
       };
       setLibrary((prev) => [...prev, item]);
       if (isHost) {
-        socketRef.current?.emit('media:decision', {
-          requestId: item.id,
-          mediaUrl: item.url,
-          accept: true,
-        });
+        socketRef.current?.emit('media:set', { mediaUrl: item.url });
       } else {
         socketRef.current?.emit('media:request', { mediaUrl: item.url });
       }
@@ -543,6 +567,15 @@ export function RoomClient({
     setTimeout(() => setCopied(false), 1800);
   }
 
+  /**
+   * Sends room title and guest-request permission changes to the host-only socket handler.
+   */
+  function saveRoomSettings() {
+    const title = settingsTitle.trim();
+    if (!isHost || readOnly || title.length < 2) return;
+    socketRef.current?.emit('room:update', { title, allowRequests });
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-950/90 px-4 py-3">
@@ -569,6 +602,7 @@ export function RoomClient({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">{syncLabel}</p>
+              {roomTitle && <p className="text-xs font-medium text-amber-200">{roomTitle}</p>}
             </div>
           </div>
 
@@ -602,6 +636,23 @@ export function RoomClient({
               )}
               {copied ? 'Link disalin' : 'Salin Link'}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-expanded={settingsOpen}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+            >
+              <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+              Pengaturan
+            </button>
+
+            <Link
+              href="/settings"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+            >
+              Akun
+            </Link>
 
             {isHost && !readOnly && (
               <button
@@ -657,6 +708,66 @@ export function RoomClient({
           </div>
         )}
 
+        {settingsOpen && !readOnly && (
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-white">Pengaturan Room</h2>
+              <p className="text-[11px] text-slate-400">
+                Berlaku sampai {new Date(expiresAt).toLocaleString('id-ID')}
+              </p>
+            </div>
+
+            {isHost ? (
+              <>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="text-xs font-medium text-slate-300">Judul room</span>
+                    <input
+                      type="text"
+                      value={settingsTitle}
+                      maxLength={60}
+                      onChange={(event) => setSettingsTitle(event.target.value)}
+                      aria-label="Judul room"
+                      className="mt-1 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    />
+                  </label>
+                  <label className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={allowRequests}
+                      onChange={(event) => setAllowRequests(event.target.checked)}
+                      aria-label="Izinkan request guest"
+                      className="h-5 w-5 accent-amber-400"
+                    />
+                    Izinkan request tonton dari guest
+                  </label>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={saveRoomSettings}
+                    disabled={settingsTitle.trim().length < 2}
+                    className="inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
+                  >
+                    Simpan pengaturan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => socketRef.current?.emit('room:extend')}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-700 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-amber-400"
+                  >
+                    Perpanjang 24 jam
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-xs text-slate-400">
+                {roomTitle || 'Room tanpa judul'} · Request guest {allowRequests ? 'diizinkan' : 'dinonaktifkan'}.
+              </p>
+            )}
+          </section>
+        )}
+
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <VideoPlayer
@@ -665,6 +776,9 @@ export function RoomClient({
               mediaType={mediaType}
               subtitleUrl={subtitleUrl}
               captionLanguageCode={captionLanguageCode}
+              mediaTitle={library.find((item) => item.url === mediaUrl)?.label ?? null}
+              momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
+              connectionLost={!hostOnline && !isHost && !readOnly}
               onCaptionChange={handleCaptionChange}
               isHost={isHost}
               readOnly={readOnly}
@@ -679,6 +793,7 @@ export function RoomClient({
               onResyncClick={() => {
                 void applySyncSnapshot({ ...syncAnchorRef.current, forceSeek: true });
               }}
+              onMediaEnded={() => socketRef.current?.emit('queue:advance')}
             />
 
             <ReactionOverlay
@@ -696,12 +811,11 @@ export function RoomClient({
               onDecision={(requestId, url, accept) =>
                 socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
               }
+              onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
               onSelect={(item) =>
-                socketRef.current?.emit('media:decision', {
-                  requestId: item.id,
-                  mediaUrl: item.url,
-                  accept: true,
-                })
+                isHost
+                  ? socketRef.current?.emit('media:set', { mediaUrl: item.url })
+                  : socketRef.current?.emit('media:request', { mediaUrl: item.url })
               }
               onUpload={handleUpload}
               uploadState={uploadState}

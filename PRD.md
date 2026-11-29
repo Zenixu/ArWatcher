@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.4 — Revisi fitur request tonton & upload film |
+| Versi dokumen | 0.5 — Revisi antrean tonton, pengaturan akun & room |
 | Tanggal | 2026-11-29 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -114,17 +114,18 @@ Mengontrol video, pause untuk diskusi, memoderasi room jika perlu, dan melompat 
 10. **Riwayat room milik user**: melihat daftar room yang pernah diikuti dan membuka room tertutup dalam mode baca-saja.
 11. Moderasi minimal oleh host: kick peserta, mute chat peserta, dan tutup room (`room:close`).
 12. Indikator koneksi, clock sync, dan status "Mengikuti host" untuk guest.
-13. **Request Tonton**: guest mengirim URL/memilih dari daftar/upload film; host menerima atau menolak secara real-time.
+13. **Antrean Tonton**: guest mengirim URL/memilih dari daftar/upload film; host memilih "Putar sekarang", "Berikutnya", atau "Tolak". Status antrean (`pending`/`accepted`/`rejected`) terlihat semua peserta, dan video `accepted` diputar otomatis saat video host selesai.
 14. **Upload lokal**: film MP4/MOV/MKV/WebM (MKV di-remux ke MP4 tanpa transcode video) dan subtitle VTT/SRT; diputar tanpa keluar room.
 15. Fullscreen guest, volume lokal guest, dan sinkronisasi track CC YouTube dari host ke guest.
+16. **Pengaturan akun**: profil, ukuran teks/subtitle, kurangi animasi, ganti password, dan cabut semua sesi.
+17. **Pengaturan room**: host mengubah judul, mengizinkan/menolak request guest, dan memperpanjang masa aktif room.
 
 ### P1
 
 1. Guest join tanpa akun.
-2. Antrean video dan vote.
-3. Mode diskusi: pause otomatis tiap interval.
-4. Transfer host otomatis/manual saat host putus.
-5. Hapus akun & manajemen profil lanjutan.
+2. Mode diskusi: pause otomatis tiap interval.
+3. Transfer host otomatis/manual saat host putus.
+4. Vote antrean dan hapus akun.
 
 ### P2
 

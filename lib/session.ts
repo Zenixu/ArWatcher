@@ -1,11 +1,13 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from './constants';
+import { prisma } from './db';
 
 export type SessionPayload = {
   userId: string;
   email: string;
   displayName: string;
+  sessionVersion: number;
 };
 
 /**
@@ -32,6 +34,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
   return new SignJWT({
     email: payload.email,
     displayName: payload.displayName,
+    sv: payload.sessionVersion,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.userId)
@@ -60,6 +63,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       userId: payload.sub,
       email: payload.email,
       displayName: payload.displayName,
+      sessionVersion: typeof payload.sv === 'number' ? payload.sv : 0,
     };
   } catch {
     return null;
@@ -75,7 +79,16 @@ export async function getSessionUser(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const session = await verifySessionToken(token);
+  if (!session) return null;
+
+  // Version check makes password changes and "log out everywhere" revoke older cookies.
+  const stored = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { sessionVersion: true },
+  });
+  if (!stored || stored.sessionVersion !== session.sessionVersion) return null;
+  return session;
 }
 
 /**

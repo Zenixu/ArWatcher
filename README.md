@@ -9,7 +9,8 @@ Aplikasi web nonton bareng privat berbasis room dengan kontrol playback oleh hos
 - **Kontrol Host & Auto-Pause**: Hanya host yang mengontrol `play`, `pause`, dan `seek`. Jika host terputus >5 detik, room dijeda otomatis untuk guest.
 - **Tandai Momen & Ekspor Catatan**: Penanda bertimestamp `expectedPositionSec`, edit/hapus oleh pembuat atau host, riwayat room, mode baca-saja saat room ditutup, serta ekspor ke `.md` / `.json`.
 - **Moderasi Minimal**: Host dapat mute chat, kick peserta, atau menutup room.
-- **Request Tonton & Upload Film**: Guest bisa mengirim URL, memilih dari daftar, atau upload film lokal; host memilih "Putar bareng" atau "Tolak". Film MKV/MOV di-remux ke MP4 tanpa transcode video. Subtitle `.srt`/`.vtt` ikut tersinkron.
+- **Antrean Tonton & Upload Film**: Guest bisa mengirim URL, memilih dari daftar, atau upload film lokal. Host mengatur urutan lewat "Putar sekarang", "Berikutnya", atau "Tolak"; video yang diantrekan diputar otomatis saat video sebelumnya selesai. Film MKV/MOV di-remux ke MP4 tanpa transcode video. Subtitle `.srt`/`.vtt` ikut tersinkron.
+- **Pengaturan**: Profil, ukuran teks/subtitle, kurangi animasi, ganti password, cabut semua sesi; host juga bisa mengatur judul room, izin request, dan masa aktif.
 - **Tampilan Guest**: Volume lokal, fullscreen, dan track CC YouTube mengikuti host tanpa bisa mengubah posisi playback.
 
 ## Cara Menjalankan

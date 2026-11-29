@@ -8,18 +8,21 @@ import { prisma } from '../lib/db';
 import { deleteUploadsByUrl } from '../lib/local-media';
 import { findRoomWithExpiryByCode, getRoomMembership } from '../lib/room-service';
 import type { SessionPayload } from '../lib/session';
-import type { OnlineMember, RoomStateSnapshot, SyncAction } from './types';
+import type { MediaRequestItem, OnlineMember, RoomStateSnapshot, SyncAction } from './types';
 
 export type ActiveRoom = {
   roomId: string;
   code: string;
   hostId: string;
+  title: string | null;
+  allowRequests: boolean;
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
   captionLanguageCode: string | null;
   status: 'active' | 'closed';
   expiresAt: Date;
+  queue: MediaRequestItem[];
   isPlaying: boolean;
   positionSec: number;
   positionUpdatedAtMs: number;
@@ -125,12 +128,15 @@ export async function getOrLoadActiveRoom(
     roomId: dbRoom.id,
     code: dbRoom.code,
     hostId: dbRoom.hostId,
+    title: dbRoom.title,
+    allowRequests: dbRoom.allowRequests,
     mediaUrl: dbRoom.mediaUrl,
     mediaType: dbRoom.mediaType,
     subtitleUrl: null,
     captionLanguageCode: null,
     status: dbRoom.status,
     expiresAt: dbRoom.expiresAt,
+    queue: [],
     isPlaying: dbRoom.isPlaying,
     positionSec: dbRoom.positionSec,
     positionUpdatedAtMs: dbRoom.positionUpdatedAt.getTime(),
@@ -245,11 +251,14 @@ export async function handleRoomJoin(
   const snapshot: RoomStateSnapshot = {
     code: room.code,
     hostId: room.hostId,
+    title: room.title,
+    allowRequests: room.allowRequests,
     mediaUrl: room.mediaUrl,
     mediaType: room.mediaType,
     subtitleUrl: room.subtitleUrl,
     captionLanguageCode: room.captionLanguageCode,
     status: room.status,
+    queue: room.queue,
     isPlaying: room.isPlaying,
     positionSec: getAuthoritativePositionSec(room, nowMs),
     expiresAt: room.expiresAt.toISOString(),

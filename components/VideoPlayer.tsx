@@ -26,6 +26,9 @@ type VideoPlayerProps = {
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
   captionLanguageCode: string | null;
+  mediaTitle: string | null;
+  momentPositions: number[];
+  connectionLost: boolean;
   isHost: boolean;
   readOnly: boolean;
   isPlaying: boolean;
@@ -33,6 +36,7 @@ type VideoPlayerProps = {
   onCaptionChange?: (languageCode: string | null) => void;
   onBufferingChange: (buffering: boolean) => void;
   onResyncClick: () => void;
+  onMediaEnded: () => void;
 };
 
 export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
@@ -42,6 +46,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       mediaType,
       subtitleUrl,
       captionLanguageCode,
+      mediaTitle,
+      momentPositions,
+      connectionLost,
       isHost,
       readOnly,
       isPlaying,
@@ -49,6 +56,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       onCaptionChange,
       onBufferingChange,
       onResyncClick,
+      onMediaEnded,
     },
     ref,
   ) {
@@ -67,6 +75,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [localVolume, setLocalVolume] = useState(1);
     const [localMuted, setLocalMuted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [durationSec, setDurationSec] = useState(0);
+    const [buffering, setBuffering] = useState(false);
 
     useEffect(() => {
       const onChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
@@ -182,10 +192,12 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         }
 
         lastPollRef.current = { timeSec: actual, wallMs: now, playing: wasPlaying };
+        const duration = Number(el.duration || 0);
+        if (Number.isFinite(duration) && Math.abs(duration - durationSec) > 0.5) setDurationSec(duration);
       }, YOUTUBE_SEEK_POLL_MS);
 
       return () => clearInterval(interval);
-    }, [isHost, mediaType, onHostAction, readOnly]);
+    }, [durationSec, isHost, mediaType, onHostAction, readOnly]);
 
     // Mirror the host's YouTube caption track: there is no YT API event for a CC toggle.
     useEffect(() => {
@@ -231,6 +243,20 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       }, YOUTUBE_CAPTION_POLL_MS);
       return () => clearInterval(interval);
     }, [captionLanguageCode, isHost, mediaType, mediaUrl, readOnly]);
+
+    function handleWaiting() {
+      setBuffering(true);
+      onBufferingChange(true);
+    }
+
+    function handlePlaying() {
+      setBuffering(false);
+      onBufferingChange(false);
+    }
+
+    function handleEnded() {
+      if (isHost && !readOnly) onMediaEnded();
+    }
 
     function handleNativePlay() {
       if (isHost) setYtPlaying(true);
@@ -280,6 +306,21 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       }
     }
 
+    const statusLabel = readOnly
+      ? 'ARSIP'
+      : connectionLost
+        ? 'MENGHUBUNGKAN ULANG'
+        : buffering
+          ? 'BUFFERING'
+          : autoplayBlocked
+            ? 'MENUNGGU INPUT'
+            : isPlaying
+              ? 'PLAYING'
+              : 'PAUSED';
+    const visibleMoments = durationSec > 0
+      ? momentPositions.filter((position) => position >= 0 && position <= durationSec)
+      : [];
+
     return (
       <div ref={containerRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl">
         {readOnly ? (
@@ -302,8 +343,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             height="100%"
             onPlay={handleNativePlay}
             onPause={handleNativePause}
-            onWaiting={() => onBufferingChange(true)}
-            onPlaying={() => onBufferingChange(false)}
+            onWaiting={handleWaiting}
+            onPlaying={handlePlaying}
+            onEnded={handleEnded}
             onError={() =>
               setPlayerError('Video YouTube gagal dimuat atau embed dinonaktifkan oleh pemilik video.')
             }
@@ -319,14 +361,41 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             onPlay={handleNativePlay}
             onPause={handleNativePause}
             onSeeked={handleNativeSeeked}
-            onWaiting={() => onBufferingChange(true)}
-            onPlaying={() => onBufferingChange(false)}
+            onLoadedMetadata={(event) => setDurationSec(event.currentTarget.duration || 0)}
+            onWaiting={handleWaiting}
+            onPlaying={handlePlaying}
+            onEnded={handleEnded}
             onError={() => setPlayerError('Media gagal diputar. Pastikan URL video valid dan dapat diakses.')}
           >
             {subtitleUrl && (
               <track kind="subtitles" src={subtitleUrl} srcLang="id" label="Subtitle lokal" default />
             )}
           </video>
+        )}
+
+        {!readOnly && (
+          <div className="pointer-events-none absolute top-3 left-3 z-20 max-w-[70%]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-amber-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+              {statusLabel}
+            </div>
+            {mediaTitle && (
+              <p className="mt-1.5 truncate text-xs font-medium text-slate-200 drop-shadow">{mediaTitle}</p>
+            )}
+          </div>
+        )}
+
+        {!readOnly && durationSec > 0 && visibleMoments.length > 0 && (
+          <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-slate-100/15">
+            {visibleMoments.map((position, index) => (
+              <span
+                key={`${position}-${index}`}
+                title={`Momen ${position.toFixed(0)} detik`}
+                className="absolute top-0 h-1 w-1 rounded-full bg-amber-400 shadow-[0_0_6px_#F59E0B]"
+                style={{ left: `${(position / durationSec) * 100}%` }}
+              />
+            ))}
+          </div>
         )}
 
         {/* Prevent guest clicks from directly toggling local playback outside host sync. */}

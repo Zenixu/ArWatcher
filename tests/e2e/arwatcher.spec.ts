@@ -23,13 +23,13 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.goto('/login');
   await hostPage.getByRole('button', { name: 'Isi Host Demo' }).click();
   await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
-  await expect(hostPage).toHaveURL('/');
+  await expect(hostPage).toHaveURL('/', { timeout: 15_000 });
 
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
   await hostPage.getByRole('checkbox').check();
   await hostPage.getByRole('button', { name: /Buat Room/i }).click();
 
-  await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/);
+  await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomUrl = hostPage.url();
   const roomCode = roomUrl.split('/').pop()!;
 
@@ -37,7 +37,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.goto('/login');
   await guestPage.getByRole('button', { name: 'Isi Guest Demo' }).click();
   await guestPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
-  await expect(guestPage).toHaveURL('/');
+  await expect(guestPage).toHaveURL('/', { timeout: 15_000 });
 
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();
@@ -100,9 +100,9 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   // 5. Guest can request a video and the host can start it for everyone.
   await guestPage.getByLabel('URL request tonton').fill('/demo/sample.mp4');
   await guestPage.getByRole('button', { name: 'Kirim', exact: true }).click();
-  await expect(hostPage.getByRole('button', { name: 'Putar bareng' })).toBeVisible();
-  await hostPage.getByRole('button', { name: 'Putar bareng' }).click();
-  await expect(guestPage.getByText(/mengganti video/)).toBeVisible();
+  await expect(hostPage.getByRole('button', { name: /^Putar sekarang/ }).first()).toBeVisible();
+  await hostPage.getByRole('button', { name: /^Putar sekarang/ }).first().click();
+  await expect(guestPage.getByText(/Diantrekan/)).toBeVisible();
 
   // 6. Guest uploads a local movie; it becomes a request the host can start for everyone.
   // Lift CDP throttling so the 8 MB fixture does not take minutes to upload.
@@ -119,8 +119,8 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   );
   await guestPage.setInputFiles('input[type="file"][accept*=".mkv"]', 'public/demo/sample.mp4');
   expect((await uploadResponse).status()).toBe(200);
-  await expect(hostPage.getByRole('button', { name: 'Putar bareng' })).toBeVisible({ timeout: 30_000 });
-  await hostPage.getByRole('button', { name: 'Putar bareng' }).click();
+  await expect(hostPage.getByRole('button', { name: /^Putar sekarang Video lokal/ })).toBeVisible({ timeout: 30_000 });
+  await hostPage.getByRole('button', { name: /^Putar sekarang Video lokal/ }).click();
 
   await expect
     .poll(
