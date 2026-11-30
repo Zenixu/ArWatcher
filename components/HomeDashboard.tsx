@@ -9,12 +9,14 @@ import {
   LogOut,
   PlusCircle,
   Settings,
+  Upload,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent } from 'react';
 import type { SessionPayload } from '@/lib/session';
+import { uploadLocalFile } from '@/lib/upload-client';
 
 export type RoomHistoryItem = {
   code: string;
@@ -100,6 +102,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [legalConfirmed, setLegalConfirmed] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number } | null>(
+    null,
+  );
+  const [uploadedName, setUploadedName] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [joinCode, setJoinCode] = useState('');
   const [joinLoading, setJoinLoading] = useState(false);
@@ -115,8 +122,29 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
     router.refresh();
   }
 
+  /** Uploads a local film and fills the create-room form with its session-scoped URL. */
+  async function handleUploadFile(file: File) {
+    setUploadError(null);
+    setCreateError(null);
+    setUploadedName(null);
+    setUploadProgress({ fileName: file.name, percent: 0 });
+
+    try {
+      const result = await uploadLocalFile(file, 'video', (percent) =>
+        setUploadProgress({ fileName: file.name, percent }),
+      );
+      setMediaUrl(result.url);
+      setUploadedName(file.name);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Upload gagal');
+    } finally {
+      setUploadProgress(null);
+    }
+  }
+
   async function handleCreateRoom(event: FormEvent) {
     event.preventDefault();
+    if (uploadProgress) return;
     setCreateLoading(true);
     setCreateError(null);
 
@@ -238,7 +266,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setMediaUrl('/demo/sample.mp4')}
+                    onClick={() => {
+                      setMediaUrl('/demo/sample.mp4');
+                      setUploadedName(null);
+                      setUploadError(null);
+                    }}
                     className="text-xs font-medium text-moment hover:text-amber-300"
                   >
                     Pakai video demo offline
@@ -250,11 +282,55 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   type="text"
                   required
                   value={mediaUrl}
-                  onChange={(event) => setMediaUrl(event.target.value)}
+                  onChange={(event) => {
+                    setMediaUrl(event.target.value);
+                    setUploadedName(null);
+                  }}
                   placeholder="https://youtube.com/watch?v=... atau /demo/sample.mp4"
                   className="field-base"
                 />
               </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="btn-base btn-secondary cursor-pointer px-3">
+                  <Upload className="h-4 w-4 text-moment" aria-hidden="true" />
+                  Upload film dari perangkat
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
+                    disabled={uploadProgress !== null || createLoading}
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void handleUploadFile(file);
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                {uploadedName && <span className="chip chip-success">File siap: {uploadedName}</span>}
+                <span className="text-[11px] text-muted">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
+              </div>
+
+              {uploadProgress && (
+                <div role="status" aria-live="polite">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate text-secondary">{uploadProgress.fileName}</span>
+                    <span className="shrink-0 font-medium text-moment">{uploadProgress.percent}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[var(--bg-raised)]">
+                    <div
+                      className="h-full rounded-full bg-moment transition-[width] duration-200"
+                      style={{ width: `${uploadProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {uploadError && (
+                <div role="alert" className="status-banner status-banner-danger">
+                  {uploadError}
+                </div>
+              )}
 
               <label className="flex items-start gap-2.5 text-xs leading-relaxed text-secondary">
                 <input
@@ -275,7 +351,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 </div>
               )}
 
-              <button type="submit" disabled={createLoading} className="btn-base btn-primary w-full">
+              <button
+                type="submit"
+                disabled={createLoading || uploadProgress !== null || !mediaUrl.trim()}
+                className="btn-base btn-primary w-full"
+              >
                 {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 Buat room &amp; jadi host
               </button>
