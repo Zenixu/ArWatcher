@@ -27,7 +27,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
         <h1 className="text-xl font-bold text-white">Kode Room Tidak Valid</h1>
         <p className="mt-2 text-sm text-slate-400">Kode room harus 6 karakter valid.</p>
-        <Link href="/" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
+        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
           Kembali ke Beranda
         </Link>
       </main>
@@ -40,7 +40,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
         <h1 className="text-xl font-bold text-white">Room Tidak Ditemukan</h1>
         <p className="mt-2 text-sm text-slate-400">Periksa kembali kode 6 karakter dari host.</p>
-        <Link href="/" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
+        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
           Kembali ke Beranda
         </Link>
       </main>
@@ -53,7 +53,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
         <h1 className="text-xl font-bold text-white">Akses Ditolak</h1>
         <p className="mt-2 text-sm text-rose-300">Anda telah dikeluarkan oleh host dari room ini.</p>
-        <Link href="/" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
+        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
           Kembali ke Beranda
         </Link>
       </main>
@@ -68,7 +68,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
           <p className="mt-2 text-sm text-slate-400">
             Room privat ini sudah selesai dan Anda belum bergabung sebelumnya.
           </p>
-          <Link href="/" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
+          <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
             Kembali ke Beranda
           </Link>
         </main>

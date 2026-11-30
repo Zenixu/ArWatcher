@@ -23,7 +23,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.goto('/login');
   await hostPage.getByRole('button', { name: 'Isi Host Demo' }).click();
   await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
-  await expect(hostPage).toHaveURL('/', { timeout: 15_000 });
+  await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
   await hostPage.getByRole('checkbox').check();
@@ -37,7 +37,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.goto('/login');
   await guestPage.getByRole('button', { name: 'Isi Guest Demo' }).click();
   await guestPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
-  await expect(guestPage).toHaveURL('/', { timeout: 15_000 });
+  await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();

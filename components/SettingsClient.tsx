@@ -154,7 +154,7 @@ export function SettingsClient() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <Link
-        href="/"
+        href="/dashboard"
         className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />

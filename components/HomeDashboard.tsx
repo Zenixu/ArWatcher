@@ -9,7 +9,6 @@ import {
   LogOut,
   PlusCircle,
   Settings,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -116,10 +115,10 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-[#0b0f17] to-slate-950">
+    <div className="min-h-screen bg-[#090b10]">
       <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/" className="flex items-center gap-2.5 text-white">
+          <Link href="/dashboard" className="flex items-center gap-2.5 text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
               <Film className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -171,13 +170,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="hero-ambience py-8 sm:py-12"
+          className="py-8 sm:py-12"
         >
           <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Room Privat Berkode • Kontrol Host • Tandai Momen
-            </div>
+            <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-amber-400 uppercase">
+              Room privat · kontrol host · tandai momen
+            </p>
             <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Nonton bareng tetap sinkron, momen penting tercatat rapi.
             </h1>

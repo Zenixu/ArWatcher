@@ -591,7 +591,7 @@ export function RoomClient({
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/dashboard"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

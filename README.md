@@ -25,6 +25,8 @@ cp .env.example .env && pnpm dev
 Saat dijalankan di instabox, arahkan ke path di box tersebut, misalnya `LOCAL_UPLOAD_DIR=/var/lib/arwatcher/uploads`.
 File upload dihapus saat room ditutup, video/subtitle diganti, atau setelah 24 jam (sweep saat server start dan tiap jam). Data tidak disimpan permanen, jadi tidak perlu Google Drive.
 
+Halaman awal `/` adalah landing publik. Dashboard setelah login ada di `/dashboard`; autentikasi tetap di `/login`.
+
 Script `pnpm dev` akan menjalankan:
 1. PostgreSQL via Docker/Podman Compose (`--wait` + healthcheck `pg_isready`)
 2. `prisma migrate deploy`

@@ -1,7 +1,6 @@
 'use client';
 
-import { ArrowLeft, Film, Loader2, LogIn, ShieldCheck, Sparkles, UserPlus, Users } from 'lucide-react';
-import { motion } from 'motion/react';
+import { ArrowLeft, Loader2, LogIn, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
@@ -37,7 +36,7 @@ function GoogleIcon() {
 }
 
 /**
- * Placeholder for a future OAuth provider. Disabled so the UI never claims working social login.
+ * Disabled OAuth placeholder. Never claims working social login.
  *
  * @param label Provider name shown on the button.
  * @param icon Provider SVG mark.
@@ -48,7 +47,7 @@ function SocialProviderButton({ label, icon }: { label: string; icon: ReactNode 
       type="button"
       disabled
       title="Segera hadir"
-      className="flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-500"
+      className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-500"
     >
       {icon}
       {label}
@@ -57,16 +56,17 @@ function SocialProviderButton({ label, icon }: { label: string; icon: ReactNode 
 }
 
 /**
- * Login and registration form. Keeps the existing REST flow and demo-account shortcuts.
+ * Focused login and registration form. Demo shortcuts keep the local walkthrough usable.
  *
  * @returns Rendered authentication screen.
  */
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = searchParams.get('next') || '/dashboard';
+  const modeParam = searchParams.get('mode');
 
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(modeParam === 'register' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -95,7 +95,7 @@ function LoginFormContent() {
         return;
       }
 
-      router.push(nextPath.startsWith('/') ? nextPath : '/');
+      router.push(nextPath.startsWith('/') ? nextPath : '/dashboard');
       router.refresh();
     } catch {
       setError('Gagal terhubung ke server');
@@ -112,61 +112,30 @@ function LoginFormContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#090b10] px-4 py-8 text-slate-100 sm:px-6">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <section className="hidden lg:block">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold tracking-wider text-amber-300">
-            NONTON BARENG • SINKRON
-          </div>
-          <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight text-white">
-            Satu layar, satu momen, bareng siapa saja.
-          </h1>
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-400">
-            Host mengontrol play, pause, dan seek. Peserta mengikuti tanpa drift, lalu menandai detik
-            penting untuk dibahas bersama.
-          </p>
-
-          <div className="mt-8 space-y-4">
-            <div className="flex items-start gap-3">
-              <Users className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
-              <p className="text-sm text-slate-300">Masuk room privat cukup dengan kode 6 karakter.</p>
-            </div>
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
-              <p className="text-sm text-slate-300">Hanya host yang bisa mengontrol playback.</p>
-            </div>
-            <div className="flex items-start gap-3">
-              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
-              <p className="text-sm text-slate-300">Tandai Momen mengubah sesi nonton jadi catatan belajar.</p>
-            </div>
-          </div>
-        </section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="rounded-3xl border border-slate-800 bg-slate-900/85 p-6 shadow-2xl sm:p-8"
+    <main className="flex min-h-screen items-center justify-center bg-[#090b10] px-4 py-10 text-slate-100">
+      <div className="w-full max-w-md">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
-          <Link
-            href="/"
-            className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Kembali ke beranda
-          </Link>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Beranda
+        </Link>
 
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-              <Film className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold text-white">Masuk ke ArWatcher</h2>
-              <p className="text-sm text-slate-400">Akun dipakai untuk buat atau gabung room privat.</p>
-            </div>
-          </div>
+        <header className="mt-6">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-amber-400 uppercase">
+            {mode === 'login' ? 'Masuk ke room Anda' : 'Buat akun baru'}
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+            {mode === 'login' ? 'Masuk ke ArWatcher' : 'Daftar ArWatcher'}
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-400">
+            Akun dipakai untuk membuat room atau bergabung dengan kode enam karakter.
+          </p>
+        </header>
 
-          <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1" aria-label="Mode autentikasi">
+        <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" aria-label="Mode autentikasi">
             <button
               type="button"
               aria-pressed={mode === 'login'}
@@ -197,16 +166,14 @@ function LoginFormContent() {
             </button>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-5">
             <SocialProviderButton label="Google" icon={<GoogleIcon />} />
-            <p className="mt-2 text-center text-xs text-slate-500">
-              Login dengan Google segera tersedia.
-            </p>
+            <p className="mt-2 text-center text-xs text-slate-500">Login Google segera tersedia.</p>
           </div>
 
-          <div className="my-6 flex items-center gap-3">
+          <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-800" />
-            <span className="text-xs font-medium tracking-wide text-slate-500">ATAU PAKAI EMAIL</span>
+            <span className="text-[11px] font-medium tracking-widest text-slate-500 uppercase">Atau email</span>
             <span className="h-px flex-1 bg-slate-800" />
           </div>
 
@@ -284,8 +251,8 @@ function LoginFormContent() {
             </button>
           </form>
 
-          <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-xs font-semibold tracking-wide text-slate-400">COBA AKUN DEMO</p>
+          <div className="mt-5 border-t border-slate-800 pt-4">
+            <p className="text-[11px] font-semibold tracking-widest text-slate-500 uppercase">Akun demo lokal</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
@@ -304,7 +271,7 @@ function LoginFormContent() {
             </div>
             <p className="mt-2 text-xs text-slate-500">Kata sandi: ArWatcherDemo2026!</p>
           </div>
-        </motion.section>
+        </section>
       </div>
     </main>
   );
