@@ -410,13 +410,13 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         onPointerMove={revealOverlayControls}
         onPointerDown={revealOverlayControls}
         onFocusCapture={revealOverlayControls}
-        className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-2xl"
+        className="relative aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--line-glass)] bg-[#02050b] shadow-2xl"
       >
         {readOnly ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-950 px-6 text-center">
-            <Film className="h-8 w-8 text-amber-400" aria-hidden="true" />
-            <p className="text-sm font-semibold text-slate-200">Room ditutup — pemutaran dihentikan.</p>
-            <p className="max-w-sm text-sm text-slate-500">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#02050b] px-6 text-center">
+            <Film className="h-8 w-8 text-moment" aria-hidden="true" />
+            <p className="text-sm font-semibold text-white">Room ditutup — pemutaran dihentikan.</p>
+            <p className="max-w-sm text-sm text-muted">
               Chat, penanda momen, dan ekspor catatan tetap bisa dibaca.
             </p>
           </div>
@@ -465,85 +465,85 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {mediaType === 'youtube' && isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center">
-            {mediaTitle && <p className="line-clamp-2 text-sm font-semibold text-slate-100">{mediaTitle}</p>}
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b] px-6 text-center">
+            {mediaTitle && <p className="line-clamp-2 text-sm font-semibold text-white">{mediaTitle}</p>}
             <button
               type="button"
               onClick={handleHostPlayToggle}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
+              className="btn-base btn-primary px-5"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
               Putar bareng
             </button>
-            <p className="text-xs text-slate-400">Kontrol play, seek, dan subtitle ada di bawah saat diputar.</p>
+            <p className="text-xs text-muted">Kontrol play, seek, dan subtitle ada di bawah saat diputar.</p>
           </div>
         )}
 
         {mediaType === 'youtube' && isHost && !readOnly && overlayControlsVisible && (
           <>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-slate-950 to-transparent" />
-            <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 shadow-lg">
-            <button
-              type="button"
-              onClick={handleHostPlayToggle}
-              aria-label={ytPlaying ? 'Jeda video' : 'Putar video'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-100 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              {ytPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            </button>
-            <span className="shrink-0 font-mono text-[11px] text-slate-300">
-              {formatPlaybackTime(playbackTimeSec, durationSec)}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={durationSec || 1}
-              step={0.1}
-              value={Math.min(playbackTimeSec, durationSec || playbackTimeSec || 1)}
-              aria-label="Posisi video YouTube"
-              onChange={handleHostSeek}
-              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-amber-400"
-            />
-            <button
-              type="button"
-              onClick={handleCaptionCycle}
-              aria-label="Ganti subtitle"
-              aria-pressed={captionLanguageCode !== null}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              <Captions className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            </button>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-[#02050b] to-transparent" />
+            <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 px-3 py-2 shadow-lg backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={handleHostPlayToggle}
+                aria-label={ytPlaying ? 'Jeda video' : 'Putar video'}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
+              >
+                {ytPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </button>
+              <span className="mono shrink-0 text-[11px] text-secondary">
+                {formatPlaybackTime(playbackTimeSec, durationSec)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={durationSec || 1}
+                step={0.1}
+                value={Math.min(playbackTimeSec, durationSec || playbackTimeSec || 1)}
+                aria-label="Posisi video YouTube"
+                onChange={handleHostSeek}
+                className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--moment)]"
+              />
+              <button
+                type="button"
+                onClick={handleCaptionCycle}
+                aria-label="Ganti subtitle"
+                aria-pressed={captionLanguageCode !== null}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
+              >
+                <Captions className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
+              >
+                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </button>
             </div>
           </>
         )}
 
         {showStatusHud && (
           <div className="pointer-events-none absolute top-3 left-3 z-20 max-w-[70%]">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-amber-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[#02050b]/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-moment uppercase backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-moment" aria-hidden="true" />
               {statusLabel}
             </div>
             {mediaTitle && (
-              <p className="mt-1.5 truncate text-xs font-medium text-slate-200 drop-shadow">{mediaTitle}</p>
+              <p className="mt-1.5 truncate text-xs font-medium text-white drop-shadow">{mediaTitle}</p>
             )}
           </div>
         )}
 
         {showStatusHud && durationSec > 0 && visibleMoments.length > 0 && (
-          <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-slate-100/15">
+          <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-white/15">
             {visibleMoments.map((position, index) => (
               <span
                 key={`${position}-${index}`}
                 title={`Momen ${position.toFixed(0)} detik`}
-                className="absolute top-0 h-1 w-1 rounded-full bg-amber-400 shadow-[0_0_6px_#F59E0B]"
+                className="timeline-marker absolute top-0 h-1 w-1 rounded-full bg-moment"
                 style={{ left: `${(position / durationSec) * 100}%` }}
               />
             ))}
@@ -553,7 +553,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         {seekToast && (
           <div
             role="status"
-            className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-amber-400/40 bg-slate-950/90 px-3 py-1.5 text-xs font-medium text-amber-200 shadow-lg"
+            className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--moment)]/40 bg-[#02050b]/90 px-3 py-1.5 text-xs font-medium text-moment shadow-lg backdrop-blur-md"
           >
             Loncat ke {seekToast}
           </div>
@@ -569,13 +569,13 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
         {/* Guest volume is local; playback position and host controls stay untouched. */}
         {!isHost && !readOnly && overlayControlsVisible && (
-          <div className="absolute top-3 right-3 z-30 flex min-h-11 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/90 px-3 shadow">
-            <span className="text-xs font-medium text-slate-400">Volume Anda</span>
+          <div className="absolute top-3 right-3 z-30 flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 px-3 shadow backdrop-blur-xl">
+            <span className="text-xs font-medium text-secondary">Volume Anda</span>
             <button
               type="button"
               aria-label={localMuted ? 'Nyalakan suara lokal' : 'Matikan suara lokal'}
               onClick={() => setLocalMuted((muted) => !muted)}
-              className="flex h-8 w-8 items-center justify-center rounded text-slate-200 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="flex h-11 w-11 items-center justify-center rounded text-white transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
             >
               {localMuted || localVolume === 0 ? (
                 <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -595,7 +595,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 setLocalVolume(next);
                 setLocalMuted(next === 0);
               }}
-              className="h-1.5 w-20 cursor-pointer accent-amber-400 sm:w-24"
+              className="h-1.5 w-20 cursor-pointer accent-[var(--sync)] sm:w-24"
             />
           </div>
         )}
@@ -605,7 +605,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             type="button"
             aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
             onClick={handleToggleFullscreen}
-            className="absolute bottom-3 left-3 z-30 flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-950/90 text-slate-100 shadow transition-colors hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="absolute bottom-3 left-3 z-30 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 text-white shadow transition-colors hover:border-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
           >
             {isFullscreen ? (
               <Minimize2 className="h-5 w-5" aria-hidden="true" />
@@ -616,14 +616,14 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {autoplayBlocked && !isHost && !readOnly && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/85 p-4 text-center">
-            <p className="text-sm font-medium text-slate-200">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b]/90 p-4 text-center backdrop-blur-sm">
+            <p className="text-sm font-medium text-white">
               Browser menahan autoplay suara. Klik sekali untuk mengikuti host.
             </p>
             <button
               type="button"
               onClick={handleUnlockAutoplay}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
+              className="btn-base btn-primary px-4"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
               Mulai ikut nonton
@@ -632,9 +632,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {playerError && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-slate-950/95 p-6 text-center">
-            <AlertTriangle className="h-8 w-8 text-amber-400" aria-hidden="true" />
-            <p className="max-w-md text-sm text-rose-200">{playerError}</p>
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-[#02050b]/95 p-6 text-center">
+            <AlertTriangle className="h-8 w-8 text-moment" aria-hidden="true" />
+            <p className="max-w-md text-sm text-danger">{playerError}</p>
           </div>
         )}
 
@@ -642,9 +642,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           <button
             type="button"
             onClick={onResyncClick}
-            className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-1.5 text-xs font-medium text-slate-100 shadow transition hover:border-amber-400"
+            className="absolute right-3 bottom-3 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 px-3 text-xs font-medium text-white shadow transition hover:border-moment backdrop-blur-md"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <RefreshCw className="h-3.5 w-3.5 text-sync" aria-hidden="true" />
             Resync
           </button>
         )}

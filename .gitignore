@@ -26,6 +26,9 @@ test-results/
 # Scratch
 tmp/
 
+# Local design tooling state
+.impeccable/
+
 # OS / Editor
 .DS_Store
 *.log

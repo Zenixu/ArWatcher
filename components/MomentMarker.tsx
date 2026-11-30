@@ -18,6 +18,7 @@ type MomentMarkerProps = {
   onHostSeekBookmark: (positionSec: number) => void;
 };
 
+/** Session notes pinned to the shared playback timeline. */
 export function MomentMarker({
   bookmarks,
   currentUserId,
@@ -34,6 +35,7 @@ export function MomentMarker({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
 
+  /** Pins the current synced second with a short note. */
   function handleAdd(event: FormEvent) {
     event.preventDefault();
     const trimmed = note.trim();
@@ -42,11 +44,19 @@ export function MomentMarker({
     setNote('');
   }
 
+  /** Selects a note; host playback seeks to that moment. */
+  function selectBookmark(bookmark: BookmarkItem) {
+    setSelectedId(bookmark.id);
+    if (isHost && !readOnly) onHostSeekBookmark(bookmark.positionSec);
+  }
+
+  /** Opens the inline editor for one note. */
   function startEdit(bookmark: BookmarkItem) {
     setEditingId(bookmark.id);
     setEditDraft(bookmark.note);
   }
 
+  /** Saves a non-empty edited note. */
   function saveEdit(bookmarkId: string) {
     const trimmed = editDraft.trim();
     if (!trimmed) return;
@@ -55,142 +65,144 @@ export function MomentMarker({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-[20px] border border-[var(--line-glass)] bg-[var(--glass)] p-4 backdrop-blur-xl">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Bookmark className="h-4 w-4 text-amber-400" aria-hidden="true" />
+          <Bookmark className="h-4 w-4 text-moment" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">Tandai Momen</h2>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-            {bookmarks.length}
-          </span>
         </div>
+        <span className="chip chip-amber">{bookmarks.length} momen</span>
       </div>
 
       {!readOnly && (
-        <form onSubmit={handleAdd} className="mb-3 flex gap-2">
+        <form onSubmit={handleAdd} className="mb-4 flex gap-2">
           <input
             type="text"
             value={note}
             maxLength={BOOKMARK_MAX_LENGTH}
             disabled={isMuted}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(event) => setNote(event.target.value)}
             placeholder={
-              isMuted
-                ? 'Dinonaktifkan saat mute'
-                : 'Catat momen pada detik sinkron saat ini...'
+              isMuted ? 'Dinonaktifkan saat mute' : 'Catat momen pada detik sinkron saat ini...'
             }
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+            className="field-base min-w-0 flex-1 text-sm"
           />
           <button
             type="submit"
             disabled={isMuted || !note.trim()}
-            className="inline-flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
+            className="btn-base btn-primary shrink-0 px-3"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Tandai
           </button>
         </form>
       )}
 
       {bookmarks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 p-4 text-center text-xs text-slate-400">
-          Belum ada penanda momen. Tambahkan catatan untuk menandai bagian penting video.
+        <p className="surface-inset rounded-xl border-dashed px-4 py-6 text-center text-xs leading-relaxed text-muted">
+          Belum ada momen tersimpan. Tandai bagian yang ingin dibahas lagi.
         </p>
       ) : (
-        <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
+        <ol className="relative max-h-80 space-y-3 overflow-y-auto border-l border-[var(--moment)]/25 pl-4 pr-1">
           {bookmarks.map((item) => {
             const canModify = !readOnly && (isHost || item.userId === currentUserId);
             const isSelected = selectedId === item.id;
             const isEditing = editingId === item.id;
 
             return (
-              <li
-                key={item.id}
-                className={`rounded-xl border p-2.5 transition ${
-                  isSelected
-                    ? 'border-amber-400/70 bg-amber-500/10'
-                    : 'border-slate-800 bg-slate-950/80'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      if (isHost && !readOnly) {
-                        onHostSeekBookmark(item.positionSec);
-                      }
-                    }}
-                    className="flex flex-1 items-start gap-2 text-left"
-                  >
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                      {isHost && !readOnly && <Play className="h-2.5 w-2.5" aria-hidden="true" />}
-                      {formatTimestampSec(item.positionSec)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      {!isEditing && (
-                        <p className="break-words text-xs font-medium text-slate-100">{item.note}</p>
+              <li key={item.id} className="relative">
+                <span
+                  className={`absolute -left-[21px] top-2 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-void)] ${
+                    isSelected ? 'bg-moment timeline-marker' : 'bg-moment/60'
+                  }`}
+                  aria-hidden="true"
+                />
+                <div
+                  className={`rounded-xl border px-3 py-2 transition-colors ${
+                    isSelected
+                      ? 'border-[var(--moment)]/50 bg-[var(--moment)]/10'
+                      : 'border-[var(--line-subtle)] bg-[rgb(2_6_23_/_60%)]'
+                  }`}
+                >
+                  <div className="flex items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={() => selectBookmark(item)}
+                      className="flex min-h-11 min-w-0 flex-1 items-start gap-2 text-left"
+                    >
+                      <span className="mono shrink-0 rounded-md bg-[var(--moment)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-moment">
+                        {formatTimestampSec(item.positionSec)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        {!isEditing && (
+                          <span className="block break-words text-sm leading-snug text-white">
+                            {item.note}
+                          </span>
+                        )}
+                        <span className="mt-1 block text-[11px] text-muted">
+                          oleh {item.displayName}
+                          {isHost && !readOnly ? ' · Lompat ke momen' : ''}
+                        </span>
+                      </span>
+                      {isHost && !readOnly && (
+                        <Play className="h-3.5 w-3.5 shrink-0 text-moment" aria-hidden="true" />
                       )}
-                      <p className="mt-0.5 text-[10px] text-slate-400">
-                        oleh {item.displayName}
-                        {!isHost && !readOnly ? ' • Hanya host yang dapat seek' : ''}
-                      </p>
-                    </div>
-                  </button>
+                    </button>
 
-                  {canModify && !isEditing && (
-                    <div className="flex shrink-0 items-center gap-1">
+                    {canModify && !isEditing && (
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(item)}
+                          aria-label="Edit penanda"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteBookmark(item.id)}
+                          aria-label="Hapus penanda"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:text-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isEditing && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        value={editDraft}
+                        maxLength={BOOKMARK_MAX_LENGTH}
+                        onChange={(event) => setEditDraft(event.target.value)}
+                        className="field-base min-w-0 flex-1"
+                      />
                       <button
                         type="button"
-                        onClick={() => startEdit(item)}
-                        aria-label="Edit penanda"
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                        onClick={() => saveEdit(item.id)}
+                        aria-label="Simpan perubahan"
+                        className="btn-base btn-sync h-11 w-11 shrink-0 px-0"
                       >
-                        <Pencil className="h-3 w-3" aria-hidden="true" />
+                        <Check className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDeleteBookmark(item.id)}
-                        aria-label="Hapus penanda"
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                        onClick={() => setEditingId(null)}
+                        aria-label="Batal edit"
+                        className="btn-base btn-secondary h-11 w-11 shrink-0 px-0"
                       >
-                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   )}
                 </div>
-
-                {isEditing && (
-                  <div className="mt-2 flex gap-1.5">
-                    <input
-                      type="text"
-                      value={editDraft}
-                      maxLength={BOOKMARK_MAX_LENGTH}
-                      onChange={(e) => setEditDraft(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white focus:border-amber-400 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => saveEdit(item.id)}
-                      aria-label="Simpan perubahan"
-                      className="rounded-lg bg-emerald-500 p-1.5 text-slate-950 hover:bg-emerald-400"
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      aria-label="Batal edit"
-                      className="rounded-lg bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
     </section>
   );

@@ -3,15 +3,19 @@
 import {
   AlertCircle,
   ArrowLeft,
+  Bookmark,
   Check,
   Copy,
+  ListVideo,
   Lock,
   MessageSquare,
   Power,
   Radio,
   Settings,
+  Users,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -126,6 +130,7 @@ export function RoomClient({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<'queue' | 'moments' | 'participants' | null>(null);
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
   const seekNoticeIdRef = useRef(0);
 
@@ -585,102 +590,124 @@ export function RoomClient({
     socketRef.current?.emit('room:update', { title, allowRequests });
   }
 
+  /** Builds the responsive class set for a mobile bottom-sheet panel. */
+  function panelClass(id: 'queue' | 'moments' | 'participants') {
+    return [
+      mobilePanel === id
+        ? 'fixed inset-x-0 bottom-0 z-50 h-[82vh] overflow-y-auto rounded-t-2xl border border-[var(--line-glass)] bg-[var(--glass-strong)] p-4 pb-24 shadow-2xl backdrop-blur-xl'
+        : 'hidden',
+      'md:static md:z-auto md:block md:h-auto md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none',
+    ].join(' ');
+  }
+
+  /** Renders the mobile-only header for an open bottom sheet. */
+  function sheetHeader(title: string) {
+    return (
+      <div className="mb-3 flex items-center justify-between md:hidden">
+        <h2 className="text-sm font-semibold text-white">{title}</h2>
+        <button
+          type="button"
+          onClick={() => setMobilePanel(null)}
+          aria-label="Tutup panel"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line-glass)] text-secondary"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-950/90 px-4 py-3">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen">
+      <header className="glass-strong sticky top-0 z-40 border-b border-[var(--line-subtle)]">
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:min-h-16">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+              aria-label="Kembali ke dashboard"
+              className="btn-base btn-secondary h-11 w-11 shrink-0 px-0"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Beranda
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-base font-bold tracking-widest text-white">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mono text-sm font-bold tracking-[0.18em] text-white sm:text-base">
                   {initialRoom.code}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
+                <span className="chip">
                   <Lock className="h-3 w-3" aria-hidden="true" />
-                  Room Privat
+                  Privat
                 </span>
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                <span className={`chip ${isHost ? 'chip-amber' : 'chip-sync'}`}>
                   {isHost ? 'Host' : 'Guest'}
                 </span>
+                {roomTitle && (
+                  <span className="hidden max-w-64 truncate text-xs text-secondary lg:inline">
+                    {roomTitle}
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-slate-400">{syncLabel}</p>
-              {roomTitle && <p className="text-xs font-medium text-amber-200">{roomTitle}</p>}
+              <p className="truncate text-[11px] text-muted">{syncLabel}</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {!readOnly && (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
-                  connected
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                }`}
-              >
+              <span className={`chip ${connected ? 'chip-success' : 'chip-danger'}`}>
                 {connected ? (
-                  <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Wifi className="h-3 w-3" aria-hidden="true" />
                 ) : (
-                  <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
                 )}
                 {connected ? 'Terhubung' : 'Terputus'}
               </span>
             )}
-
             <button
               type="button"
               onClick={handleCopyRoomLink}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+              className="btn-base btn-secondary hidden px-3 sm:inline-flex"
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <Check className="h-4 w-4 text-success" aria-hidden="true" />
               ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <Copy className="h-4 w-4" aria-hidden="true" />
               )}
               {copied ? 'Link disalin' : 'Salin Link'}
             </button>
-
             <button
               type="button"
               onClick={() => setSettingsOpen((open) => !open)}
               aria-expanded={settingsOpen}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+              className="btn-base btn-secondary h-11 w-11 px-0 sm:w-auto sm:px-3"
+              title="Pengaturan room"
             >
-              <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-              Pengaturan
+              <Settings className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Pengaturan</span>
             </button>
-
             <button
               type="button"
               onClick={() => setChatOpen((open) => !open)}
               aria-expanded={chatOpen}
               aria-label={chatOpen ? 'Sembunyikan chat' : 'Buka chat'}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+              className="btn-base btn-secondary h-11 w-11 px-0 sm:w-auto sm:px-3"
             >
-              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-              Chat
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Chat</span>
             </button>
-
             <Link
               href="/settings"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400"
+              className="btn-base btn-secondary hidden h-11 w-11 px-0 sm:inline-flex"
+              title="Akun"
             >
-              Akun
+              <Settings className="h-4 w-4" aria-hidden="true" />
             </Link>
-
             {isHost && !readOnly && (
               <button
                 type="button"
                 onClick={() => socketRef.current?.emit('room:close')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-900/60"
+                className="btn-base btn-danger hidden px-3 sm:inline-flex"
               >
-                <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                <Power className="h-4 w-4" aria-hidden="true" />
                 Tutup Room
               </button>
             )}
@@ -690,11 +717,8 @@ export function RoomClient({
 
       <main className="mx-auto max-w-7xl space-y-4 p-4">
         {!hostOnline && !readOnly && !isHost && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/50 px-4 py-2.5 text-xs font-medium text-amber-200"
-          >
-            <Radio className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+          <div role="status" className="status-banner status-banner-amber">
+            <Radio className="h-4 w-4 shrink-0" aria-hidden="true" />
             {hostAutoPaused
               ? 'Host terputus — playback dijeda sementara menunggu host kembali.'
               : 'Koneksi host sedang terganggu...'}
@@ -702,37 +726,26 @@ export function RoomClient({
         )}
 
         {readOnly && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-slate-200"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
-            Room ini sudah ditutup (mode baca-saja). Anda tetap dapat membaca chat, melihat penanda momen, dan
-            mengekspor catatan.
+          <div role="status" className="status-banner">
+            <AlertCircle className="h-4 w-4 shrink-0 text-sync" aria-hidden="true" />
+            Arsip baca-saja. Chat, penanda momen, dan catatan tetap dapat dibaca.
           </div>
         )}
 
         {errorBanner && (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-xs text-rose-200"
-          >
+          <div role="alert" className="status-banner status-banner-danger justify-between">
             <span>{errorBanner}</span>
-            <button
-              type="button"
-              onClick={() => setErrorBanner(null)}
-              className="text-rose-300 underline"
-            >
+            <button type="button" onClick={() => setErrorBanner(null)} className="underline">
               Tutup
             </button>
           </div>
         )}
 
         {settingsOpen && !readOnly && (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <section className="glass-panel rounded-[20px] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-white">Pengaturan Room</h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-muted">
                 Berlaku sampai {new Date(expiresAt).toLocaleString('id-ID')}
               </p>
             </div>
@@ -741,23 +754,23 @@ export function RoomClient({
               <>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs font-medium text-slate-300">Judul room</span>
+                    <span className="text-xs font-medium text-secondary">Judul room</span>
                     <input
                       type="text"
                       value={settingsTitle}
                       maxLength={60}
                       onChange={(event) => setSettingsTitle(event.target.value)}
                       aria-label="Judul room"
-                      className="mt-1 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="field-base mt-1"
                     />
                   </label>
-                  <label className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200">
+                  <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--line-subtle)] bg-[rgb(2_6_23_/_72%)] px-3 text-xs text-secondary">
                     <input
                       type="checkbox"
                       checked={allowRequests}
                       onChange={(event) => setAllowRequests(event.target.checked)}
                       aria-label="Izinkan request guest"
-                      className="h-5 w-5 accent-amber-400"
+                      className="h-5 w-5 accent-[var(--moment)]"
                     />
                     Izinkan request tonton dari guest
                   </label>
@@ -767,28 +780,28 @@ export function RoomClient({
                     type="button"
                     onClick={saveRoomSettings}
                     disabled={settingsTitle.trim().length < 2}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
+                    className="btn-base btn-primary"
                   >
                     Simpan pengaturan
                   </button>
                   <button
                     type="button"
                     onClick={() => socketRef.current?.emit('room:extend')}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-700 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-amber-400"
+                    className="btn-base btn-secondary"
                   >
                     Perpanjang 24 jam
                   </button>
                 </div>
               </>
             ) : (
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-secondary">
                 {roomTitle || 'Room tanpa judul'} · Request guest {allowRequests ? 'diizinkan' : 'dinonaktifkan'}.
               </p>
             )}
           </section>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 pb-24 lg:grid-cols-3 lg:pb-0">
           <div className="space-y-4 lg:col-span-2">
             <VideoPlayer
               ref={playerRef}
@@ -823,63 +836,124 @@ export function RoomClient({
               onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
             />
 
-            <MediaRequestPanel
-              isHost={isHost}
-              requests={mediaRequests}
-              library={library}
-              disabled={readOnly || isMuted}
-              onRequest={(url) => socketRef.current?.emit('media:request', { mediaUrl: url })}
-              onDecision={(requestId, url, accept) =>
-                socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
-              }
-              onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
-              onQueueAdvance={() => socketRef.current?.emit('queue:advance')}
-              onSelect={(item) =>
-                isHost
-                  ? socketRef.current?.emit('media:set', { mediaUrl: item.url })
-                  : socketRef.current?.emit('media:request', { mediaUrl: item.url })
-              }
-              onUpload={handleUpload}
-              uploadState={uploadState}
-            />
-
-            <MomentMarker
-              bookmarks={bookmarks}
-              currentUserId={currentUser.userId}
-              isHost={isHost}
-              isMuted={isMuted}
-              readOnly={readOnly}
-              onAddBookmark={handleAddBookmark}
-              onUpdateBookmark={(bookmarkId, note) =>
-                socketRef.current?.emit('mark:update', { bookmarkId, note })
-              }
-              onDeleteBookmark={(bookmarkId) =>
-                socketRef.current?.emit('mark:delete', { bookmarkId })
-              }
-              onHostSeekBookmark={handleHostSeekBookmark}
-            />
+            <div className={panelClass('queue')}>
+              {sheetHeader('Antrean Tonton')}
+              <MediaRequestPanel
+                isHost={isHost}
+                currentMediaUrl={mediaUrl}
+                requests={mediaRequests}
+                library={library}
+                disabled={readOnly || isMuted}
+                onRequest={(url) => socketRef.current?.emit('media:request', { mediaUrl: url })}
+                onDecision={(requestId, url, accept) =>
+                  socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
+                }
+                onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
+                onQueueAdvance={() => socketRef.current?.emit('queue:advance')}
+                onSelect={(item) =>
+                  isHost
+                    ? socketRef.current?.emit('media:set', { mediaUrl: item.url })
+                    : socketRef.current?.emit('media:request', { mediaUrl: item.url })
+                }
+                onUpload={handleUpload}
+                uploadState={uploadState}
+              />
+            </div>
 
             {initialRoom.mediaUrl.startsWith('/demo/') && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Kredit video demo: <strong>Big Buck Bunny</strong> — Blender Foundation (CC-BY 3.0).
               </p>
             )}
           </div>
 
           <aside className="space-y-4">
-            <ParticipantList
-              members={members}
-              currentUserId={currentUser.userId}
-              isHost={isHost}
-              readOnly={readOnly}
-              onToggleMute={(targetUserId, muted) =>
-                socketRef.current?.emit('member:mute', { targetUserId, muted })
-              }
-              onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
-            />
+            <div className={panelClass('participants')}>
+              {sheetHeader('Sekarang di Room')}
+              <ParticipantList
+                members={members}
+                currentUserId={currentUser.userId}
+                isHost={isHost}
+                readOnly={readOnly}
+                onToggleMute={(targetUserId, muted) =>
+                  socketRef.current?.emit('member:mute', { targetUserId, muted })
+                }
+                onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
+              />
+            </div>
+
+            <div className={panelClass('moments')}>
+              {sheetHeader('Tandai Momen')}
+              <MomentMarker
+                bookmarks={bookmarks}
+                currentUserId={currentUser.userId}
+                isHost={isHost}
+                isMuted={isMuted}
+                readOnly={readOnly}
+                onAddBookmark={handleAddBookmark}
+                onUpdateBookmark={(bookmarkId, note) =>
+                  socketRef.current?.emit('mark:update', { bookmarkId, note })
+                }
+                onDeleteBookmark={(bookmarkId) =>
+                  socketRef.current?.emit('mark:delete', { bookmarkId })
+                }
+                onHostSeekBookmark={handleHostSeekBookmark}
+              />
+            </div>
           </aside>
         </div>
       </main>
+
+      {mobilePanel && (
+        <button
+          type="button"
+          aria-label="Tutup panel"
+          onClick={() => setMobilePanel(null)}
+          className="fixed inset-0 z-40 bg-[var(--bg-void)]/70 md:hidden"
+        />
+      )}
+
+      <nav
+        aria-label="Panel room"
+        className="glass-strong fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-[var(--line-glass)] px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {[
+          {
+            id: 'chat',
+            label: 'Chat',
+            icon: MessageSquare,
+            action: () => {
+              setMobilePanel(null);
+              setChatOpen(true);
+            },
+          },
+          { id: 'moments', label: 'Momen', icon: Bookmark, action: () => setMobilePanel('moments') },
+          { id: 'queue', label: 'Antrean', icon: ListVideo, action: () => setMobilePanel('queue') },
+          {
+            id: 'participants',
+            label: 'Peserta',
+            icon: Users,
+            action: () => setMobilePanel('participants'),
+          },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.id !== 'chat' && mobilePanel === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={tab.action}
+              aria-pressed={active}
+              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors ${
+                active ? 'text-moment' : 'text-secondary hover:text-white'
+              }`}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
 
       {chatOpen && (
         <>
@@ -887,12 +961,12 @@ export function RoomClient({
             type="button"
             aria-label="Tutup overlay chat"
             onClick={() => setChatOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-slate-950/50"
+            className="fixed inset-0 z-40 cursor-default bg-[var(--bg-void)]/70 backdrop-blur-sm"
           />
           <aside
             role="dialog"
             aria-label="Chat Room"
-            className="fixed inset-y-0 right-0 z-50 w-full border-l border-slate-800 bg-slate-950/95 shadow-2xl backdrop-blur sm:w-1/2 lg:w-[42%]"
+            className="glass-strong fixed inset-y-0 right-0 z-50 w-full border-l border-[var(--line-glass)] shadow-2xl sm:w-1/2 lg:w-[42%]"
           >
             <ChatPanel
               messages={messages}

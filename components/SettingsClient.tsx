@@ -114,6 +114,13 @@ export function SettingsClient() {
     }
   }
 
+  /** Updates one preference and previews it before the save request. */
+  function updatePreferences(patch: Partial<UserPreferences>) {
+    const next = { ...preferences, ...patch };
+    setPreferences(next);
+    applyDisplayPreferences(next);
+  }
+
   async function changePassword(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -155,7 +162,7 @@ export function SettingsClient() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <Link
         href="/dashboard"
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-slate-300 transition-colors hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-secondary transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Beranda
@@ -163,7 +170,7 @@ export function SettingsClient() {
 
       <header className="mt-6">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Pengaturan Akun</h1>
-        <p className="mt-1 text-sm text-slate-400">Profil, tampilan, dan keamanan sesi Anda.</p>
+        <p className="mt-1 text-sm text-secondary">Profil, tampilan, dan keamanan sesi Anda.</p>
       </header>
 
       <nav aria-label="Bagian pengaturan" className="mt-6 flex gap-2 overflow-x-auto pb-1">
@@ -177,10 +184,8 @@ export function SettingsClient() {
               setError(null);
             }}
             aria-current={tab === id ? 'page' : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-              tab === id
-                ? 'border-amber-400 bg-amber-400/10 text-amber-300'
-                : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600'
+            className={`btn-base min-h-11 shrink-0 px-3 ${
+              tab === id ? 'bg-[var(--moment)]/15 text-moment' : 'btn-secondary'
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -190,39 +195,35 @@ export function SettingsClient() {
       </nav>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-          {error}
-        </p>
+        <p role="alert" className="status-banner status-banner-danger mt-4">{error}</p>
       )}
       {message && (
-        <p role="status" className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
-          {message}
-        </p>
+        <p role="status" className="status-banner status-banner-success mt-4">{message}</p>
       )}
 
-      <section className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+      <section className="glass-panel mt-4 rounded-[20px] p-5">
         {tab === 'profile' && (
           <form onSubmit={saveProfile} className="space-y-4">
             <div>
-              <label htmlFor="display-name" className="text-sm font-medium text-slate-200">Nama tampilan</label>
+              <label htmlFor="display-name" className="text-sm font-medium text-white">Nama tampilan</label>
               <input
                 id="display-name"
                 value={displayName}
                 maxLength={40}
                 onChange={(event) => setDisplayName(event.target.value)}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="field-base mt-1.5"
               />
             </div>
             <div>
-              <span className="text-sm font-medium text-slate-200">Email</span>
-              <p className="mt-1.5 min-h-11 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-3 text-sm text-slate-400">
+              <span className="text-sm font-medium text-white">Email</span>
+              <p className="surface-inset mt-1.5 min-h-11 rounded-xl px-3 py-3 text-sm text-muted">
                 {profile?.user.email ?? 'Memuat…'}
               </p>
             </div>
             <button
               type="submit"
               disabled={busy || !profile || displayName.trim().length < 2}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
+              className="btn-base btn-primary"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
               Simpan profil
@@ -236,28 +237,28 @@ export function SettingsClient() {
               label="Ukuran teks"
               value={preferences.textScale}
               options={[{ value: 100, label: 'Normal' }, { value: 110, label: 'Besar' }, { value: 120, label: 'Sangat besar' }]}
-              onChange={(textScale) => setPreferences((prev) => ({ ...prev, textScale }))}
+              onChange={(textScale) => updatePreferences({ textScale })}
             />
             <PreferenceSelect
               label="Ukuran subtitle"
               value={preferences.subtitleSize}
               options={[{ value: 14, label: 'Kecil' }, { value: 18, label: 'Sedang' }, { value: 22, label: 'Besar' }]}
-              onChange={(subtitleSize) => setPreferences((prev) => ({ ...prev, subtitleSize }))}
+              onChange={(subtitleSize) => updatePreferences({ subtitleSize })}
             />
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-slate-200">
+            <label className="surface-inset flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm text-secondary">
               Kurangi animasi
               <input
                 type="checkbox"
                 checked={preferences.reduceMotion}
-                onChange={(event) => setPreferences((prev) => ({ ...prev, reduceMotion: event.target.checked }))}
-                className="h-5 w-5 accent-amber-400"
+                onChange={(event) => updatePreferences({ reduceMotion: event.target.checked })}
+                className="h-5 w-5 accent-[var(--moment)]"
               />
             </label>
             <button
               type="button"
               onClick={() => void savePreferences()}
               disabled={busy}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
+              className="btn-base btn-primary"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
               Simpan tampilan
@@ -269,43 +270,43 @@ export function SettingsClient() {
           <div className="space-y-6">
             <form onSubmit={changePassword} className="space-y-4">
               <div>
-                <label htmlFor="current-password" className="text-sm font-medium text-slate-200">Password lama</label>
+                <label htmlFor="current-password" className="text-sm font-medium text-white">Password lama</label>
                 <input
                   id="current-password"
                   type="password"
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
-                  className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  className="field-base mt-1.5"
                 />
               </div>
               <div>
-                <label htmlFor="new-password" className="text-sm font-medium text-slate-200">Password baru</label>
+                <label htmlFor="new-password" className="text-sm font-medium text-white">Password baru</label>
                 <input
                   id="new-password"
                   type="password"
                   minLength={8}
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
-                  className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  className="field-base mt-1.5"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busy || !currentPassword || newPassword.length < 8}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
+                className="btn-base btn-primary"
               >
                 Ganti password
               </button>
             </form>
 
-            <div className="border-t border-slate-800 pt-5">
+            <div className="border-t border-[var(--line-subtle)] pt-5">
               <h2 className="text-sm font-semibold text-white">Sesi aktif</h2>
-              <p className="mt-1 text-xs text-slate-400">Cabut semua sesi, termasuk browser ini.</p>
+              <p className="mt-1 text-xs text-muted">Cabut semua sesi, termasuk browser ini.</p>
               <button
                 type="button"
                 onClick={() => void logoutEverywhere()}
                 disabled={busy}
-                className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/50 px-4 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-60"
+                className="btn-base btn-danger mt-3"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Keluar dari semua perangkat
@@ -337,11 +338,11 @@ type PreferenceSelectProps<T extends number> = {
 function PreferenceSelect<T extends number>({ label, value, options, onChange }: PreferenceSelectProps<T>) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-slate-200">{label}</span>
+      <span className="text-sm font-medium text-white">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(Number(event.target.value) as T)}
-        className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="field-base mt-1.5"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Loader2, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
@@ -47,7 +47,7 @@ function SocialProviderButton({ label, icon }: { label: string; icon: ReactNode 
       type="button"
       disabled
       title="Segera hadir"
-      className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-500"
+      className="btn-base w-full cursor-not-allowed border border-[var(--line-subtle)] bg-[var(--bg-raised)] text-muted"
     >
       {icon}
       {label}
@@ -56,7 +56,7 @@ function SocialProviderButton({ label, icon }: { label: string; icon: ReactNode 
 }
 
 /**
- * Focused login and registration form. Demo shortcuts keep the local walkthrough usable.
+ * Focused login and registration form with local demo shortcuts.
  *
  * @returns Rendered authentication screen.
  */
@@ -112,30 +112,27 @@ function LoginFormContent() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#090b10] px-4 py-10 text-slate-100">
-      <div className="w-full max-w-md">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[440px]">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-secondary transition-colors hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Beranda
         </Link>
 
         <header className="mt-6">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-amber-400 uppercase">
-            {mode === 'login' ? 'Masuk ke room Anda' : 'Buat akun baru'}
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-white">
             {mode === 'login' ? 'Masuk ke ArWatcher' : 'Daftar ArWatcher'}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-secondary">
             Akun dipakai untuk membuat room atau bergabung dengan kode enam karakter.
           </p>
         </header>
 
-        <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" aria-label="Mode autentikasi">
+        <section className="glass-strong mt-6 rounded-[20px] p-5 sm:p-6">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-void)] p-1" aria-label="Mode autentikasi">
             <button
               type="button"
               aria-pressed={mode === 'login'}
@@ -143,8 +140,10 @@ function LoginFormContent() {
                 setMode('login');
                 setError(null);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                mode === 'login' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
+              className={`btn-base ${
+                mode === 'login'
+                  ? 'bg-[var(--bg-raised)] text-white'
+                  : 'text-secondary hover:text-white'
               }`}
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
@@ -157,8 +156,10 @@ function LoginFormContent() {
                 setMode('register');
                 setError(null);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                mode === 'register' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
+              className={`btn-base ${
+                mode === 'register'
+                  ? 'bg-[var(--bg-raised)] text-white'
+                  : 'text-secondary hover:text-white'
               }`}
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -168,19 +169,19 @@ function LoginFormContent() {
 
           <div className="mt-5">
             <SocialProviderButton label="Google" icon={<GoogleIcon />} />
-            <p className="mt-2 text-center text-xs text-slate-500">Login Google segera tersedia.</p>
+            <p className="mt-2 text-center text-xs text-muted">Login Google segera tersedia.</p>
           </div>
 
           <div className="my-5 flex items-center gap-3">
-            <span className="h-px flex-1 bg-slate-800" />
-            <span className="text-[11px] font-medium tracking-widest text-slate-500 uppercase">Atau email</span>
-            <span className="h-px flex-1 bg-slate-800" />
+            <span className="h-px flex-1 bg-[var(--line-subtle)]" />
+            <span className="text-[11px] font-medium tracking-widest text-muted uppercase">Atau email</span>
+            <span className="h-px flex-1 bg-[var(--line-subtle)]" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <div>
-                <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-slate-200">
+                <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-white">
                   Nama tampilan
                 </label>
                 <input
@@ -193,13 +194,13 @@ function LoginFormContent() {
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
                   placeholder="Contoh: Rani"
-                  className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  className="field-base"
                 />
               </div>
             )}
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-200">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-white">
                 Email
               </label>
               <input
@@ -210,12 +211,12 @@ function LoginFormContent() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="nama@contoh.com"
-                className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="field-base"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-200">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-white">
                 Password
               </label>
               <input
@@ -227,7 +228,7 @@ function LoginFormContent() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={mode === 'register' ? 'Minimal 8 karakter' : 'Masukkan password'}
-                className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="field-base"
               />
             </div>
 
@@ -235,42 +236,43 @@ function LoginFormContent() {
               <div
                 role="alert"
                 aria-live="assertive"
-                className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-sm text-rose-200"
+                className="status-banner status-banner-danger"
               >
                 {error}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" disabled={loading} className="btn-base btn-primary w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {mode === 'login' ? 'Masuk ke Akun' : 'Buat Akun Baru'}
             </button>
           </form>
 
-          <div className="mt-5 border-t border-slate-800 pt-4">
-            <p className="text-[11px] font-semibold tracking-widest text-slate-500 uppercase">Akun demo lokal</p>
+          <div className="mt-5 border-t border-[var(--line-subtle)] pt-4">
+            <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">Akun demo lokal</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => fillDemoAccount('host')}
-                className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200 transition-colors hover:border-amber-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="btn-base btn-secondary"
               >
                 Isi Host Demo
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount('guest')}
-                className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200 transition-colors hover:border-amber-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="btn-base btn-secondary"
               >
                 Isi Guest Demo
               </button>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Kata sandi: ArWatcherDemo2026!</p>
+            <p className="mono mt-2 text-xs text-muted">Kata sandi: ArWatcherDemo2026!</p>
           </div>
+
+          <p className="mt-5 flex items-center gap-2 text-xs text-muted">
+            <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
+            Sesi disimpan dalam cookie httpOnly.
+          </p>
         </section>
       </div>
     </main>
@@ -286,7 +288,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">
+        <div className="flex min-h-screen items-center justify-center text-sm text-secondary">
           Memuat halaman autentikasi...
         </div>
       }

@@ -11,10 +11,9 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { SessionPayload } from '@/lib/session';
 
 export type RoomHistoryItem = {
@@ -35,9 +34,67 @@ type HomeDashboardProps = {
   initialRooms: RoomHistoryItem[];
 };
 
+type HistoryFilter = 'all' | 'active' | 'closed';
+
+/**
+ * Renders one room history row with a compact media placeholder and actions.
+ *
+ * @param room Room membership summary.
+ * @returns Rendered history row.
+ */
+function RoomHistoryRow({ room }: { room: RoomHistoryItem }) {
+  return (
+    <li className="glass-panel flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl px-3 py-3">
+      <div className="media-surface flex h-12 w-20 shrink-0 items-center justify-center rounded-lg">
+        <Film className="h-4 w-4 text-muted" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="mono text-sm font-bold tracking-wider text-white">{room.code}</span>
+          <span className={`chip ${room.status === 'active' ? 'chip-success' : ''}`}>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${room.status === 'active' ? 'bg-success' : 'bg-muted'}`}
+              aria-hidden="true"
+            />
+            {room.status === 'active' ? 'Aktif' : 'Selesai'}
+          </span>
+        </div>
+        <p className="mt-1 truncate text-xs text-muted">
+          {room.role} · {room.mediaType.toUpperCase()} · Host: {room.hostName} · {room.bookmarkCount} momen ·{' '}
+          {new Date(room.createdAt).toLocaleDateString('id-ID')}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Link
+          href={`/room/${room.code}`}
+          className="btn-base btn-secondary px-3"
+        >
+          {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
+        </Link>
+        <a
+          href={`/api/rooms/${room.code}/export?format=md`}
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-secondary transition hover:text-moment"
+          title="Ekspor catatan Markdown"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          .md
+        </a>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Signed-in lobby for creating rooms, joining by code, and reopening session notes.
+ *
+ * @param user Current session user, when authenticated.
+ * @param initialRooms Room memberships loaded on the server.
+ * @returns Rendered dashboard.
+ */
 export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const router = useRouter();
   const [rooms] = useState<RoomHistoryItem[]>(initialRooms);
+  const [filter, setFilter] = useState<HistoryFilter>('all');
 
   const [mediaUrl, setMediaUrl] = useState('');
   const [legalConfirmed, setLegalConfirmed] = useState(false);
@@ -47,6 +104,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [joinCode, setJoinCode] = useState('');
   const [joinLoading, setJoinLoading] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+
+  const visibleRooms = useMemo(
+    () => (filter === 'all' ? rooms : rooms.filter((room) => room.status === filter)),
+    [filter, rooms],
+  );
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -115,49 +177,29 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#090b10]">
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/dashboard" className="flex items-center gap-2.5 text-white">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-              <Film className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="text-lg font-bold tracking-tight">ArWatcher</span>
-              <span className="ml-2 hidden rounded-md border border-slate-700 px-1.5 py-0.5 text-[11px] text-slate-300 sm:inline">
-                Watch &amp; Discuss
-              </span>
-            </div>
+    <div className="min-h-screen">
+      <header className="glass-strong sticky top-0 z-40">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/dashboard" className="flex items-baseline gap-2.5 text-white">
+            <span className="mono text-sm font-bold text-moment">AW/</span>
+            <span className="text-base font-bold tracking-tight">ArWatcher</span>
           </Link>
 
           {user ? (
-            <div className="flex items-center gap-3">
-              <div className="text-right">
+            <div className="flex items-center gap-2">
+              <div className="hidden text-right sm:block">
                 <p className="text-sm font-medium text-white">{user.displayName}</p>
-                <p className="hidden text-xs text-slate-400 sm:block">{user.email}</p>
+                <p className="text-xs text-muted">{user.email}</p>
               </div>
-              <Link
-                href="/settings"
-                aria-label="Pengaturan akun"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400 hover:text-white"
-              >
-                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                Pengaturan
+              <Link href="/settings" aria-label="Pengaturan akun" className="btn-base btn-secondary w-11 px-0">
+                <Settings className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:text-white"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Keluar
+              <button type="button" onClick={handleLogout} className="btn-base btn-secondary w-11 px-0" title="Keluar">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
-            >
+            <Link href="/login" className="btn-base btn-primary">
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Masuk / Daftar
             </Link>
@@ -165,234 +207,179 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8">
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="py-8 sm:py-12"
-        >
-          <div className="max-w-3xl space-y-3">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-amber-400 uppercase">
-              Room privat · kontrol host · tandai momen
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Nonton bareng tetap sinkron, momen penting tercatat rapi.
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-              Satu host mengontrol play, pause, dan seek. Peserta mengikuti tanpa drift, berdiskusi di chat,
-              menandai detik penting lewat <strong>Tandai Momen</strong>, lalu mengekspor catatan sesi belajar.
-            </p>
-            {!user && (
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
-                >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  Mulai Sekarang
-                </Link>
-                <Link
-                  href="/login?next=/room/DEMK42"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-5 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500"
-                >
-                  Coba Room Demo DEMK42
-                </Link>
-              </div>
-            )}
+      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+        <section className="py-4 sm:py-8">
+          <h1 className="max-w-3xl text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Nonton bersama. Tetap sinkron.
+          </h1>
+          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-secondary">
+            Momen penting tidak lewat. Buat room, bagikan kode, lalu mulai sesi belajar bersama.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className="chip chip-sync">Host-only sync</span>
+            <span className="chip chip-amber">Catatan ekspor</span>
+            <span className="chip">Room privat</span>
           </div>
-        </motion.section>
+        </section>
 
-        {user && (
-          <>
-            <div className="grid gap-8 lg:grid-cols-2">
-              <section className="border-t border-slate-800 pt-6">
-                <div className="mb-4 flex items-center gap-2.5">
-                  <PlusCircle className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                  <h2 className="text-xl font-semibold text-white">Buat room baru</h2>
-                </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="glass-panel rounded-[20px] p-5 sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <PlusCircle className="h-5 w-5 text-moment" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-white">Buat room baru</h2>
+            </div>
+            <p className="mt-1 text-xs text-muted">Video, upload, atau demo lokal.</p>
 
-                <form onSubmit={handleCreateRoom} className="space-y-4">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <label htmlFor="mediaUrl" className="text-sm font-medium text-slate-200">
-                        URL Video (YouTube, MP4/HLS HTTPS, atau Demo Lokal)
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setMediaUrl('/demo/sample.mp4')}
-                        className="text-xs font-medium text-amber-400 hover:text-amber-300"
-                      >
-                        Pakai video demo offline
-                      </button>
-                    </div>
-                    <input
-                      id="mediaUrl"
-                      name="mediaUrl"
-                      type="text"
-                      required
-                      value={mediaUrl}
-                      onChange={(e) => setMediaUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=... atau /demo/sample.mp4"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
-                    />
-                  </div>
-
-                  <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={legalConfirmed}
-                      onChange={(e) => setLegalConfirmed(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-400"
-                    />
-                    <span>
-                      Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
-                      tautan bajakan.
-                    </span>
+            <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="mediaUrl" className="text-sm font-medium text-white">
+                    URL Video
                   </label>
-
-                  {createError && (
-                    <div
-                      role="alert"
-                      className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-sm text-rose-200"
-                    >
-                      {createError}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={createLoading}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-60"
-                  >
-                    {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    Buat Room &amp; Jadi Host
-                  </button>
-                </form>
-              </section>
-
-              <section className="border-t border-slate-800 pt-6 lg:border-l lg:border-t-0 lg:pl-8">
-                <div className="mb-4 flex items-center gap-2.5">
-                  <Users className="h-5 w-5 text-sky-400" aria-hidden="true" />
-                  <h2 className="text-xl font-semibold text-white">Gabung room privat</h2>
-                  </div>
-
-                  <form onSubmit={handleJoinRoom} className="space-y-4">
-                    <div>
-                      <label htmlFor="joinCode" className="mb-1.5 block text-sm font-medium text-slate-200">
-                        Kode Room (6 karakter)
-                      </label>
-                      <input
-                        id="joinCode"
-                        name="joinCode"
-                        type="text"
-                        required
-                        maxLength={6}
-                        value={joinCode}
-                        onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                        placeholder="Contoh: DEMK42"
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-base uppercase tracking-widest text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-                      />
-                    </div>
-
-                    {joinError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-sm text-rose-200"
-                      >
-                        {joinError}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={joinLoading}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-60"
-                    >
-                      {joinLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                      Gabung ke Room
-                    </button>
-                  </form>
-
-                <div className="mt-6 text-xs text-slate-400">
-                  Ingin langsung mencoba? Gabung room demo{' '}
                   <button
                     type="button"
-                    onClick={() => setJoinCode('DEMK42')}
-                    className="font-mono font-semibold text-amber-400 underline underline-offset-2 hover:text-amber-300"
+                    onClick={() => setMediaUrl('/demo/sample.mp4')}
+                    className="text-xs font-medium text-moment hover:text-amber-300"
                   >
-                    DEMK42
-                  </button>{' '}
-                  yang sudah terisi contoh klip lokal dan penanda momen.
+                    Pakai video demo offline
+                  </button>
                 </div>
-              </section>
-            </div>
-
-            <section className="border-t border-slate-800 pt-6">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <History className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                  <h2 className="text-xl font-semibold text-white">Room terakhir</h2>
-                </div>
-                <span className="text-xs text-slate-500">{rooms.length} room</span>
+                <input
+                  id="mediaUrl"
+                  name="mediaUrl"
+                  type="text"
+                  required
+                  value={mediaUrl}
+                  onChange={(event) => setMediaUrl(event.target.value)}
+                  placeholder="https://youtube.com/watch?v=... atau /demo/sample.mp4"
+                  className="field-base"
+                />
               </div>
 
-              {rooms.length === 0 ? (
-                <p className="py-6 text-sm text-slate-500">
-                  Belum ada riwayat room. Buat room baru atau gabung dengan kode 6 karakter.
-                </p>
-              ) : (
-                <ul className="divide-y divide-slate-800">
-                  {rooms.map((room) => (
-                    <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-bold tracking-wider text-white">
-                            {room.code}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 text-[11px] ${
-                              room.status === 'active' ? 'text-emerald-300' : 'text-slate-500'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                room.status === 'active' ? 'bg-emerald-400' : 'bg-slate-600'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            {room.status === 'active' ? 'Aktif' : 'Selesai'}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {room.role} · {room.mediaType.toUpperCase()} · Host: {room.hostName} ·{' '}
-                          {room.bookmarkCount} momen ·{' '}
-                          {new Date(room.createdAt).toLocaleDateString('id-ID')}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Link
-                          href={`/room/${room.code}`}
-                          className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-200 transition hover:border-amber-400"
-                        >
-                          {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
-                        </Link>
-                        <a
-                          href={`/api/rooms/${room.code}/export?format=md`}
-                          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:text-amber-300"
-                          title="Ekspor catatan Markdown"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          .md
-                        </a>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-secondary">
+                <input
+                  type="checkbox"
+                  checked={legalConfirmed}
+                  onChange={(event) => setLegalConfirmed(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[var(--bg-void)] accent-[var(--moment)]"
+                />
+                <span>
+                  Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
+                  tautan bajakan.
+                </span>
+              </label>
+
+              {createError && (
+                <div role="alert" className="status-banner status-banner-danger">
+                  {createError}
+                </div>
               )}
-            </section>
-          </>
-        )}
+
+              <button type="submit" disabled={createLoading} className="btn-base btn-primary w-full">
+                {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Buat room &amp; jadi host
+              </button>
+            </form>
+          </section>
+
+          <section className="glass-panel rounded-[20px] p-5 sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <Users className="h-5 w-5 text-sync" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-white">Gabung room</h2>
+            </div>
+            <p className="mt-1 text-xs text-muted">Masukkan kode enam karakter dari host.</p>
+
+            <form onSubmit={handleJoinRoom} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="joinCode" className="mb-1.5 block text-sm font-medium text-white">
+                  Kode Room (6 karakter)
+                </label>
+                <input
+                  id="joinCode"
+                  name="joinCode"
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={joinCode}
+                  onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+                  placeholder="Contoh: DEMK42"
+                  className="field-base mono text-base tracking-widest uppercase"
+                />
+              </div>
+
+              {joinError && (
+                <div role="alert" className="status-banner status-banner-danger">
+                  {joinError}
+                </div>
+              )}
+
+              <button type="submit" disabled={joinLoading} className="btn-base btn-sync w-full">
+                {joinLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Gabung ke Room
+              </button>
+            </form>
+
+            <div className="mt-5 border-t border-[var(--line-subtle)] pt-4 text-xs text-secondary">
+              Ingin langsung mencoba? Isi kode demo{' '}
+              <button
+                type="button"
+                onClick={() => setJoinCode('DEMK42')}
+                className="mono font-semibold text-moment underline underline-offset-2 hover:text-amber-300"
+              >
+                DEMK42
+              </button>{' '}
+              yang sudah terisi contoh klip lokal dan penanda momen.
+            </div>
+          </section>
+        </div>
+
+        <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <History className="h-5 w-5 text-success" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-white">Room terakhir</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1" aria-label="Filter riwayat room">
+                {(
+                  [
+                    ['all', 'Semua'],
+                    ['active', 'Aktif'],
+                    ['closed', 'Arsip'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setFilter(value)}
+                    aria-pressed={filter === value}
+                    className={`btn-base min-h-9 px-3 text-xs ${
+                      filter === value ? 'bg-[var(--bg-raised)] text-white' : 'text-muted hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs text-muted">{visibleRooms.length} room</span>
+            </div>
+          </div>
+
+          {visibleRooms.length === 0 ? (
+            <div className="glass-panel flex flex-col items-center gap-2 rounded-2xl px-4 py-10 text-center">
+              <Film className="h-8 w-8 text-muted" aria-hidden="true" />
+              <p className="text-sm text-secondary">
+                Belum ada sesi di filter ini. Buat room untuk mulai nonton bersama.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {visibleRooms.map((room) => (
+                <RoomHistoryRow key={room.code} room={room} />
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );
