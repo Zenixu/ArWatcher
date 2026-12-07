@@ -25,6 +25,14 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
+  // Recover if a previous failed run left the demo host with an active room.
+  const activeRoomLink = hostPage.getByRole('link', { name: 'Buka room untuk menutup sesi' });
+  if (await activeRoomLink.isVisible().catch(() => false)) {
+    const code = (await activeRoomLink.getAttribute('href'))?.split('/').pop();
+    if (code) await hostPage.request.delete(`/api/rooms/${code}/membership`);
+    await hostPage.reload();
+  }
+
   await hostPage.getByLabel('Nama room').fill('Room E2E Sinkron');
   await hostPage.getByRole('button', { name: 'Lanjut atur video' }).click();
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
@@ -34,6 +42,11 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomUrl = hostPage.url();
   const roomCode = roomUrl.split('/').pop()!;
+
+  // Picker works without pasting a link: curated thumbnails load from the API route.
+  await hostPage.getByRole('button', { name: 'Pilih video YouTube' }).click();
+  await expect(hostPage.getByRole('button', { name: /Big Buck Bunny/ })).toBeVisible({ timeout: 10_000 });
+  await hostPage.getByRole('button', { name: 'Tutup pemilih video' }).click();
 
   // 2. Guest logs in and joins the created room. Throttled network delays hydration,
   // so wait for it before clicking or the demo-fill handler is not attached yet.
@@ -45,6 +58,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();
   await expect(guestPage).toHaveURL(new RegExp(`/room/${roomCode}$`), { timeout: 15_000 });
+  await expect(hostPage.getByText(/Rani \(Guest\) masuk ke room/)).toBeVisible({ timeout: 8_000 });
 
   // Wait for both sockets to connect. Guest HUD is hidden until the player is touched.
   await expect(guestPage.getByLabel('Volume lokal')).toBeHidden();
