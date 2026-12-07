@@ -75,6 +75,27 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
     )
     .toBeLessThan(0.5);
 
+  // Regression: a guest stuck in buffering must still follow a host seek instead of freezing.
+  await guestPage.evaluate(() => {
+    const video = document.querySelector('video');
+    if (!video) return;
+    video.pause();
+    video.dispatchEvent(new Event('waiting'));
+  });
+  await hostPage.evaluate(() => {
+    const video = document.querySelector('video');
+    if (video) {
+      video.currentTime = 20;
+      void video.play();
+    }
+  });
+  await expect
+    .poll(
+      async () => guestPage.evaluate(() => document.querySelector('video')?.paused ?? true),
+      { timeout: 6000, intervals: [300] },
+    )
+    .toBe(false);
+
   await hostPage.evaluate(() => {
     const video = document.querySelector('video');
     if (video) video.pause();

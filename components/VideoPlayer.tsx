@@ -164,7 +164,9 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           await el.play();
           setAutoplayBlocked(false);
           return true;
-        } catch {
+        } catch (error) {
+          // A seek can abort an in-flight play(); that is not a user-facing autoplay block.
+          if (error instanceof DOMException && error.name === 'AbortError') return false;
           setAutoplayBlocked(true);
           return false;
         }
@@ -304,6 +306,12 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }
 
     function handlePlaying() {
+      setBuffering(false);
+      onBufferingChange(false);
+    }
+
+    // A seek can leave the element paused after data arrives; clear buffering so sync can resume playback.
+    function handleCanPlay() {
       setBuffering(false);
       onBufferingChange(false);
     }
@@ -453,6 +461,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             onPause={handleNativePause}
             onSeeked={handleNativeSeeked}
             onLoadedMetadata={(event) => setDurationSec(event.currentTarget.duration || 0)}
+            onCanPlay={handleCanPlay}
             onWaiting={handleWaiting}
             onPlaying={handlePlaying}
             onEnded={handleEnded}

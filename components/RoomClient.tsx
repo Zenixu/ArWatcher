@@ -167,8 +167,9 @@ export function RoomClient({
         return;
       }
 
-      if (isBufferingRef.current) {
+      if (isBufferingRef.current && !snapshot.forceSeek) {
         setSyncLabel('Buffering — menunggu pemutaran stabil');
+        if (snapshot.isPlaying) await player.play();
         return;
       }
 
