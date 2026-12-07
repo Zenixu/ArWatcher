@@ -1,8 +1,21 @@
 import type { Metadata } from 'next';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { MotionConfig } from 'motion/react';
 import type { CSSProperties } from 'react';
 import type { ReactNode } from 'react';
 import './globals.css';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  weight: ['400', '500', '600', '700', '800'],
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
+  weight: ['400', '500', '600'],
+});
 
 export const metadata: Metadata = {
   title: 'ArWatcher — Nonton Bareng & Tandai Momen',
@@ -15,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="id"
       data-reduce-motion="false"
+      className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
       style={{ fontSize: '100%', '--subtitle-size': '18px' } as CSSProperties}
       suppressHydrationWarning
     >
@@ -28,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
       </head>
-      <body className="min-h-screen antialiased selection:bg-amber-400/30 selection:text-amber-100">
+      <body className="min-h-screen antialiased selection:bg-[#E5322D]/30 selection:text-white">
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </body>
     </html>
