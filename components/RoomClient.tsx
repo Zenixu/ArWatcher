@@ -131,11 +131,27 @@ export function RoomClient({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
+  const [chatToast, setChatToast] = useState<ChatMessageItem | null>(null);
+  const chatOpenRef = useRef(false);
+  const chatToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mobilePanel, setMobilePanel] = useState<'queue' | 'moments' | 'participants' | null>(null);
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
   const seekNoticeIdRef = useRef(0);
 
   const readOnly = roomStatus === 'closed';
+
+  // Reading the open state in socket handlers needs a ref; the socket effect never re-subscribes.
+  useEffect(() => {
+    chatOpenRef.current = chatOpen;
+  }, [chatOpen]);
+
+  /** Opens the chat panel and clears its unread indicators. */
+  const openChat = useCallback(() => {
+    setChatOpen(true);
+    setUnreadChat(0);
+    setChatToast(null);
+  }, []);
 
   const applySyncSnapshot = useCallback(
     async (snapshot: {
@@ -389,6 +405,12 @@ export function RoomClient({
 
     socket.on('chat:new', (payload: { message: ChatMessageItem }) => {
       setMessages((prev) => [...prev, payload.message]);
+      const fromOther = payload.message.userId !== currentUser.userId;
+      if (!fromOther || chatOpenRef.current) return;
+      setUnreadChat((count) => count + 1);
+      setChatToast(payload.message);
+      if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current);
+      chatToastTimerRef.current = setTimeout(() => setChatToast(null), 4500);
     });
 
     socket.on('reaction:new', (payload: { emoji: AllowedEmoji }) => {
@@ -453,6 +475,7 @@ export function RoomClient({
 
     return () => {
       clearInterval(clockRefreshTimer);
+      if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current);
       socket.emit('room:leave');
       socket.disconnect();
       socketRef.current = null;
@@ -693,13 +716,25 @@ export function RoomClient({
             </button>
             <button
               type="button"
-              onClick={() => setChatOpen((open) => !open)}
+              onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
               aria-expanded={chatOpen}
-              aria-label={chatOpen ? 'Sembunyikan chat' : 'Buka chat'}
-              className="btn-base btn-secondary h-11 w-11 px-0 sm:w-auto sm:px-3"
+              aria-label={
+                unreadChat > 0 && !chatOpen
+                  ? `Buka chat, ${unreadChat} pesan belum dibaca`
+                  : chatOpen
+                    ? 'Sembunyikan chat'
+                    : 'Buka chat'
+              }
+              className="btn-base btn-secondary relative h-11 w-11 px-0 sm:w-auto sm:px-3"
             >
               <MessageSquare className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Chat</span>
+              {unreadChat > 0 && !chatOpen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--danger)] ring-2 ring-[var(--bg-raised)]"
+                />
+              )}
             </button>
             <Link
               href="/settings"
@@ -873,7 +908,7 @@ export function RoomClient({
             icon: MessageSquare,
             action: () => {
               setMobilePanel(null);
-              setChatOpen(true);
+              openChat();
             },
           },
           { id: 'moments', label: 'Momen', icon: Bookmark, action: () => setMobilePanel('moments') },
@@ -893,12 +928,23 @@ export function RoomClient({
               type="button"
               onClick={tab.action}
               aria-pressed={active}
-              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors ${
+              aria-label={
+                tab.id === 'chat' && unreadChat > 0 && !chatOpen
+                  ? `Chat, ${unreadChat} pesan belum dibaca`
+                  : undefined
+              }
+              className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors ${
                 active ? 'text-moment' : 'text-secondary hover:text-white'
               }`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               {tab.label}
+              {tab.id === 'chat' && unreadChat > 0 && !chatOpen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 right-[calc(50%-1.25rem)] h-2 w-2 rounded-full bg-[var(--danger)]"
+                />
+              )}
             </button>
           );
         })}
@@ -977,6 +1023,25 @@ export function RoomClient({
             </p>
           )}
         </section>
+      )}
+
+      {chatToast && !chatOpen && (
+        <button
+          type="button"
+          onClick={openChat}
+          aria-live="polite"
+          className="glass-float fixed inset-x-4 bottom-24 z-50 flex items-start gap-3 rounded-[16px] p-3 text-left sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-80"
+        >
+          <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sync)]" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-semibold text-white">
+              {chatToast.displayName}
+            </span>
+            <span className="mt-0.5 line-clamp-2 block text-xs text-secondary">
+              {chatToast.body}
+            </span>
+          </span>
+        </button>
       )}
 
       {chatOpen && (
