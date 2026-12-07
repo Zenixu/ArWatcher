@@ -139,7 +139,9 @@ export function RoomClient({
   const [joinNotice, setJoinNotice] = useState<string | null>(null);
   const knownMembersRef = useRef<Set<string>>(new Set());
   const joinNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [mobilePanel, setMobilePanel] = useState<'queue' | 'moments' | 'participants' | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<'moments' | 'participants' | null>(null);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [queueNotice, setQueueNotice] = useState<string | null>(null);
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
   const seekNoticeIdRef = useRef(0);
 
@@ -506,6 +508,21 @@ export function RoomClient({
 
     return () => clearInterval(timer);
   }, [isHost, isPlaying, readOnly]);
+  // Auto-dismiss the floating notice so it never stacks with the queue dialog.
+  useEffect(() => {
+    if (!queueNotice) return;
+    const timer = setTimeout(() => setQueueNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [queueNotice]);
+  // The queue is a modal, so Escape must close it like the other overlays.
+  useEffect(() => {
+    if (!queueOpen) return;
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setQueueOpen(false);
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [queueOpen]);
 
   function handleHostAction(action: 'play' | 'pause' | 'seek', positionSec: number) {
     if (!isHost || readOnly) return;
@@ -626,8 +643,17 @@ export function RoomClient({
     socketRef.current?.emit('room:update', { title, allowRequests });
   }
 
+  /**
+   * Opens the queue overlay. Guests get a floating notice when the host has requests off,
+   * because the panel alone made the closed state easy to miss.
+   */
+  const openQueue = useCallback(() => {
+    setQueueOpen(true);
+    if (isHost || readOnly || allowRequests) return;
+    setQueueNotice('Host menonaktifkan request tonton');
+  }, [allowRequests, isHost, readOnly]);
   /** Builds the responsive class set for a mobile bottom-sheet panel. */
-  function panelClass(id: 'queue' | 'moments' | 'participants') {
+  function panelClass(id: 'moments' | 'participants') {
     return [
       mobilePanel === id
         ? 'fixed inset-x-0 bottom-0 z-50 h-[82vh] overflow-y-auto rounded-t-2xl border border-[var(--line-glass)] bg-[var(--glass-strong)] p-4 pb-24 shadow-2xl backdrop-blur-xl'
@@ -828,29 +854,6 @@ export function RoomClient({
               onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
             />
 
-            <div className={panelClass('queue')}>
-              {sheetHeader('Antrean Tonton')}
-              <MediaRequestPanel
-                isHost={isHost}
-                currentMediaUrl={mediaUrl}
-                requests={mediaRequests}
-                library={library}
-                disabled={readOnly || isMuted}
-                onRequest={(url) => socketRef.current?.emit('media:request', { mediaUrl: url })}
-                onDecision={(requestId, url, accept) =>
-                  socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
-                }
-                onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
-                onQueueAdvance={() => socketRef.current?.emit('queue:advance')}
-                onSelect={(item) =>
-                  isHost
-                    ? socketRef.current?.emit('media:set', { mediaUrl: item.url })
-                    : socketRef.current?.emit('media:request', { mediaUrl: item.url })
-                }
-                onUpload={handleUpload}
-                uploadState={uploadState}
-              />
-            </div>
 
             {initialRoom.mediaUrl.startsWith('/demo/') && (
               <p className="text-xs text-muted">
@@ -892,6 +895,19 @@ export function RoomClient({
                 onHostSeekBookmark={handleHostSeekBookmark}
               />
             </div>
+            <button
+              type="button"
+              onClick={openQueue}
+              className="btn-base btn-secondary hidden w-full justify-between md:inline-flex"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ListVideo className="h-4 w-4 text-moment" aria-hidden="true" />
+                Antrean Tonton
+              </span>
+              <span className="chip">
+                {mediaRequests.filter((request) => request.status === 'pending').length}
+              </span>
+            </button>
           </aside>
         </div>
       </main>
@@ -920,7 +936,7 @@ export function RoomClient({
             },
           },
           { id: 'moments', label: 'Momen', icon: Bookmark, action: () => setMobilePanel('moments') },
-          { id: 'queue', label: 'Antrean', icon: ListVideo, action: () => setMobilePanel('queue') },
+          { id: 'queue', label: 'Antrean', icon: ListVideo, action: () => openQueue() },
           {
             id: 'participants',
             label: 'Peserta',
@@ -1033,6 +1049,16 @@ export function RoomClient({
         </section>
       )}
 
+      {queueNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="glass-float fixed top-24 left-1/2 z-[60] hidden -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white sm:flex"
+        >
+          <Lock className="h-3.5 w-3.5 text-[var(--danger)]" aria-hidden="true" />
+          {queueNotice}
+        </div>
+      )}
       {joinNotice && (
         <div
           aria-live="polite"
@@ -1062,6 +1088,53 @@ export function RoomClient({
         </button>
       )}
 
+      {queueOpen && (
+        <div
+          role="presentation"
+          onClick={() => setQueueOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--bg-void)]/70 sm:items-center sm:p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Antrean Tonton"
+            onClick={(event) => event.stopPropagation()}
+            className="glass-strong max-h-[86vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--line-glass)] p-4 pb-8 shadow-2xl sm:max-w-2xl sm:rounded-2xl"
+          >
+            <div className="mb-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setQueueOpen(false)}
+                aria-label="Tutup antrean"
+                className="-mt-1 -mr-1 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line-glass)] text-secondary"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <MediaRequestPanel
+              isHost={isHost}
+              currentMediaUrl={mediaUrl}
+              requests={mediaRequests}
+              library={library}
+              disabled={readOnly || isMuted}
+              allowRequests={allowRequests}
+              onRequest={(url) => socketRef.current?.emit('media:request', { mediaUrl: url })}
+              onDecision={(requestId, url, accept) =>
+                socketRef.current?.emit('media:decision', { requestId, mediaUrl: url, accept })
+              }
+              onQueueNext={(requestId) => socketRef.current?.emit('queue:next', { requestId })}
+              onQueueAdvance={() => socketRef.current?.emit('queue:advance')}
+              onSelect={(item) =>
+                isHost
+                  ? socketRef.current?.emit('media:set', { mediaUrl: item.url })
+                  : socketRef.current?.emit('media:request', { mediaUrl: item.url })
+              }
+              onUpload={handleUpload}
+              uploadState={uploadState}
+            />
+          </div>
+        </div>
+      )}
       {chatOpen && (
         <>
           <button

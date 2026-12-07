@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Film, ListVideo, Play, Search, Send, Upload, X } from 'lucide-react';
+import { Check, Film, ListVideo, Lock, Play, Search, Send, Upload, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { mediaLabel } from '@/lib/format';
 import { buildYouTubeWatchUrl, type YouTubePick } from '@/lib/youtube-catalog';
@@ -26,6 +26,7 @@ type MediaRequestPanelProps = {
   requests: MediaRequestItem[];
   library: MediaLibraryItem[];
   disabled: boolean;
+  allowRequests: boolean;
   uploadState: UploadState | null;
   onRequest: (mediaUrl: string) => void;
   onDecision: (requestId: string, mediaUrl: string, accept: boolean) => void;
@@ -48,6 +49,7 @@ export function MediaRequestPanel({
   requests,
   library,
   disabled,
+  allowRequests,
   uploadState,
   onRequest,
   onDecision,
@@ -59,12 +61,15 @@ export function MediaRequestPanel({
   const [mediaUrl, setMediaUrl] = useState('');
   const [sent, setSent] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Guests cannot queue anything while the host has requests turned off.
+  const requestsBlocked = !isHost && !allowRequests;
+  const controlsDisabled = disabled || requestsBlocked;
 
   /** Submits a proposed URL, then clears the input for the next request. */
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = mediaUrl.trim();
-    if (!trimmed) return;
+    if (!trimmed || requestsBlocked) return;
     onRequest(trimmed);
     setSent(true);
     setMediaUrl('');
@@ -73,7 +78,7 @@ export function MediaRequestPanel({
   /** Plays the picked video for the host, or sends it to the host queue for guests. */
   function handlePick(item: YouTubePick) {
     const url = buildYouTubeWatchUrl(item.videoId);
-    if (!url) return;
+    if (!url || requestsBlocked) return;
     if (isHost) {
       onSelect({ id: `yt-${item.videoId}`, url, label: item.title, type: 'youtube' });
     } else {
@@ -214,11 +219,20 @@ export function MediaRequestPanel({
         )}
       </div>
 
+      {requestsBlocked && (
+        <p
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-[var(--line-subtle)] bg-[var(--bg-raised)] px-3 py-2 text-xs text-secondary"
+        >
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
+          Host menonaktifkan request di room ini. Kamu tetap bisa menonton dan chat.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="mt-4 flex gap-2 border-t border-[var(--line-subtle)] pt-4">
         <input
           type="text"
           value={mediaUrl}
-          disabled={disabled}
+          disabled={controlsDisabled}
           onChange={(event) => {
             setMediaUrl(event.target.value);
             setSent(false);
@@ -229,7 +243,7 @@ export function MediaRequestPanel({
         />
         <button
           type="submit"
-          disabled={disabled || !mediaUrl.trim()}
+          disabled={controlsDisabled || !mediaUrl.trim()}
           className="btn-base btn-secondary shrink-0 px-3"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
@@ -249,7 +263,7 @@ export function MediaRequestPanel({
               <button
                 key={item.id}
                 type="button"
-                disabled={disabled}
+                disabled={controlsDisabled}
                 onClick={() => (isHost ? onSelect(item) : onRequest(item.url))}
                 title={item.url}
                 className="btn-base btn-secondary max-w-full min-h-10 px-2.5 text-[11px]"
@@ -263,13 +277,17 @@ export function MediaRequestPanel({
       )}
 
       <div className="mt-4 grid gap-2 border-t border-[var(--line-subtle)] pt-3 sm:grid-cols-2">
-        <label className="btn-base btn-secondary cursor-pointer justify-start px-3 text-xs">
+        <label
+          className={`btn-base btn-secondary justify-start px-3 text-xs ${
+            controlsDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+          }`}
+        >
           <Upload className="h-4 w-4 text-moment" aria-hidden="true" />
           Upload film (MP4/MKV)
           <input
             type="file"
             accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
-            disabled={disabled || uploadState !== null}
+            disabled={controlsDisabled || uploadState !== null}
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -281,7 +299,7 @@ export function MediaRequestPanel({
         <button
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
-          disabled={disabled}
+          disabled={controlsDisabled}
           aria-expanded={pickerOpen}
           className="btn-base btn-secondary justify-start px-3 text-xs"
         >
@@ -303,7 +321,7 @@ export function MediaRequestPanel({
             onClick={(event) => event.stopPropagation()}
           >
             <VideoPicker
-              disabled={disabled || uploadState !== null}
+              disabled={controlsDisabled || uploadState !== null}
               isHost={isHost}
               onPick={handlePick}
               onClose={() => setPickerOpen(false)}

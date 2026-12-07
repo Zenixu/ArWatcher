@@ -47,10 +47,13 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   const roomUrl = hostPage.url();
   const roomCode = roomUrl.split('/').pop()!;
 
+  // The queue is a glass overlay opened from a button, not an inline panel.
+  await hostPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   // Picker works without pasting a link: curated thumbnails load from the API route.
   await hostPage.getByRole('button', { name: 'Pilih video YouTube' }).click();
   await expect(hostPage.getByRole('button', { name: /Big Buck Bunny/ })).toBeVisible({ timeout: 10_000 });
   await hostPage.getByRole('button', { name: 'Tutup pemilih video' }).click();
+  await hostPage.getByRole('button', { name: 'Tutup antrean' }).click();
 
   // 2. Guest logs in and joins the created room. Throttled network delays hydration,
   // so wait for it before clicking or the demo-fill handler is not attached yet.
@@ -69,7 +72,9 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.locator('[aria-label="Playback dikontrol oleh host"]').click();
   await expect(guestPage.getByLabel('Volume lokal')).toBeVisible();
   await expect(guestPage.getByRole('button', { name: 'Masuk fullscreen' })).toBeVisible();
+  await guestPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   await expect(guestPage.getByRole('button', { name: /Request · sample.mp4/ })).toBeVisible();
+  await guestPage.getByRole('button', { name: 'Tutup antrean' }).click();
   await expect(hostPage.getByText('Terhubung', { exact: true })).toBeVisible();
   await expect(guestPage.getByText('Terhubung', { exact: true })).toBeVisible();
 
@@ -147,10 +152,13 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   expect(await exportRes.text()).toContain('Momen E2E dari Rani');
 
   // 5. Guest can request a video and the host can start it for everyone.
+  await guestPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   await guestPage.getByLabel('URL request tonton').fill('/demo/sample.mp4');
   await guestPage.getByRole('button', { name: 'Kirim', exact: true }).click();
+  await hostPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   await expect(hostPage.getByRole('button', { name: /^Putar sekarang/ }).first()).toBeVisible();
   await hostPage.getByRole('button', { name: /^Putar sekarang/ }).first().click();
+  await hostPage.getByRole('button', { name: 'Tutup antrean' }).click();
   await expect(guestPage.getByText(/Diantrekan/)).toBeVisible();
 
   // 6. Guest uploads a local movie; it becomes a request the host can start for everyone.
@@ -168,8 +176,10 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   );
   await guestPage.setInputFiles('input[type="file"][accept*=".mkv"]', 'public/demo/sample.mp4');
   expect((await uploadResponse).status()).toBe(200);
+  await hostPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   await expect(hostPage.getByRole('button', { name: /^Putar sekarang Video lokal/ })).toBeVisible({ timeout: 30_000 });
   await hostPage.getByRole('button', { name: /^Putar sekarang Video lokal/ }).click();
+  await hostPage.getByRole('button', { name: 'Tutup antrean' }).click();
 
   await expect
     .poll(
@@ -184,6 +194,16 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
 
   const servedUpload = await guestPage.request.get(String(uploadedSrc));
   expect(servedUpload.ok()).toBe(true);
+
+  // Host turns requests off: the guest queue must say so instead of faking a queued request.
+  await hostPage.getByRole('button', { name: /Pengaturan/ }).click();
+  await hostPage.getByLabel('Izinkan request guest').uncheck();
+  await hostPage.getByRole('button', { name: 'Simpan pengaturan' }).click();
+  await guestPage.getByRole('button', { name: 'Tutup antrean' }).click();
+  await guestPage.getByRole('button', { name: /Antrean Tonton/ }).click();
+  await expect(guestPage.getByText('Host menonaktifkan request tonton', { exact: true })).toBeVisible();
+  await expect(guestPage.getByText(/Host menonaktifkan request di room ini/)).toBeVisible();
+  await expect(guestPage.getByLabel('URL request tonton')).toBeDisabled();
 
   // 7. Closing the room stops playback for guests; read-only artifacts remain.
   await hostPage.getByRole('button', { name: 'Tutup Room' }).click();

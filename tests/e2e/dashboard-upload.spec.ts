@@ -24,6 +24,8 @@ test('dashboard upload fills create-room form and starts room with local file', 
   await page.getByRole('button', { name: /Buat room/i }).click();
   await expect(page).toHaveURL(/\/room\/[A-Z0-9]{6}/);
   await expect(page.locator('video')).toHaveAttribute('src', /\/api\/media\/[a-f0-9-]+\.mp4$/);
+  // The room library and upload control now live in the queue overlay.
+  await page.getByRole('button', { name: /Antrean Tonton/ }).click();
 
   // Replacing an upload must delete the old file and drop it from the room library.
   const firstSrc = await page.locator('video').getAttribute('src');
