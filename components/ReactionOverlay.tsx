@@ -17,9 +17,10 @@ type ReactionOverlayProps = {
 
 export function ReactionOverlay({ reactions, disabled, onReact }: ReactionOverlayProps) {
   return (
-    <div className="space-y-2">
+    <div className="relative">
       {reactions.length > 0 && (
-        <div className="pointer-events-none relative h-12 overflow-hidden">
+        // Floats above the reaction bar so a new emoji never shifts the layout.
+        <div className="pointer-events-none absolute inset-x-0 bottom-full z-20 h-24 overflow-hidden">
           <AnimatePresence>
             {reactions.map((item) => (
               <motion.span
