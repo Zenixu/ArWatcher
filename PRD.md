@@ -3,37 +3,40 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.5 — Revisi antrean tonton, pengaturan akun & room |
-| Tanggal | 2026-11-29 |
+| Versi dokumen | 0.6 — Sinkron dengan implementasi dashboard, antrean, upload, dan pengaturan |
+| Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
 | Tema lomba | "Innovate to Elevate the Future with Tech" |
-| Status | Implementasi MVP selesai, unggah film & subtitle aktif |
+| Status | MVP berjalan: landing, dashboard, room, pengaturan, upload lokal, antrean tonton, notifikasi chat |
 
 ---
 
 ## 1. Ringkasan
 
-ArWatcher adalah aplikasi web nonton bareng berbasis room privat berkode. Satu user menjadi host dan mengontrol playback. User lain bergabung lewat kode room 6 karakter, lalu posisi video mereka mengikuti host secara real-time. Aplikasi menyediakan chat teks, daftar peserta, reaksi emoji, penanda momen bertimestamp, serta riwayat & ekspor catatan sesi.
+ArWatcher adalah aplikasi web nonton bareng berbasis room privat berkode. Satu user menjadi host dan mengontrol playback. User lain bergabung lewat kode room 6 karakter, lalu posisi video mereka mengikuti host secara real-time.
+
+Aplikasi menyediakan chat mengambang, notifikasi pesan saat chat tertutup, daftar peserta, reaksi emoji, penanda momen bertimestamp, antrean tonton, unggah film/subtitle lokal, serta riwayat dan ekspor catatan sesi.
 
 Nilai utama: menghilangkan jarak saat menonton bersama. Digunakan untuk teman, keluarga, dan kelompok belajar.
 
-Pembeda dibanding produk sejenis: **Tandai Momen** yang terintegrasi dengan **riwayat room dan ekspor catatan**. Peserta dapat menandai detik tertentu pada video disertai catatan singkat, melompat ke momen diskusi (untuk host), lalu membuka kembali room dan mengekspor seluruh penanda momen sebagai catatan belajar (Markdown/JSON) setelah sesi berakhir.
+Pembeda dibanding produk sejenis: **Tandai Momen** yang terintegrasi dengan **riwayat room dan ekspor catatan**. Peserta menandai detik tertentu disertai catatan singkat, host melompat ke momen itu untuk semua orang, lalu room dapat dibuka kembali dalam mode baca-saja dan catatannya diekspor sebagai Markdown/JSON.
 
- Sumber video untuk sekarang dari YouTube, MP4 lokal demo (`/demo/*`), dan MP4/HLS (`m3u8`) eksternal HTTPS yang dinyatakan legal oleh pembuat room.
+Sumber video: YouTube, klip demo lokal (`/demo/*`), MP4/WebM hasil unggahan, dan HLS (`m3u8`) eksternal HTTPS yang dinyatakan legal oleh pembuat room.
 
 ---
 
 ## 2. Konteks dan masalah
 
-Skenario yang ingin diselesaikan (asumsi kebutuhan pengguna, belum diukur melalui survei formal):
+Skenario yang ingin diselesaikan (asumsi kebutuhan pengguna, belum diukur lewat survei formal):
 
 - Video diputar masing-masing, lalu video call terpisah.
 - Posisi video tidak sinkron; ada yang tertinggal atau mendahului.
 - Host harus bilang manual "pause sebentar" lewat chat.
 - Momen penting sulit ditandai, dibahas ulang, dan dirangkum setelah sesi belajar selesai.
+- Film yang ingin ditonton tersebar di banyak tautan; tidak ada antrean bersama.
 
-Solusinya: satu room privat, satu sumber video, satu host, penanda momen bersama, dan catatan sesi yang dapat diekspor.
+Solusinya: satu room privat, satu sumber video, satu host, antrean tonton, penanda momen bersama, dan catatan sesi yang dapat diekspor.
 
 ---
 
@@ -43,14 +46,15 @@ Perbandingan posisi produk terhadap aplikasi nonton bareng sejenis (berdasarkan 
 
 | Aspek | Watch2Gether | Teleparty | Hyperbeam | ArWatcher |
 |---|---|---|---|---|
-| Butuh ekstensi browser | Tidak | Ya (ekstensi Chrome/Edge) | Tidak | Tidak |
+| Butuh ekstensi browser | Tidak | Ya (Chrome/Edge) | Tidak | Tidak |
 | Kontrol playback terpusat | Bebas/opsional | Bebas/opsional | Virtual browser bersama | **Host-only strict** + auto-pause saat host putus |
 | Penanda momen bertimestamp | Tidak ada | Tidak ada | Tidak ada | **Ada (Tandai Momen)** tersinkron dengan `expectedPositionSec` |
 | Arsip & ekspor catatan belajar | Tidak ada | Tidak ada | Tidak ada | **Ada** (riwayat room + ekspor Markdown/JSON) |
+| Antrean tonton bersama | Terbatas | Tidak ada | Tidak ada | **Ada** (request guest, keputusan host, auto-advance) |
 | Fokus penggunaan | Nonton santai | Streaming OTT berbayar | Browsing bersama | **Nonton bareng & belajar diskursif** |
-| Demo lokal tanpa internet | Tidak | Tidak | Tidak | **Ya** (klip MP4 lokal + Postgres Docker) |
+| Demo lokal tanpa internet | Tidak | Tidak | Tidak | **Ya** (klip MP4 lokal + PostgreSQL lokal) |
 
-Keunggulan utama ArWatcher untuk skenario edukasi dan diskusi adalah kombinasi kontrol host yang ketat (mencegah peserta saling menggeser timeline), penanda momen bertimestamp, dan persistensi catatan pasca-sesi.
+Keunggulan utama ArWatcher untuk skenario edukasi dan diskusi adalah kombinasi kontrol host yang ketat, penanda momen bertimestamp, antrean tonton, dan persistensi catatan pasca-sesi.
 
 ---
 
@@ -58,12 +62,13 @@ Keunggulan utama ArWatcher untuk skenario edukasi dan diskusi adalah kombinasi k
 
 | Tujuan | Ukuran keberhasilan |
 |---|---|
-| Sinkronisasi playback | Drift kembali <0,3 detik dalam 3 detik setelah event host (diukur dengan Playwright + CDP network throttling). |
-| Kemudahan masuk room | User login sekali, lalu gabung dengan kode 6 karakter. |
-| Keterlibatan & nilai belajar | Tiap room punya chat, daftar peserta, reaksi, Tandai Momen, serta riwayat + ekspor catatan. |
-| Demonstrasi lomba | `pnpm dev` menyalakan DB (dengan healthcheck), migrasi, seed idempoten, Next.js, dan socket server. |
+| Sinkronisasi playback | Drift kembali <0,3 detik dalam 3 detik setelah event host (Playwright + CDP network throttling). |
+| Kemudahan masuk room | Login sekali, lalu gabung dengan kode 6 karakter. |
+| Keterlibatan & nilai belajar | Tiap room punya chat, notifikasi chat, daftar peserta, reaksi, Tandai Momen, antrean tonton, serta riwayat + ekspor catatan. |
+| Demonstrasi lomba | `pnpm dev` menyalakan database, migrasi, seed idempoten, Next.js, dan socket server. |
+| Upload tanpa transcode | Film MKV/MOV di-remux ke MP4 dengan `ffmpeg -c copy`; hanya audio yang tidak kompatibel yang di-encode. |
 
-Trade-off yang disadari: user wajib register/login di P0. Persona tidak menjanjikan "tanpa daftar". Guest join tanpa akun masuk P1.
+Trade-off yang disadari: user wajib register/login di P0. Guest join tanpa akun masuk P1.
 
 ---
 
@@ -76,12 +81,12 @@ Ketentuan guidebook: peserta individu, satu bidang lomba, karya orisinal belum p
 | Performa Sistem | 10 | Payload kecil, broadcast per room, heartbeat in-memory tanpa DB write tiap 3 detik. |
 | Pengetahuan Dasar Code | 10 | TypeScript strict dari UI sampai server; alur auth, clock sync, dan drift terstruktur. |
 | Penggunaan Database | 10 | PostgreSQL + Prisma 7 (`@prisma/adapter-pg`); query user, room, member, chat, bookmark. |
-| Kerapihan Code | 10 | ESLint, Prettier, komentar kontrak fungsi, tanpa duplikasi/kode mati. |
-| Logika Code | 15 | Estimasi clock offset gaya NTP (RTT terendah) + koreksi drift adaptif. |
-| User Interface | 15 | Player, peserta, chat, penanda momen, reaksi, moderasi, riwayat & mode baca-saja. |
-| Keamanan Aplikasi | 10 | bcrypt/argon2, cookie httpOnly, refresh token socket 300s, proteksi SSRF & keanggotaan room. |
-| Easy Development | 10 | `pnpm dev` satu perintah, `.env.example`, seed idempoten (host + guest). |
-| Kreativitas Ide | 10 | Sosial + Pendidikan lewat Tandai Momen dan ekspor catatan diskusi di P0. |
+| Kerapihan Code | 10 | ESLint + Prettier, komentar kontrak fungsi, tanpa duplikasi/kode mati. |
+| Logika Code | 15 | Estimasi clock offset gaya NTP (RTT terendah) + koreksi drift adaptif + antrean server-side. |
+| User Interface | 15 | Landing, dashboard, player, peserta, chat mengambang, penanda momen, reaksi, moderasi, riwayat, mode baca-saja. |
+| Keamanan Aplikasi | 10 | bcrypt, cookie httpOnly, socket token 300 detik, proteksi SSRF, validasi upload, keanggotaan room. |
+| Easy Development | 10 | `pnpm dev` satu perintah, `.env.example`, seed idempoten (host + guest + room demo). |
+| Kreativitas Ide | 10 | Sosial + pendidikan lewat Tandai Momen, antrean tonton, dan ekspor catatan diskusi. |
 | **Total** | **100** | |
 
 ---
@@ -90,11 +95,11 @@ Ketentuan guidebook: peserta individu, satu bidang lomba, karya orisinal belum p
 
 ### Rani — siswa kelas 12
 
-Belajar bareng lewat video edukasi YouTube. Punya laptop dan koneksi rumahan yang kadang lambat. Setelah login, ia masuk room dengan kode 6 karakter dari teman, menandai bagian yang membingungkan, dan mengekspor catatan setelah belajar.
+Belajar bareng lewat video edukasi YouTube. Punya laptop dan koneksi rumahan yang kadang lambat. Setelah login, ia masuk room dengan kode 6 karakter, menandai bagian yang membingungkan, mengirim film tambahan ke antrean, dan mengekspor catatan setelah belajar.
 
 ### Dimas — host room
 
-Mengontrol video, pause untuk diskusi, memoderasi room jika perlu, dan melompat ke detik penanda momen saat ada pertanyaan peserta.
+Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari antrean, dan melompat ke detik penanda momen saat ada pertanyaan peserta.
 
 ---
 
@@ -102,23 +107,27 @@ Mengontrol video, pause untuk diskusi, memoderasi room jika perlu, dan melompat 
 
 ### P0 — Wajib di MVP
 
-1. Register dan login email + password.
-2. Buat room privat berbasis kode dengan URL video legal + konfirmasi pernyataan legalitas.
-3. Gabung room lewat kode 6 karakter (idempoten; host tetap host).
-4. Daftar peserta dan status presence real-time.
-5. Sinkronisasi `play`, `pause`, `seek` dari host + auto-pause & banner saat host terputus.
-6. Sinkronisasi heartbeat host in-memory (persist ke DB di-debounce 10 detik).
-7. Chat teks tersimpan di database dengan paginasi cursor.
-8. Reaksi emoji dari whitelist.
-9. **Tandai Momen**: tambah, edit/hapus (pembuat atau host), dan ekspor catatan sesi (Markdown/JSON).
-10. **Riwayat room milik user**: melihat daftar room yang pernah diikuti dan membuka room tertutup dalam mode baca-saja.
-11. Moderasi minimal oleh host: kick peserta, mute chat peserta, dan tutup room (`room:close`).
-12. Indikator koneksi, clock sync, dan status "Mengikuti host" untuk guest.
-13. **Antrean Tonton**: guest mengirim URL/memilih dari daftar/upload film; host memilih "Putar sekarang", "Berikutnya", atau "Tolak". Status antrean (`pending`/`accepted`/`rejected`) terlihat semua peserta, dan video `accepted` diputar otomatis saat video host selesai.
-14. **Upload lokal**: film MP4/MOV/MKV/WebM (MKV di-remux ke MP4 tanpa transcode video) dan subtitle VTT/SRT; diputar tanpa keluar room.
-15. Fullscreen guest, volume lokal guest, dan sinkronisasi track CC YouTube dari host ke guest.
-16. **Pengaturan akun**: profil, ukuran teks/subtitle, kurangi animasi, ganti password, dan cabut semua sesi.
-17. **Pengaturan room**: host mengubah judul, mengizinkan/menolak request guest, dan memperpanjang masa aktif room.
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Register dan login email + password. | Selesai |
+| 2 | Buat room privat berkode dari URL video legal + pernyataan legalitas. | Selesai |
+| 3 | Gabung room lewat kode 6 karakter (idempoten; host tetap host). | Selesai |
+| 4 | Daftar peserta dan status presence real-time. | Selesai |
+| 5 | Sinkronisasi `play`, `pause`, `seek` dari host + auto-pause & banner saat host terputus. | Selesai |
+| 6 | Heartbeat host in-memory (persist DB di-debounce 10 detik). | Selesai |
+| 7 | Chat teks tersimpan di database dengan paginasi cursor. | Selesai |
+| 8 | Reaksi emoji dari whitelist, mengambang tanpa menggeser layout. | Selesai |
+| 9 | **Tandai Momen**: tambah, edit/hapus (pembuat atau host), ekspor Markdown/JSON. | Selesai |
+| 10 | **Riwayat room milik user**: daftar room yang pernah diikuti, hapus dari riwayat, buka room tertutup mode baca-saja. | Selesai |
+| 11 | Moderasi host: kick, mute chat, tutup room. | Selesai |
+| 12 | Indikator koneksi, clock sync, dan status "Mengikuti host". | Selesai |
+| 13 | **Antrean Tonton**: request guest, keputusan host (`Putar sekarang`/`Berikutnya`/`Tolak`), auto-advance saat video selesai. | Selesai |
+| 14 | **Upload lokal**: `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, subtitle `.vtt`/`.srt`; MKV/MOV di-remux ke MP4 tanpa transcode video. | Selesai |
+| 15 | Guest: volume lokal, fullscreen, resync, dan sinkronisasi track CC YouTube dari host. | Selesai |
+| 16 | **Pengaturan akun**: profil, ukuran teks, ukuran subtitle, kurangi animasi, ganti password, cabut semua sesi. | Selesai |
+| 17 | **Pengaturan room**: judul, izin request guest, perpanjang masa aktif 24 jam. | Selesai |
+| 18 | **Dashboard** (`/dashboard`): buat room (URL/upload), gabung lewat kode, riwayat room. | Selesai |
+| 19 | **Notifikasi chat**: toast mengambang + badge belum dibaca saat chat tertutup. | Selesai |
 
 ### P1
 
@@ -134,7 +143,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room jika perlu, dan melompat 
 3. Aplikasi Android/iOS native.
 4. Transcode video untuk codec yang tidak didukung browser.
 
-File upload bersifat **sementara per sesi**: disimpan di folder lokal server (`LOCAL_UPLOAD_DIR`), dihapus saat room ditutup/video diganti/subtitle diganti, dan dihapus otomatis setelah 24 jam untuk file sisa room yang crash.
+File upload bersifat **sementara per sesi**: disimpan di folder lokal server (`LOCAL_UPLOAD_DIR`), dihapus saat room ditutup, video/subtitle diganti, atau setelah 24 jam (sweep saat start dan tiap jam).
 
 ---
 
@@ -143,7 +152,7 @@ File upload bersifat **sementara per sesi**: disimpan di folder lokal server (`L
 ```text
 Browser (Next.js, port 3000)
    |
-   |-- HTTP ----> /api/auth, /api/rooms ----> PostgreSQL (Prisma 7 + pg adapter)
+   |-- HTTP ----> /api/*  ----> PostgreSQL (Prisma 7 + pg adapter)
    |
    `-- WS ------> Socket.io (port 3001) ----> PostgreSQL (Prisma 7 + pg adapter)
 ```
@@ -151,49 +160,49 @@ Browser (Next.js, port 3000)
 Keputusan:
 
 - Socket.io berjalan sebagai proses Node terpisah (`server/index.ts`), bukan di Route Handler Next.js.
-- REST session memakai cookie `httpOnly`. Socket memakai token berumur 300 detik dari `POST /api/socket-token` yang diambil ulang otomatis via callback `auth` setiap connect/reconnect.
+- REST session memakai cookie `httpOnly`. Socket memakai token berumur 300 detik dari `POST /api/socket-token`, diambil ulang otomatis lewat callback `auth` setiap connect/reconnect.
 - `room:join` hanya membawa `code`; identitas user diambil dari token handshake.
-- PostgreSQL lokal via Docker dengan healthcheck. Tidak bergantung cloud saat demo.
-- `prisma.config.ts` mengatur konfigurasi CLI Prisma 7; `lib/db.ts` memuat `dotenv/config` dan menginisialisasi `PrismaClient` dengan `@prisma/adapter-pg` untuk dipakai bersama oleh Next.js API routes dan socket server.
-- Aksi real-time di dalam room aktif (sync, chat, reaksi, CRUD bookmark, moderasi, tutup room) lewat Socket.io agar broadcast langsung terjadi tanpa perlu IPC/Redis antar proses. REST dipakai untuk auth, manajemen room/join, riwayat, paginasi chat lama, dan ekspor catatan.
+- Aksi real-time dalam room (sync, chat, reaksi, CRUD bookmark, antrean, moderasi, pengaturan room) lewat Socket.io agar broadcast langsung tanpa IPC/Redis. REST dipakai untuk auth, manajemen room/join, riwayat, paginasi chat lama, upload, pengaturan akun, dan ekspor catatan.
+- State room aktif adalah **in-memory** di socket server; PostgreSQL menjadi fallback cold-start dan arsip.
+- `scripts/dev-db.mjs` memakai PostgreSQL yang sudah berjalan di `DATABASE_URL`, dan baru menyalakan Docker/Podman Compose bila port database belum terbuka.
 
 Struktur folder:
 
 ```text
 prisma.config.ts
-compose.yaml
+scripts/dev-db.mjs
 app/
-  api/auth/register/route.ts
-  api/auth/login/route.ts
-  api/auth/logout/route.ts
+  page.tsx                        # landing publik
+  login/page.tsx
+  dashboard/page.tsx
+  settings/page.tsx
+  room/[code]/page.tsx
+  api/auth/{register,login,logout}/route.ts
   api/socket-token/route.ts
   api/rooms/route.ts
   api/rooms/[code]/route.ts
-  api/rooms/[code]/join/route.ts
-  api/rooms/[code]/messages/route.ts
-  api/rooms/[code]/bookmarks/route.ts
-  api/rooms/[code]/export/route.ts
-  login/page.tsx
-  room/[code]/page.tsx
-  page.tsx
+  api/rooms/[code]/{join,membership,messages,bookmarks,export}/route.ts
+  api/media/upload/route.ts
+  api/media/[id]/route.ts
+  api/user/{settings,password,logout-all}/route.ts
 components/
+  HomeDashboard.tsx
   RoomClient.tsx
   VideoPlayer.tsx
   ChatPanel.tsx
+  MediaRequestPanel.tsx
   ParticipantList.tsx
   ReactionOverlay.tsx
   MomentMarker.tsx
+  SettingsClient.tsx
 lib/
-  db.ts
-  session.ts
-  socket-token.ts
-  sync.ts
-  validation.ts
+  db.ts, session.ts, socket-token.ts, sync.ts, validation.ts
+  local-media.ts, media-process.ts, upload-client.ts
+  constants.ts, format.ts, rate-limit.ts, room-service.ts
 server/
-  index.ts
+  index.ts, room-manager.ts, types.ts
 prisma/
-  schema.prisma
-  seed.ts
+  schema.prisma, seed.ts
 public/demo/sample.mp4
 ```
 
@@ -201,17 +210,19 @@ public/demo/sample.mp4
 
 ## 9. Model data
 
-| Model | Field penting | Constraint & Catatan |
+| Model | Field penting | Constraint & catatan |
 |---|---|---|
-| `User` | `id`, `email` unique, `passwordHash`, `displayName`, `createdAt`, `updatedAt` | email lowercase |
-| `Room` | `id`, `code` unique, `hostId`, `mediaUrl`, `mediaType`, `isPlaying`, `positionSec`, `positionUpdatedAt`, `status`, `expiresAt`, `createdAt`, `updatedAt` | `status = active\|closed`; default `expiresAt = createdAt + 24 jam` |
-| `RoomMember` | `roomId`, `userId`, `role`, `isMuted`, `kickedAt`, `joinedAt` | `@@unique([roomId, userId])`, index `roomId`, index `userId`; `role = host\|guest` |
+| `User` | `id`, `email` unique, `passwordHash`, `displayName`, `sessionVersion`, `preferences` (JSON), `createdAt`, `updatedAt` | email lowercase; `sessionVersion` dipakai untuk mencabut sesi |
+| `Room` | `id`, `code` unique, `hostId`, `title`, `allowRequests`, `mediaUrl`, `mediaType`, `isPlaying`, `positionSec`, `positionUpdatedAt`, `status`, `expiresAt` | `status = active\|closed`; default `expiresAt = createdAt + 24 jam`; index `hostId`, `[status, expiresAt]` |
+| `RoomMember` | `roomId`, `userId`, `role`, `isMuted`, `kickedAt`, `joinedAt` | `@@unique([roomId, userId])`; `role = host\|guest` |
 | `Message` | `id`, `roomId`, `userId`, `body`, `createdAt` | index `[roomId, createdAt]` |
 | `Bookmark` | `id`, `roomId`, `userId`, `positionSec`, `note`, `createdAt`, `updatedAt` | index `[roomId, positionSec]` |
 
+`preferences` berisi `{ textScale: 100\|110\|120, subtitleSize: 14\|18\|22, reduceMotion: boolean }`.
+
 Alfabet kode room: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. Tanpa `0`, `O`, `1`, `I`.
 
-Contoh query pesan terbaru (membalik urutan agar tampil kronologis di UI):
+Contoh query pesan terbaru (dibalik agar tampil kronologis di UI):
 
 ```ts
 const rows = await prisma.message.findMany({
@@ -230,30 +241,38 @@ Format error: `{ "error": { "code": "ROOM_NOT_FOUND", "message": "Room tidak dit
 
 | Method | Path | Request | Sukses | Error |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | `{ email, password, displayName }` | 201 `{ userId }` | 409 `EMAIL_USED`, 422 `INVALID_INPUT` |
-| POST | `/api/auth/login` | `{ email, password }` | 200 Set-Cookie session | 401 `INVALID_CREDENTIALS` |
+| POST | `/api/auth/register` | `{ email, password, displayName }` | 201 `{ userId }` | 409 `EMAIL_USED`, 422 `INVALID_INPUT`, 429 `RATE_LIMITED` |
+| POST | `/api/auth/login` | `{ email, password }` | 200 Set-Cookie session | 401 `INVALID_CREDENTIALS`, 429 `RATE_LIMITED` |
 | POST | `/api/auth/logout` | – | 204 | – |
 | POST | `/api/socket-token` | – | 200 `{ token, expiresIn: 300 }` | 401 `UNAUTHENTICATED` |
-| GET | `/api/rooms` | – | 200 `{ rooms }` (riwayat room milik user: role, status, jumlah bookmark) | 401 `UNAUTHENTICATED` |
-| POST | `/api/rooms` | `{ mediaUrl, legalConfirmed }` | 201 `{ code, mediaType, expiresAt }` (`mediaType` diturunkan server) | 422 `INVALID_MEDIA_URL`, `LEGAL_CONFIRM_REQUIRED` |
-| GET | `/api/rooms/[code]` | – | 200 info minimal; jika non-member: `{ code, status, mediaType, isMember: false }`; jika member: `+ { mediaUrl, hostId, role, isMuted, expiresAt, isMember: true }` | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED` |
-| POST | `/api/rooms/[code]/join` | – | 200 `{ role }` (idempoten; host tetap `"host"`, non-member dibuat `"guest"`) | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED`, 409 `ROOM_CLOSED` |
-| GET | `/api/rooms/[code]/messages?cursor=` | – | 200 `{ messages, nextCursor }` (wajib member) | 403 `FORBIDDEN`, 404 |
-| GET | `/api/rooms/[code]/bookmarks` | – | 200 `{ bookmarks }` (wajib member; dipakai mode baca-saja room tertutup) | 403 `FORBIDDEN`, 404 |
-| GET | `/api/rooms/[code]/export?format=md\|json` | – | 200 file/payload catatan room & bookmark (wajib member) | 403 `FORBIDDEN`, 404 |
+| GET | `/api/rooms` | – | 200 `{ rooms }` (kode, peran, status, host, jumlah bookmark/pesan/peserta, `expiresAt`) | 401 `UNAUTHENTICATED` |
+| POST | `/api/rooms` | `{ mediaUrl, legalConfirmed }` | 201 `{ code, mediaType, expiresAt }` | 422 `INVALID_MEDIA_URL` / `LEGAL_CONFIRM_REQUIRED` |
+| GET | `/api/rooms/[code]` | – | 200 info minimal; member mendapat `mediaUrl`, `hostId`, `role`, `isMuted`, `expiresAt` | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED` |
+| POST | `/api/rooms/[code]/join` | – | 200 `{ role }` (idempoten) | 404, 403 `ROOM_KICKED`, 409 `ROOM_CLOSED`, 429 |
+| DELETE | `/api/rooms/[code]/membership` | – | 200 `{ deleted: "room" \| "membership" }` | 401, 403, 404 |
+| GET | `/api/rooms/[code]/messages?cursor=` | – | 200 `{ messages, nextCursor }` | 403 `FORBIDDEN`, 404 |
+| GET | `/api/rooms/[code]/bookmarks` | – | 200 `{ bookmarks }` | 403 `FORBIDDEN`, 404 |
+| GET | `/api/rooms/[code]/export?format=md\|json` | – | 200 file/payload catatan room & bookmark | 403 `FORBIDDEN`, 404 |
+| POST | `/api/media/upload?kind=video\|subtitle&name=` | raw body file | 200 `{ url, kind, fileName, size, remuxed, durationSec?, videoCodec? }` | 401, 413 `FILE_TOO_LARGE`, 422 `INVALID_UPLOAD` / `INVALID_MEDIA`, 429, 503 `MEDIA_TOOL_MISSING`, 507 |
+| GET | `/api/media/[id]` | header `Range` opsional | 200/206 stream file (`Accept-Ranges: bytes`) | 404 |
+| GET | `/api/user/settings` | – | 200 `{ user, preferences }` | 401, 404 |
+| PATCH | `/api/user/settings` | `{ displayName?, preferences? }` | 200 `{ user, preferences }` | 401, 422 |
+| POST | `/api/user/password` | `{ currentPassword, newPassword }` | 200 `{ ok: true }`, sesi lain dicabut | 401, 422 |
+| POST | `/api/user/logout-all` | – | 200 `{ ok: true }` | 401 |
 
 Aturan tambahan REST:
 
 - Semua endpoint selain register/login butuh session cookie.
-- **Tidak ada duplikasi data awal**: saat room `active`, pesan awal (50 terbaru) dan bookmark dikirim sekali lewat event socket `room:state`. `GET /api/rooms/[code]` tidak mengembalikan pesan atau bookmark, dan tidak membocorkan informasi room privat ke non-member.
-- Kedaluwarsa room dicek secara lazy pada `GET /api/rooms/[code]`, `POST /api/rooms/[code]/join`, dan `room:join`: jika `now > expiresAt` dan `status === "active"`, server memperbarui `status = "closed"` di DB.
-- Rate limit login/register: 10 request per menit per IP. Brute force kode room: 20 percobaan join per menit per IP.
+- **Tidak ada duplikasi data awal**: saat room aktif, pesan terbaru (50) dan bookmark dikirim sekali lewat `room:state`. `GET /api/rooms/[code]` tidak mengembalikan pesan atau bookmark, dan tidak membocorkan info room privat ke non-member.
+- Kedaluwarsa room dicek lazy pada `GET /api/rooms`, `GET /api/rooms/[code]`, `POST /api/rooms/[code]/join`, dan `room:join`.
+- Rate limit: login/register 10/menit/IP; join 20/menit/IP; upload 10 per 10 menit per user.
+- `DELETE membership`: guest hanya menghapus keanggotaannya sendiri (bisa gabung lagi dengan kode); host menghapus room beserta anggota, pesan, dan bookmark (cascade).
 
 ---
 
 ## 11. Kontrak Socket.io
 
-Konfigurasi client memakai refresh token otomatis saat connect dan reconnect:
+Client memakai refresh token otomatis saat connect dan reconnect:
 
 ```ts
 const socket = io(SOCKET_URL, {
@@ -268,18 +287,27 @@ Client → server:
 
 | Event | Payload | Aturan |
 |---|---|---|
-| `clock:ping` | `{ t0 }` | Sampel estimasi clock offset (5× saat connect, ulangi tiap 30 detik) |
+| `clock:ping` | `{ t0 }` | Sampel clock offset (5× saat connect, ulang tiap 30 detik) |
 | `room:join` | `{ code }` | Token di `auth`; wajib member, `kickedAt == null`, `status === "active"` |
 | `sync:action` | `{ action: "play"\|"pause"\|"seek", positionSec, clientTimeMs }` | Hanya host |
 | `sync:heartbeat` | `{ positionSec, clientTimeMs }` | Hanya host, tiap 3 detik saat `isPlaying` |
 | `chat:send` | `{ body }` | Member tidak di-mute; maks 500 karakter, 1 event/detik |
 | `reaction:send` | `{ emoji }` | Member tidak di-mute; whitelist 6 emoji, 5 event/detik |
 | `mark:add` | `{ positionSec, note }` | Member tidak di-mute; `positionSec` = `expectedPositionSec`; maks 120 karakter, 1 event/3 detik |
-| `mark:update` | `{ bookmarkId, note }` | Hanya pembuat bookmark (`bookmark.userId`) atau `host`; maks 120 karakter |
-| `mark:delete` | `{ bookmarkId }` | Hanya pembuat bookmark (`bookmark.userId`) atau `host` |
-| `member:kick` | `{ targetUserId }` | Hanya host; target bukan host; set `kickedAt`, putus socket target |
-| `member:mute` | `{ targetUserId, muted }` | Hanya host; target bukan host; toggle `isMuted` |
-| `room:close` | – | Hanya host; set `status = "closed"`, pause playback, broadcast `room:closed` |
+| `mark:update` | `{ bookmarkId, note }` | Pembuat bookmark atau host |
+| `mark:delete` | `{ bookmarkId }` | Pembuat bookmark atau host |
+| `media:request` | `{ mediaUrl }` | Guest mengirim usulan tonton; 1 request/5 detik; masuk antrean `pending` |
+| `media:decision` | `{ requestId, mediaUrl, accept }` | Hanya host; `accept: true` langsung mengganti media, `false` menolak |
+| `media:set` | `{ mediaUrl }` | Hanya host; ganti media langsung |
+| `queue:next` | `{ requestId }` | Hanya host; tandai item `accepted` tanpa memutar sekarang |
+| `queue:advance` | – | Hanya host; putar item `accepted` berikutnya (dipicu saat video selesai) |
+| `subtitle:set` | `{ subtitleUrl }` | Hanya host; URL upload `.vtt` |
+| `caption:set` | `{ languageCode }` | Host memilih track CC YouTube; guest mengikuti |
+| `room:update` | `{ title?, allowRequests? }` | Hanya host; judul 2–60 karakter |
+| `room:extend` | – | Hanya host; `expiresAt += 24 jam` |
+| `member:kick` | `{ targetUserId }` | Hanya host; target bukan host |
+| `member:mute` | `{ targetUserId, muted }` | Hanya host; target bukan host |
+| `room:close` | – | Hanya host; set `status = "closed"`, pause, broadcast `room:closed` |
 | `room:leave` | – | Keluar socket room |
 
 Server → client:
@@ -287,22 +315,29 @@ Server → client:
 | Event | Payload |
 |---|---|
 | `clock:pong` | `{ t0, serverTime }` |
-| `room:state` | `{ room, members, messages, bookmarks, hostOnline, serverTime }` |
+| `room:state` | `{ room, members, messages, bookmarks, hostOnline, serverTime }`; `room` memuat `title`, `allowRequests`, `mediaUrl`, `mediaType`, `subtitleUrl`, `captionLanguageCode`, `queue`, `positionSec`, `expiresAt` |
 | `sync:state` | `{ action: "play"\|"pause"\|"seek"\|"heartbeat", isPlaying, positionSec, serverTime, hostId }` |
 | `sync:ack` | `{ action, serverTime }` |
 | `chat:new` | `{ message }` |
 | `reaction:new` | `{ emoji, userId }` |
-| `mark:new` | `{ bookmark }` |
-| `mark:updated` | `{ bookmark }` |
+| `mark:new` / `mark:updated` | `{ bookmark }` |
 | `mark:deleted` | `{ bookmarkId }` |
 | `presence:update` | `{ members }` |
+| `queue:update` | `{ queue }` |
+| `media:request:queued` | `{ message }` |
+| `media:request:resolved` | `{ requestId, accepted }` |
+| `media:changed` | `{ mediaUrl, mediaType, by, removedMediaUrl }` |
+| `subtitle:changed` | `{ subtitleUrl, by }` |
+| `caption:changed` | `{ languageCode }` |
+| `room:settings` | `{ title, allowRequests }` |
+| `room:extended` | `{ expiresAt }` |
 | `room:host_status` | `{ online, autoPaused }` |
 | `room:kicked` | `{ reason }` |
 | `room:muted` | `{ muted }` |
 | `room:closed` | `{ closedAt }` |
 | `room:error` | `{ code, message }` |
 
-`presence:update` berisi user yang sedang terhubung via socket. Ini berbeda dengan `RoomMember` di database, yang permanen untuk riwayat room (kecuali ditandai `kickedAt`).
+`presence:update` berisi user yang sedang terhubung via socket. Ini berbeda dengan `RoomMember` di database, yang permanen untuk riwayat room (kecuali `kickedAt`).
 
 ---
 
@@ -310,14 +345,14 @@ Server → client:
 
 ### Estimasi clock offset (NTP sederhana)
 
-Client mengirim `clock:ping` dengan `t0 = Date.now()`, server segera membalas `clock:pong` berisi `{ t0, serverTime }`. Saat diterima pada `t1 = Date.now()`:
+Client mengirim `clock:ping` dengan `t0 = Date.now()`, server membalas `clock:pong` berisi `{ t0, serverTime }`. Saat diterima pada `t1 = Date.now()`:
 
 ```text
 rtt = t1 - t0
 offsetSample = serverTime - (t0 + rtt / 2)
 ```
 
-Client mengambil 5 sampel saat mulai terhubung (dan mengulanginya berkala tiap 30 detik), lalu memilih `clockOffsetMs` dari sampel dengan **RTT terkecil** untuk meminimalkan bias asimetri jaringan.
+Client mengambil 5 sampel saat mulai terhubung (ulang tiap 30 detik), lalu memilih `clockOffsetMs` dari sampel dengan **RTT terkecil** untuk meminimalkan bias asimetri jaringan.
 
 ### Ekstrapolasi posisi dan koreksi drift
 
@@ -333,46 +368,59 @@ driftSec = currentTime - expectedPositionSec
 | Drift | Tindakan |
 |---|---|
 | < 0,3 detik | Abaikan |
-| 0,3–2 detik | `playbackRate` untuk MP4/HLS. YouTube memakai langkah 0,25; kalau koreksi tidak presisi, tunggu atau klik Resync. |
+| 0,3–2 detik | `playbackRate` untuk MP4/HLS. YouTube memakai langkah 0,25; jika tidak presisi, tunggu atau klik Resync. |
 | > 2 detik | Paksa `seekTo(expectedPositionSec)` |
 
-### Aturan sumber kebenaran dan edge cases
+### Aturan sumber kebenaran dan edge case
 
-- **Sumber kebenaran state**: state **in-memory** di socket server adalah satu-satunya sumber kebenaran selama room aktif (termasuk untuk late joiner yang langsung menerima posisi ekstrapolasi terkini di `room:state`). PostgreSQL (`positionSec`, `positionUpdatedAt`, `isPlaying`) hanya dipakai sebagai **fallback cold-start** apabila socket server restart.
-- Heartbeat 3 detik memperbarui state in-memory di socket server dan mem-broadcast `sync:state` dengan `action: "heartbeat"` dan `isPlaying` aktual.
-- Persist ke DB dilakukan debounced tiap 10 detik dan segera saat `pause`, `seek`, `room:close`, atau host disconnect.
-- **Perilaku saat host putus di P0**: jika socket host terputus dan tidak kembali dalam masa tenggang 5 detik (untuk toleransi refresh singkat), server menjeda room otomatis (`isPlaying = false`), mem-persist ke DB, lalu mengirim `sync:state` (`action: "pause"`) dan `room:host_status` (`{ online: false, autoPaused: true }`). Guest melihat banner *"Host terputus — playback dijeda sementara menunggu host kembali"*. Saat `hostId` kembali `room:join`, kontrol host aktif kembali.
-- **Deteksi seek di YouTube**: IFrame API tidak memiliki event `seek` khusus. Host wrapper di `VideoPlayer.tsx` melakukan polling `getCurrentTime()` tiap 500 ms dan memicu `sync:action` (`seek`) jika selisih waktu aktual terhadap progresi yang diharapkan melebihi `1,5 detik`. Perilaku ini wajib diverifikasi pada spike 29 Nov–1 Des.
-- Kontrol guest dinonaktifkan. Ada tombol **Resync** untuk menyelaraskan ulang ke `expectedPositionSec`.
-- Autoplay guest bisa diblokir browser: tampilkan tombol "Mulai ikut nonton" sekali; setelah itu sync berjalan.
-- Guest buffering: jeda koreksi sampai event `playing`, lalu hitung ulang drift.
-- Tab ganda satu user: socket terakhir yang menang; socket lama dikeluarkan dari room.
+- **Sumber kebenaran**: state **in-memory** di socket server selama room aktif, termasuk untuk late joiner yang menerima posisi ekstrapolasi terkini di `room:state`. PostgreSQL hanya fallback cold-start bila socket server restart.
+- Heartbeat 3 detik memperbarui state in-memory dan mem-broadcast `sync:state` (`action: "heartbeat"`, `isPlaying` aktual).
+- Persist ke DB di-debounce 10 detik, dan segera saat `pause`, `seek`, `room:close`, atau host disconnect.
+- **Host putus**: jika socket host tidak kembali dalam 5 detik, server menjeda room (`isPlaying = false`), persist, lalu mengirim `sync:state` (`action: "pause"`) dan `room:host_status` (`{ online: false, autoPaused: true }`). Guest melihat banner *"Host terputus — playback dijeda sementara menunggu host kembali"*.
+- **Guest buffering**: koreksi drift ditunda selama buffering, **kecuali** ada `seek` paksa dari host — guest tetap seek lalu `play()`. Event `canplay`/`playing` membersihkan state buffering agar pemutaran tidak macet.
+- **Deteksi seek YouTube**: IFrame API tidak punya event `seek`. Host mem-polling `getCurrentTime()` tiap 500 ms dan memicu `sync:action` (`seek`) jika selisih terhadap progresi melebihi 1,5 detik.
+- Kontrol guest dinonaktifkan; tersedia tombol **Resync**.
+- Autoplay guest bisa diblokir browser: tampilkan tombol "Mulai ikut nonton" sekali.
+- Tab ganda satu user: socket terakhir menang; socket lama dikeluarkan dari room.
 
 ---
 
 ## 13. UI/UX
 
-Layar: landing + riwayat room (`/`), login/register (`/login`), buat room, gabung room, dan ruang nonton (`/room/[code]`).
+Rute:
 
-Ruang nonton (`/room/[code]`) memiliki dua mode:
-- **Mode aktif (`status = active`)**: player sinkron, kontrol host-only, kode room + tombol salin link, banner status host/koneksi, daftar peserta (dengan aksi kick/mute khusus host), chat real-time + load pesan lama, panel Tandai Momen, area reaksi melayang, dan tombol tutup room (host).
-- **Mode baca-saja (`status = closed`)**: diakses dari riwayat room untuk membaca arsip chat, meninjau penanda momen, dan mengunduh ekspor catatan (Markdown/JSON) tanpa koneksi sync aktif.
+| Rute | Isi |
+|---|---|
+| `/` | Landing publik: penjelasan produk, cuplikan player, gabung lewat kode. |
+| `/login` | Masuk/daftar email + password, tombol isi akun demo host/guest. Google dinonaktifkan (placeholder). |
+| `/dashboard` | Buat room (URL video atau upload film), gabung lewat kode, riwayat room dengan filter dan hapus. |
+| `/room/[code]` | Ruang nonton: player, peserta, chat, momen, antrean, reaksi. |
+| `/settings` | Tab Profil, Tampilan (ukuran teks/subtitle, kurangi animasi), Keamanan (ganti password, cabut sesi). |
 
-Aturan interaksi Tandai Momen:
-- Penanda dibuat menggunakan `expectedPositionSec` agar posisi tidak bergeser oleh drift lokal masing-masing peserta.
-- Klik penanda oleh **host** mengirim `sync:action` (`seek`) untuk membawa seluruh room ke detik penanda tersebut.
-- Klik penanda oleh **guest** hanya menyorot/membaca catatan di panel tanpa menggeser playback room (menjaga aturan kontrol host-only).
-- Pembuat penanda atau host dapat mengubah catatan atau menghapus penanda saat room aktif.
+Ruang nonton punya dua mode:
+
+- **Aktif (`status = active`)**: player sinkron, kontrol host-only, kode room + salin link, banner status host/koneksi, daftar peserta (kick/mute khusus host), chat real-time + muat pesan lama, panel Tandai Momen, antrean tonton, area reaksi melayang, tombol tutup room (host).
+- **Baca-saja (`status = closed`)**: dibuka dari riwayat untuk membaca arsip chat, meninjau penanda momen, dan mengunduh ekspor catatan tanpa sync aktif.
+
+Aturan interaksi:
+
+- Penanda dibuat memakai `expectedPositionSec` agar tidak bergeser oleh drift lokal.
+- Klik penanda oleh host mengirim `sync:action` (`seek`) untuk seluruh room; guest hanya menyorot catatan.
+- Pembuat penanda atau host dapat mengubah/menghapus penanda saat room aktif.
+- Panel pengaturan room, chat, dan pengaturan akun tampil **mengambang** (glass, blur) dan tidak menggeser layout player. Di mobile menjadi bottom sheet/tab.
+- Reaksi emoji terbang sebagai overlay absolut; tidak menambah tinggi layout.
+- Chat tertutup + pesan baru dari peserta lain → toast mengambang 4,5 detik (klik untuk membuka chat) dan titik merah di tombol/tab Chat sampai chat dibuka.
+- Guest HUD: volume lokal, fullscreen, resync, status; auto-hide setelah sentuhan.
 
 Aturan visual & aksesibilitas:
-- Responsif mulai 360 px.
-- Kontras minimal AA.
+
+- Responsif mulai 360 px; target sentuh minimal 44×44 px.
+- Kontras minimal WCAG AA.
 - Tiap layar punya state loading, empty, error, sukses.
-- Animasi 150–300 ms, hormati `prefers-reduced-motion`.
-- Pakai `motion`. Tidak pakai emoji sebagai ikon UI; emoji hanya reaksi.
-- Cantumkan atribusi **Big Buck Bunny — Blender Foundation (CC-BY 3.0)** pada footer/panel kredit room demo dan `README.md`.
-- Browser utama: Chrome/Edge desktop. Safari iOS masuk P2 karena aturan autoplay/fullscreen sendiri.
-- Wireframe disediakan sebagai Figma atau sketsa sederhana di `docs/wireframe.png` sebelum implementasi UI.
+- Animasi 150–300 ms, hormati `prefers-reduced-motion` dan setelan kurangi animasi.
+- Pakai `motion`. Emoji hanya untuk reaksi, bukan ikon UI.
+- Atribusi **Big Buck Bunny — Blender Foundation (CC-BY 3.0)** tampil di panel kredit room demo dan `README.md`.
+- Browser utama: Chrome/Edge desktop dan Chromium Android. Safari iOS masuk P2 karena aturan autoplay/fullscreen sendiri.
 
 ---
 
@@ -381,7 +429,7 @@ Aturan visual & aksesibilitas:
 - TypeScript strict.
 - Satu fungsi satu tanggung jawab. Fungsi >40 baris atau >3 level nesting dipecah.
 - Nama verb-noun: `validateRoomCode`, `broadcastSyncState`.
-- Tanpa magic number/string; simpan sebagai konstanta bernama.
+- Tanpa magic number/string; simpan sebagai konstanta bernama di `lib/constants.ts`.
 - Tiap fungsi publik dan non-trivial punya komentar berisi tujuan, parameter, return, dan error yang dilempar.
 - Komentar menjelaskan mengapa, bukan menarasikan kode.
 - Dilarang `catch {}` kosong, `console.log` debug, import tak terpakai, duplikasi blok dua kali atau lebih.
@@ -391,23 +439,28 @@ Aturan visual & aksesibilitas:
 
 ## 15. Keamanan
 
-- Password di-hash bcrypt atau argon2.
-- Session REST di cookie `httpOnly`, `sameSite: "lax"`, `secure` di production.
-- Socket token berumur 300 detik dari `POST /api/socket-token` dan di-refresh otomatis tiap reconnect; tidak membaca cookie httpOnly dari JavaScript.
-- Tidak memakai Keycloak di MVP. Keycloak memberi OIDC/MFA, tapi menambah server Java, DB sendiri, dan konfigurasi realm sehingga biaya operasionalnya lebih besar daripada manfaatnya untuk skala lomba.
-- Semua endpoint room & socket memverifikasi `RoomMember` dan `kickedAt == null` agar user luar yang menebak kode tidak dapat membaca chat, bookmark, atau ekspor catatan.
-- Hanya host yang boleh `sync:action`, `sync:heartbeat`, `member:kick`, `member:mute`, dan `room:close`.
+- Password di-hash bcrypt (`bcryptjs`).
+- Session REST di cookie `httpOnly`, `sameSite: "lax"`, `secure` di production; `sessionVersion` mencabut sesi lama.
+- Socket token berumur 300 detik dari `POST /api/socket-token`, di-refresh otomatis tiap reconnect; cookie httpOnly tidak dibaca JavaScript.
+- Tidak memakai Keycloak di MVP: OIDC/MFA menambah server Java, DB sendiri, dan konfigurasi realm, tidak sebanding untuk skala lomba.
+- Semua endpoint room & socket memverifikasi `RoomMember` dan `kickedAt == null`.
+- Hanya host yang boleh `sync:action`, `sync:heartbeat`, `media:set`, `media:decision`, `queue:next`, `queue:advance`, `subtitle:set`, `room:update`, `room:extend`, `member:kick`, `member:mute`, `room:close`.
 - Validasi URL & mitigasi SSRF:
   - URL eksternal wajib `https://`; tolak `javascript:`, `data:`, `http://`, IP privat/loopback, dan userinfo (`user:pass@`).
-  - Pengecualian eksplisit untuk demo lokal: path internal `/demo/[a-zA-Z0-9_-]+\.mp4` (misalnya `/demo/sample.mp4`), ditolak jika mengandung `..`.
-  - Host YouTube diizinkan hanya `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`.
-  - `mediaType` (`youtube | mp4 | hls`) diturunkan **sepenuhnya oleh server** dari host YouTube, path `/demo/*.mp4`, atau ekstensi pathname `.mp4` / `.m3u8` — **tanpa outbound HTTP fetch/HEAD** dari server ke URL input user (mencegah SSRF).
-  - Opsional env `ALLOWED_MEDIA_HOSTS` dapat diaktifkan untuk membatasi domain eksternal saat mode demo terkunci.
-  - Pembuat room wajib mencentang pernyataan legalitas konten (`legalConfirmed: true`).
-  - Embed YouTube yang dimatikan pemiliknya ditolak lewat pesan error yang jelas di UI.
+  - Pengecualian demo lokal: `/demo/[a-zA-Z0-9_-]+\.mp4`, ditolak jika mengandung `..`.
+  - Host YouTube hanya `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`.
+  - `mediaType` (`youtube | mp4 | hls`) diturunkan **sepenuhnya oleh server** dari host/path/ekstensi — tanpa outbound HTTP fetch/HEAD ke URL input user.
+  - Opsional env `ALLOWED_MEDIA_HOSTS` untuk membatasi domain eksternal.
+  - Pembuat room wajib mencentang pernyataan legalitas (`legalConfirmed: true`).
+  - Embed YouTube yang dimatikan pemiliknya ditolak dengan pesan jelas.
+- Upload lokal:
+  - Ekstensi di-whitelist; nama file asli tidak dipakai sebagai path.
+  - Nama file server `<uuid>.(mp4|webm|vtt)`; path traversal tidak mungkin.
+  - Body di-stream ke disk dengan batas byte (video 8 GiB, subtitle 2 MiB), cek ruang disk minimal 2 GiB.
+  - `ffprobe` memvalidasi container/codec sebelum file disajikan.
 - Chat dan catatan bookmark dirender sebagai teks, bukan HTML.
 - Emoji dibatasi whitelist.
-- Rate limit REST (login/register 10/menit/IP; join 20/menit/IP) dan rate limit socket sesuai tabel §11.
+- Rate limit REST (login/register 10/menit/IP; join 20/menit/IP; upload 10/10 menit/user) dan rate limit socket sesuai §11.
 - CORS socket hanya origin aplikasi sendiri.
 - Error tidak membocorkan query atau detail internal.
 
@@ -415,46 +468,49 @@ Aturan visual & aksesibilitas:
 
 ## 16. Stack dan versi
 
-Target dependensi awal (diverifikasi ulang terhadap registry saat `pnpm install` pada inisialisasi proyek):
+Versi aktual di `package.json` (7 Des 2026):
 
-| Lapisan | Pilihan | Target Versi | Catatan |
+| Lapisan | Pilihan | Versi | Catatan |
 |---|---|---|---|
-| Runtime | Node.js | ≥22 LTS (target 22 / 24 LTS) | Node 20 EOL April 2026 |
-| Bahasa | TypeScript | strict, ^5 | |
-| Frontend | Next.js | ^16.4 | |
-| Styling | Tailwind CSS | ^4 (pin versi minor saat `create-next-app`) | Menjaga konsistensi setup CSS/PostCSS v4 tanpa breaking change tak terduga |
-| ORM & Driver | Prisma + `@prisma/client` + `@prisma/adapter-pg` + `pg` + `dotenv` | ^7.10 (hindari tag RC 8.x) | Prisma 7 memakai `prisma.config.ts`, adapter driver PG, dan load `.env` eksplisit |
-| Database | PostgreSQL | 16/17 via Docker | Healthcheck `pg_isready` |
+| Runtime | Node.js | ≥22 LTS | Node 20 EOL April 2026 |
+| Bahasa | TypeScript | ^5.9 strict | |
+| Frontend | Next.js | ^16.4.6 (App Router, React 19) | |
+| Styling | Tailwind CSS | ^4.3 (`@tailwindcss/postcss`) | Lightning CSS: jangan tulis `-webkit-backdrop-filter` ganda, properti bisa dibuang |
+| ORM & Driver | Prisma + `@prisma/client` + `@prisma/adapter-pg` + `pg` + `dotenv` | ^7.10 | `prisma.config.ts`, adapter PG, load `.env` eksplisit |
+| Database | PostgreSQL | 16+ (lokal diuji 18.6; Docker/Podman opsional) | `scripts/dev-db.mjs` memakai DB yang sudah jalan bila port terbuka |
+| Auth | `bcryptjs` + `jose` | ^3 / ^6 | JWT socket token, cookie session |
 | Real-time | `socket.io` + `socket.io-client` | ^4.8 | |
-| Player | `react-player` + `hls.js` | `^3.4` + `hls.js` lokal | `hls.js` di-bundle lokal agar pemutaran HLS tidak bergantung CDN eksternal |
-| Validasi | `zod` | ^4 | |
+| Player | `react-player` + `hls.js` | ^3.4 + ^1.7 | `hls.js` di-bundle lokal |
+| Ikon | `lucide-react` | ^1.83 | |
+| Validasi | `zod` | ^4.6 | |
 | Animasi | `motion` | ^14 | |
-| Unit test | `vitest` | ^5 | |
+| Unit test | `vitest` | ^5.1 | |
 | E2E | `@playwright/test` | ^1.65 | |
-| Proses dev | `concurrently` | ^10 | |
+| Proses dev | `concurrently` + `tsx` | ^10 / ^4.23 | |
+| Media | `ffmpeg` / `ffprobe` di host | eksternal | Wajib untuk upload; remux `-c copy` |
 
 Strategi pengujian:
 
 - Unit: Vitest untuk `lib/sync.ts` (NTP offset + drift) dan `lib/validation.ts`.
-- Integrasi socket: `socket.io-client` terhadap socket server lokal (auth refresh, idempotensi join, moderasi, auto-pause host putus).
-- E2E: Playwright memakai **MP4 lokal** (`/demo/sample.mp4`) agar deterministik tanpa internet, plus **CDP network throttling** untuk menguji skenario koneksi lambat pada alur register → buat room → join → sync → chat → bookmark → ekspor.
+- Integrasi socket: `socket.io-client` terhadap socket server lokal (auth, idempotensi join, otorisasi, broadcast, caption).
+- E2E: Playwright memakai MP4 lokal (`/demo/sample.mp4`) agar deterministik tanpa internet, plus CDP network throttling. Tiga alur: sinkronisasi host/guest + chat + momen, upload dashboard → room, dan notifikasi chat saat panel tertutup.
 - Tidak memakai supertest untuk Route Handler Next.js.
 
 ---
 
 ## 17. Cara menjalankan
 
-Satu perintah:
+Prasyarat: Node.js ≥22 LTS, pnpm, PostgreSQL 16+ (lokal atau Docker/Podman), dan `ffmpeg`/`ffprobe` untuk upload film.
 
 ```bash
 cp .env.example .env && pnpm dev
 ```
 
-Urutan script `pnpm dev`:
+Urutan `pnpm dev`:
 
-1. `docker compose up -d --wait db` (menunggu healthcheck `pg_isready` PostgreSQL siap)
+1. `node scripts/dev-db.mjs` — pakai PostgreSQL di `DATABASE_URL` bila port terbuka; jika tidak, coba `docker compose up -d --wait db`, lalu `podman`.
 2. `prisma migrate deploy`
-3. `prisma db seed` (idempoten memakai `upsert` agar aman dijalankan berulang di setiap `pnpm dev`)
+3. `prisma db seed` (idempoten, `upsert`)
 4. `concurrently "next dev" "tsx watch server/index.ts"`
 
 Isi `.env.example`:
@@ -466,30 +522,47 @@ SOCKET_TOKEN_SECRET=replace_with_random_32_bytes
 SOCKET_PORT=3001
 NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 DEMO_VIDEO_URL=/demo/sample.mp4
+# Upload sementara; di server deploy arahkan ke disk, mis. /var/lib/arwatcher/uploads
+LOCAL_UPLOAD_DIR=
 ```
 
 Seed demo (idempoten):
-- User host: `demo@arwatcher.local`
-- User guest: `guest@arwatcher.local` (sudah terdaftar sebagai `guest` di room demo agar juri/penguji bisa langsung menguji dua browser tanpa register manual)
-- Room demo: kode `DEMK42` (sesuai alfabet kode room tanpa huruf `O`), `mediaUrl = /demo/sample.mp4`, berisi contoh 2 pesan chat dan 2 bookmark Tandai Momen.
-- File `public/demo/sample.mp4` memakai klip pendek (≤15 MB, 30–60 detik) dari Blender Foundation Big Buck Bunny (CC-BY 3.0) agar repo tetap ringan dan demo berjalan penuh tanpa internet.
+
+- Host: `demo@arwatcher.local` / `ArWatcherDemo2026!`
+- Guest: `guest@arwatcher.local` / `ArWatcherDemo2026!` (sudah terdaftar di room demo)
+- Room demo: `DEMK42`, `mediaUrl = /demo/sample.mp4`, berisi 2 pesan chat dan 2 bookmark.
+- `public/demo/sample.mp4`: klip pendek Big Buck Bunny (CC-BY 3.0), ≤15 MB.
+
+Batasan upload lokal:
+
+| Item | Nilai |
+|---|---|
+| Format video | `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm` |
+| Format subtitle | `.vtt`, `.srt` (SRT dikonversi ke VTT) |
+| Ukuran video maks | 8 GiB per file |
+| Ukuran subtitle maks | 2 MiB |
+| Ruang disk minimum | 2 GiB |
+| Retensi | 24 jam; dihapus saat room ditutup atau media diganti |
+| Rate limit | 10 upload / 10 menit / user |
+
+Catatan deploy: box kecil (mis. 20 GiB disk) tidak cocok untuk batas 8 GiB. Turunkan `LOCAL_UPLOAD_MAX_VIDEO_BYTES` atau pindahkan file ke object storage sebelum deploy publik.
 
 ---
 
 ## 18. Milestone
 
-| Tanggal | Target |
-|---|---|
-| 2026-11-29 s.d. 12-01 | Spike sinkronisasi: socket + clock NTP + drift + YouTube seek polling + bundle lokal `hls.js` di 2 browser. |
-| 2026-12-02 s.d. 12-05 | Schema Prisma 7 (`prisma.config.ts`, `pg` adapter), migrasi, seed idempoten, auth & socket token. |
-| 2026-12-06 s.d. 12-10 | REST room, join idempoten, riwayat room, validasi URL anti-SSRF, query chat. |
-| 2026-12-11 s.d. 12-17 | Socket sync, heartbeat in-memory, presence, host disconnect auto-pause, kick/mute, tutup room. |
-| 2026-12-18 s.d. 12-22 | Chat, reaksi, Tandai Momen (CRUD + ekspor catatan), mode baca-saja room tertutup. |
-| 2026-12-23 s.d. 12-25 | UI polish, state error, responsif 360px, mulai kerangka pitch deck & rekam segmen demo parsial. |
-| 2026-12-26 | Tes lengkap (unit, integrasi, E2E MP4 lokal + CDP throttling), lint, typecheck, build. |
-| 2026-12-27 | Finalisasi video demo dan pitch deck. |
-| 2026-12-28 | Dry-run akhir dan target submission. |
-| 2026-12-29 s.d. 12-30 | Buffer perbaikan minor sebelum deadline 30 Des. Tidak dipakai untuk fitur baru. |
+| Tanggal | Target | Status 7 Des 2026 |
+|---|---|---|
+| 2026-11-29 s.d. 12-01 | Spike sinkronisasi: socket + clock NTP + drift + YouTube seek polling + `hls.js` lokal. | Selesai |
+| 2026-12-02 s.d. 12-05 | Schema Prisma 7, migrasi, seed, auth & socket token. | Selesai |
+| 2026-12-06 s.d. 12-10 | REST room, join idempoten, riwayat, validasi URL anti-SSRF, chat. | Selesai |
+| 2026-12-11 s.d. 12-17 | Socket sync, heartbeat, presence, auto-pause, kick/mute, tutup room. | Selesai lebih awal |
+| 2026-12-18 s.d. 12-22 | Chat, reaksi, Tandai Momen, ekspor, mode baca-saja. | Selesai lebih awal |
+| 2026-12-23 s.d. 12-25 | UI polish, state error, responsif 360 px, pitch deck & demo parsial. | Sedang berjalan |
+| 2026-12-26 | Tes lengkap (unit, integrasi, E2E), lint, typecheck, build. | Sebagian (unit, integrasi, 3 E2E hijau) |
+| 2026-12-27 | Finalisasi video demo dan pitch deck. | Belum |
+| 2026-12-28 | Dry-run akhir dan target submission. | Belum |
+| 2026-12-29 s.d. 12-30 | Buffer perbaikan minor sebelum deadline. Tanpa fitur baru. | Belum |
 
 Tanggal lomba: 15 Januari 2027 pengumuman finalis, 18 Januari technical meeting, 20–22 Januari final, 27 Januari pengumuman pemenang.
 
@@ -499,8 +572,8 @@ Tanggal lomba: 15 Januari 2027 pengumuman finalis, 18 Januari technical meeting,
 
 | Metrik | Target | Cara ukur |
 |---|---|---|
-| Drift terkoreksi | <0,3 detik dalam 3 detik | Log Playwright (MP4 lokal) dengan CDP network throttling + `performance.now()` |
-| Broadcast latency | p95 <100 ms | Pengukuran end-to-end di client test (`t_recv - t_send` dengan clock harness terkalibrasi) |
+| Drift terkoreksi | <0,3 detik dalam 3 detik | Playwright (MP4 lokal) + CDP throttling + `performance.now()` |
+| Broadcast latency | p95 <100 ms | Pengukuran end-to-end di client test |
 | Beban | 20 room × 10 user tanpa error | Skrip `socket.io-client` |
 | Build | `pnpm build` sukses | Verifikasi lokal sebelum commit final |
 | Error rate | 0 error pada alur E2E utama | Playwright report |
@@ -511,12 +584,16 @@ Tanggal lomba: 15 Januari 2027 pengumuman finalis, 18 Januari technical meeting,
 
 | Risiko | Mitigasi |
 |---|---|
-| Internet mati saat demo | Room demo memakai `public/demo/sample.mp4` dan `hls.js` ter-bundle lokal. YouTube tetap butuh internet dan dijelaskan sebagai mode online. |
-| YouTube IFrame API tidak punya event seek | Polling `getCurrentTime()` tiap 500 ms pada host dan verifikasi awal pada spike; MP4/HLS tetap menjadi fallback deterministik. |
+| Internet mati saat demo | Room demo memakai `public/demo/sample.mp4` dan `hls.js` lokal. YouTube tetap butuh internet dan dijelaskan sebagai mode online. |
+| YouTube IFrame API tidak punya event seek | Polling `getCurrentTime()` 500 ms di host; MP4/HLS jadi fallback deterministik. |
 | Drift pada koneksi lambat | Clock offset gaya NTP (RTT terendah) + `serverTime` + paksa seek >2 detik, diuji via CDP throttling. |
+| Guest macet setelah host seek | Seek paksa menembus state buffering; `canplay` membersihkan buffering; ada regression test E2E. |
 | Guest autoplay diblokir | Tombol "Mulai ikut nonton" sekali. |
-| Socket putus atau token 300s habis | Callback `auth` mengambil token baru di tiap reconnect; host putus memicu auto-pause 5 detik agar guest tetap sinkron saat host kembali. |
-| Kode dianggap bukan orisinal | Source ditulis sendiri. Referensi arsitektur (OpenTogetherTube / stremio-watch-together) dicantumkan secara transparan di `README.md`. |
+| Socket putus / token 300 detik habis | Callback `auth` mengambil token baru tiap reconnect; host putus memicu auto-pause 5 detik. |
+| Disk server penuh karena upload | Batas per file, cek ruang disk, sweep 24 jam, hapus saat room ditutup/media diganti. |
+| Box deploy kecil (20 GiB) | Turunkan batas upload atau pakai object storage sebelum deploy publik. |
+| Test integrasi bergantung room seed | Room `DEMK42` bisa tertutup karena dipakai manual; `pnpm db:seed` memulihkan. Kandidat perbaikan: test membuat room sendiri. |
+| Kode dianggap bukan orisinal | Source ditulis sendiri. Referensi arsitektur umum (OpenTogetherTube, stremio-watch-together) dicantumkan transparan di `README.md`. |
 
 ---
 
@@ -526,7 +603,7 @@ Fitur selesai jika:
 
 1. Ada bukti jalan di browser via Playwright (termasuk simulasi koneksi lambat).
 2. Ada tes happy path, input invalid, otorisasi negatif guest/non-member, dan error.
-3. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` sukses.
+3. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build` sukses.
 4. Fungsi non-trivial punya komentar kontrak.
 5. Tidak menambah fitur di luar P0 tanpa keputusan tertulis.
 
@@ -537,12 +614,23 @@ Fitur selesai jika:
 Sumber:
 
 - Guidebook Traspac Competition 2027 halaman 3–10: ketentuan, bidang, teknis, dan penilaian.
-- Dokumentasi resmi Prisma 7 (konfigurasi `prisma.config.ts`, `@prisma/adapter-pg`, dan pemuatan `.env` eksplisit).
+- Dokumentasi resmi Prisma 7 (`prisma.config.ts`, `@prisma/adapter-pg`, pemuatan `.env` eksplisit).
+- Dokumentasi Next.js 16, Tailwind CSS v4, Socket.io 4, react-player 3.
 
-Belum diverifikasi (akan dicek saat implementasi & spike):
+Belum diverifikasi:
 
-- Versi minor/patch eksak paket npm pada saat `pnpm install` dijalankan di lingkungan proyek.
-- Perilaku polling seek YouTube IFrame API dan bundling lokal `hls.js` pada `react-player` 3.4.x saat spike 29 Nov–1 Des.
+- Perilaku polling seek YouTube IFrame API pada semua jenis video/embed.
 - Ketersediaan internet saat technical meeting dan final.
 - Interpretasi juri terhadap batas "orisinal".
 - Kompatibilitas Safari iOS; sengaja masuk P2.
+- Uji beban 20 room × 10 user belum dijalankan.
+- Deploy ke box/instabox belum dilakukan; storage masih disk lokal.
+
+---
+
+## 23. Riwayat revisi
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.5 | 2026-11-29 | Revisi antrean tonton, pengaturan akun & room, upload lokal. |
+| 0.6 | 2026-12-07 | Sinkron dengan implementasi: dashboard, landing, rute media/membership/user, event socket lengkap, aturan buffering guest, notifikasi chat, batas upload, koreksi stack & cara menjalankan. |
