@@ -38,4 +38,5 @@ export const LOCAL_UPLOAD_MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024;
 export const LOCAL_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 export const LOCAL_UPLOAD_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 export const UPLOAD_RATE_LIMIT_MAX = 10;
+export const YOUTUBE_SEARCH_RATE_MAX = 20;
 export const UPLOAD_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;

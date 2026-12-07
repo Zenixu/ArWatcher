@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.8 — Room publik/privat, satu room aktif per host, expiry 24 jam bergulir |
+| Versi dokumen | 0.9 — Picker video YouTube tanpa tempel link |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -131,6 +131,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 20 | **Akses room**: host memilih Privat (kode) atau Publik (tampil di dashboard semua user). | Selesai |
 | 21 | **Satu room aktif per host**: pembuatan room kedua ditolak sampai sesi sebelumnya ditutup. | Selesai |
 | 22 | **Halaman 404 ramah** dengan tombol ke dashboard dan daftar room publik. | Selesai |
+| 23 | **Picker video YouTube**: cari/pilih lewat thumbnail. Host klik = putar, guest klik = request. Fallback katalog kurasi tanpa API key. | Selesai |
 
 ### P1
 
@@ -250,6 +251,7 @@ Format error: `{ "error": { "code": "ROOM_NOT_FOUND", "message": "Room tidak dit
 | POST | `/api/socket-token` | – | 200 `{ token, expiresIn: 300 }` | 401 `UNAUTHENTICATED` |
 | GET | `/api/rooms` | – | 200 `{ rooms }` (kode, peran, status, host, jumlah bookmark/pesan/peserta, `expiresAt`) | 401 `UNAUTHENTICATED` |
 | GET | `/api/rooms/public` | – | 200 `{ rooms }` room publik aktif milik host lain | 401 `UNAUTHENTICATED` |
+| GET | `/api/youtube/search?q=` | – | 200 `{ items, source: "youtube"\|"curated" }` | 401, 429 `RATE_LIMITED` |
 | POST | `/api/rooms` | `{ title, visibility, mediaUrl, legalConfirmed }` | 201 `{ code, title, visibility, mediaType, expiresAt }` | 409 `ACTIVE_ROOM_EXISTS`, 422 `INVALID_MEDIA_URL` / `LEGAL_CONFIRM_REQUIRED` |
 | GET | `/api/rooms/[code]` | – | 200 info minimal; member mendapat `mediaUrl`, `hostId`, `role`, `isMuted`, `expiresAt` | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED` |
 | POST | `/api/rooms/[code]/join` | – | 200 `{ role }` (idempoten) | 404, 403 `ROOM_KICKED`, 409 `ROOM_CLOSED`, 429 |
@@ -527,6 +529,8 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 DEMO_VIDEO_URL=/demo/sample.mp4
 # Upload sementara; di server deploy arahkan ke disk, mis. /var/lib/arwatcher/uploads
 LOCAL_UPLOAD_DIR=
+# Opsional: pencarian YouTube penuh di picker. Tanpa key, picker memakai katalog kurasi.
+YOUTUBE_API_KEY=
 ```
 
 Seed demo (idempoten):
@@ -640,3 +644,4 @@ Belum diverifikasi:
 | 0.6 | 2026-12-07 | Sinkron dengan implementasi: dashboard, landing, rute media/membership/user, event socket lengkap, aturan buffering guest, notifikasi chat, batas upload, koreksi stack & cara menjalankan. |
 | 0.7 | 2026-12-07 | Room v2: token warna landing dipakai di room; sinkronisasi track CC YouTube dihapus (guest memakai subtitle upload). |
 | 0.8 | 2026-12-07 | Room publik/privat, wizard nama + akses, satu room aktif per host, expiry 24 jam bergulir, 404 ramah. |
+| 0.9 | 2026-12-07 | Picker video YouTube berbasis thumbnail; host putar langsung, guest request; fallback katalog tanpa API key. |

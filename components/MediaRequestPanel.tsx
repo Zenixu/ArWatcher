@@ -1,9 +1,11 @@
 'use client';
 
-import { Check, Film, ListVideo, Play, Send, Upload, X } from 'lucide-react';
+import { Check, Film, ListVideo, Play, Search, Send, Upload, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { mediaLabel } from '@/lib/format';
+import { buildYouTubeWatchUrl, type YouTubePick } from '@/lib/youtube-catalog';
 import type { MediaRequestItem } from '@/server/types';
+import { VideoPicker } from './VideoPicker';
 
 export type MediaLibraryItem = {
   id: string;
@@ -56,6 +58,7 @@ export function MediaRequestPanel({
 }: MediaRequestPanelProps) {
   const [mediaUrl, setMediaUrl] = useState('');
   const [sent, setSent] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   /** Submits a proposed URL, then clears the input for the next request. */
   function handleSubmit(event: FormEvent) {
@@ -65,6 +68,19 @@ export function MediaRequestPanel({
     onRequest(trimmed);
     setSent(true);
     setMediaUrl('');
+  }
+
+  /** Plays the picked video for the host, or sends it to the host queue for guests. */
+  function handlePick(item: YouTubePick) {
+    const url = buildYouTubeWatchUrl(item.videoId);
+    if (!url) return;
+    if (isHost) {
+      onSelect({ id: `yt-${item.videoId}`, url, label: item.title, type: 'youtube' });
+    } else {
+      onRequest(url);
+      setSent(true);
+    }
+    setPickerOpen(false);
   }
 
   const nowPlaying = library.find((item) => item.url === currentMediaUrl);
@@ -262,24 +278,39 @@ export function MediaRequestPanel({
             }}
           />
         </label>
-        {isHost && (
-          <label className="btn-base btn-secondary cursor-pointer justify-start px-3 text-xs">
-            <Upload className="h-4 w-4 text-moment" aria-hidden="true" />
-            Pasang subtitle
-            <input
-              type="file"
-              accept=".vtt,.srt,text/vtt"
-              disabled={disabled || uploadState !== null}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) onUpload(file, 'subtitle');
-                event.target.value = '';
-              }}
-            />
-          </label>
-        )}
+        <button
+          type="button"
+          onClick={() => setPickerOpen((open) => !open)}
+          disabled={disabled}
+          aria-expanded={pickerOpen}
+          className="btn-base btn-secondary justify-start px-3 text-xs"
+        >
+          <Search className="h-4 w-4 text-moment" aria-hidden="true" />
+          Pilih video YouTube
+        </button>
       </div>
+
+      {pickerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih video YouTube"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-3 sm:items-center"
+          onClick={() => setPickerOpen(false)}
+        >
+          <div
+            className="glass-float max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-[20px] p-4"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <VideoPicker
+              disabled={disabled || uploadState !== null}
+              isHost={isHost}
+              onPick={handlePick}
+              onClose={() => setPickerOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {uploadState && (
         <div className="mt-3" aria-live="polite">
