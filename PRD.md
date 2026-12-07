@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.9 — Picker video YouTube tanpa tempel link |
+| Versi dokumen | 1.0 — Login Google aktif + picker YouTube |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -182,6 +182,8 @@ app/
   settings/page.tsx
   room/[code]/page.tsx
   api/auth/{register,login,logout}/route.ts
+  api/auth/google/route.ts            # mulai OAuth
+  api/auth/google/callback/route.ts   # tukar code, buat/link user, set sesi
   api/socket-token/route.ts
   api/rooms/route.ts
   api/rooms/[code]/route.ts
@@ -216,7 +218,7 @@ public/demo/sample.mp4
 
 | Model | Field penting | Constraint & catatan |
 |---|---|---|
-| `User` | `id`, `email` unique, `passwordHash`, `displayName`, `sessionVersion`, `preferences` (JSON), `createdAt`, `updatedAt` | email lowercase; `sessionVersion` dipakai untuk mencabut sesi |
+| `User` | `id`, `email` unique, `passwordHash` (nullable), `googleId` unique (nullable), `displayName`, `sessionVersion`, `preferences` (JSON), `createdAt`, `updatedAt` | email lowercase; `sessionVersion` dipakai untuk mencabut sesi; akun Google tanpa password, akun email tanpa `googleId` |
 | `Room` | `id`, `code` unique, `hostId`, `title`, `visibility`, `allowRequests`, `mediaUrl`, `mediaType`, `isPlaying`, `positionSec`, `positionUpdatedAt`, `status`, `expiresAt` | `status = active\|closed`; default `expiresAt = createdAt + 24 jam`; index `hostId`, `[status, expiresAt]` |
 | `RoomMember` | `roomId`, `userId`, `role`, `isMuted`, `kickedAt`, `joinedAt` | `@@unique([roomId, userId])`; `role = host\|guest` |
 | `Message` | `id`, `roomId`, `userId`, `body`, `createdAt` | index `[roomId, createdAt]` |
@@ -247,6 +249,8 @@ Format error: `{ "error": { "code": "ROOM_NOT_FOUND", "message": "Room tidak dit
 |---|---|---|---|---|
 | POST | `/api/auth/register` | `{ email, password, displayName }` | 201 `{ userId }` | 409 `EMAIL_USED`, 422 `INVALID_INPUT`, 429 `RATE_LIMITED` |
 | POST | `/api/auth/login` | `{ email, password }` | 200 Set-Cookie session | 401 `INVALID_CREDENTIALS`, 429 `RATE_LIMITED` |
+| GET | `/api/auth/google?next=` | – | 307 ke consent Google + cookie state httpOnly | – |
+| GET | `/api/auth/google/callback` | `code`, `state` | 302 ke `next` + Set-Cookie sesi | redirect `/login?error=` (`google_state`, `google_token`, `google_profile`) |
 | POST | `/api/auth/logout` | – | 204 | – |
 | POST | `/api/socket-token` | – | 200 `{ token, expiresIn: 300 }` | 401 `UNAUTHENTICATED` |
 | GET | `/api/rooms` | – | 200 `{ rooms }` (kode, peran, status, host, jumlah bookmark/pesan/peserta, `expiresAt`) | 401 `UNAUTHENTICATED` |
@@ -397,7 +401,7 @@ Rute:
 | Rute | Isi |
 |---|---|
 | `/` | Landing publik: penjelasan produk, cuplikan player, gabung lewat kode. |
-| `/login` | Masuk/daftar email + password, tombol isi akun demo host/guest. Google dinonaktifkan (placeholder). |
+| `/login` | Masuk/daftar email + password, tombol Lanjutkan dengan Google, tombol isi akun demo host/guest. |
 | `/dashboard` | Buat room dua langkah (nama + akses, lalu sumber video), daftar room publik, gabung lewat kode, riwayat room dengan filter dan hapus. |
 | `/room/[code]` | Ruang nonton: player, peserta, chat, momen, antrean, reaksi. |
 | `/settings` | Tab Profil, Tampilan (ukuran teks/subtitle, kurangi animasi), Keamanan (ganti password, cabut sesi). |
@@ -645,3 +649,4 @@ Belum diverifikasi:
 | 0.7 | 2026-12-07 | Room v2: token warna landing dipakai di room; sinkronisasi track CC YouTube dihapus (guest memakai subtitle upload). |
 | 0.8 | 2026-12-07 | Room publik/privat, wizard nama + akses, satu room aktif per host, expiry 24 jam bergulir, 404 ramah. |
 | 0.9 | 2026-12-07 | Picker video YouTube berbasis thumbnail; host putar langsung, guest request; fallback katalog tanpa API key. |
+| 1.0 | 2026-12-07 | Login Google (OAuth 2.0 + state cookie), tautkan akun lewat email, `passwordHash` nullable. |

@@ -4,7 +4,7 @@ Aplikasi web nonton bareng privat berbasis room dengan kontrol playback oleh hos
 
 ## Fitur Utama
 
-- **Autentikasi & Room Privat Berkode**: Register/login email + password (`httpOnly` cookie), kode room 6 karakter tanpa huruf ambigu (`0/O/1/I`).
+- **Autentikasi & Room Privat Berkode**: Register/login email + password atau Google (`httpOnly` cookie), kode room 6 karakter tanpa huruf ambigu (`0/O/1/I`).
 - **Sinkronisasi Real-Time**: Estimasi clock offset gaya NTP (sampel RTT terkecil), heartbeat in-memory 3 detik (tanpa DB write tiap tick), serta koreksi drift adaptif (`playbackRate` / `seek`).
 - **Kontrol Host & Auto-Pause**: Hanya host yang mengontrol `play`, `pause`, dan `seek`. Jika host terputus >5 detik, room dijeda otomatis untuk guest.
 - **Tandai Momen & Ekspor Catatan**: Penanda bertimestamp `expectedPositionSec`, edit/hapus oleh pembuat atau host, riwayat room, mode baca-saja saat room ditutup, serta ekspor ke `.md` / `.json`.
