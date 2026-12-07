@@ -24,54 +24,41 @@ export default async function RoomPage({ params }: RoomPageProps) {
   const parsedCode = roomCodeSchema.safeParse(rawCode);
   if (!parsedCode.success) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-xl font-bold text-white">Kode Room Tidak Valid</h1>
-        <p className="mt-2 text-sm text-slate-400">Kode room harus 6 karakter valid.</p>
-        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
-          Kembali ke Beranda
-        </Link>
-      </main>
+      <RoomFallback
+        title="Kode Room Tidak Valid"
+        description="Kode room harus 6 karakter dan tidak memakai 0, O, 1, atau I."
+      />
     );
   }
 
   const room = await findRoomWithExpiryByCode(parsedCode.data);
   if (!room) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-xl font-bold text-white">Room Tidak Ditemukan</h1>
-        <p className="mt-2 text-sm text-slate-400">Periksa kembali kode 6 karakter dari host.</p>
-        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
-          Kembali ke Beranda
-        </Link>
-      </main>
+      <RoomFallback
+        title="Room Tidak Ditemukan"
+        description="Room mungkin sudah dihapus atau kodenya salah. Cek lagi kode 6 karakter dari host, atau cari room publik di dashboard."
+      />
     );
   }
 
   let membership = await getRoomMembership(room.id, user.userId);
   if (membership?.kickedAt) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-xl font-bold text-white">Akses Ditolak</h1>
-        <p className="mt-2 text-sm text-rose-300">Anda telah dikeluarkan oleh host dari room ini.</p>
-        <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
-          Kembali ke Beranda
-        </Link>
-      </main>
+      <RoomFallback
+        title="Akses Ditolak"
+        description="Anda telah dikeluarkan oleh host dari room ini."
+        tone="danger"
+      />
     );
   }
 
   if (!membership) {
     if (room.status === 'closed') {
       return (
-        <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center">
-          <h1 className="text-xl font-bold text-white">Room Sudah Ditutup</h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Room privat ini sudah selesai dan Anda belum bergabung sebelumnya.
-          </p>
-          <Link href="/dashboard" className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950">
-            Kembali ke Beranda
-          </Link>
-        </main>
+        <RoomFallback
+          title="Room Sudah Ditutup"
+          description="Room ini sudah selesai dan Anda belum bergabung sebelumnya."
+        />
       );
     }
 
@@ -125,6 +112,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
       initialRoom={{
         code: room.code,
         title: room.title,
+        visibility: room.visibility,
         allowRequests: room.allowRequests,
         mediaUrl: room.mediaUrl,
         mediaType: room.mediaType,
@@ -139,5 +127,52 @@ export default async function RoomPage({ params }: RoomPageProps) {
       initialClosedNextCursor={closedNextCursor}
       initialClosedBookmarks={closedBookmarks}
     />
+  );
+}
+
+type RoomFallbackProps = {
+  title: string;
+  description: string;
+  tone?: 'default' | 'danger';
+};
+
+/**
+ * Branded in-room notice for invalid codes, missing rooms, kicks, and closed rooms.
+ * Keeps the user inside the app with a clear way back instead of a raw 404.
+ *
+ * @param title Short heading describing the state.
+ * @param description Actionable explanation.
+ * @param tone Colors the heading red for access errors.
+ * @returns Full-screen notice with dashboard and public-room links.
+ */
+function RoomFallback({ title, description, tone = 'default' }: RoomFallbackProps) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#0D1526] px-4 py-10 text-[#F4F6F8]">
+      <div className="w-full max-w-md rounded-xl border border-[#26344D] bg-[#16233A] p-6 text-center">
+        <p className="text-xs font-extrabold tracking-[0.18em] text-[#E5322D] uppercase">ArWatcher</p>
+        <h1
+          className={`mt-3 text-xl font-extrabold tracking-tight ${
+            tone === 'danger' ? 'text-[#E5322D]' : ''
+          }`}
+        >
+          {title}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">{description}</p>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+          >
+            Kembali ke Dashboard
+          </Link>
+          <Link
+            href="/dashboard#room-publik"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#26344D] bg-[#1E2E4A] px-4 text-sm font-bold hover:border-[#F4F6F8]/40"
+          >
+            Cari Room Publik
+          </Link>
+        </div>
+      </div>
+    </main>
   );
 }

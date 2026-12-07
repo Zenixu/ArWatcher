@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  ArrowLeft,
   Download,
   Film,
+  Globe,
   History,
   Loader2,
   LogIn,
@@ -15,18 +17,30 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { SessionPayload } from '@/lib/session';
 import { uploadLocalFile } from '@/lib/upload-client';
 
 export type RoomHistoryItem = {
   code: string;
+  title: string | null;
+  visibility: 'private' | 'public';
   mediaType: 'youtube' | 'mp4' | 'hls';
   status: 'active' | 'closed';
   role: 'host' | 'guest';
   hostName: string;
   bookmarkCount: number;
   messageCount: number;
+  memberCount: number;
+  expiresAt: string;
+  createdAt: string;
+};
+
+type PublicRoomItem = {
+  code: string;
+  title: string | null;
+  mediaType: 'youtube' | 'mp4' | 'hls';
+  hostName: string;
   memberCount: number;
   expiresAt: string;
   createdAt: string;
@@ -71,6 +85,9 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [deletedNotice, setDeletedNotice] = useState<string | null>(null);
 
+  const [createStep, setCreateStep] = useState<1 | 2>(1);
+  const [roomTitle, setRoomTitle] = useState('');
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
   const [mediaUrl, setMediaUrl] = useState('');
   const [legalConfirmed, setLegalConfirmed] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
@@ -84,12 +101,39 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [joinCode, setJoinCode] = useState('');
   const [joinLoading, setJoinLoading] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [publicRooms, setPublicRooms] = useState<PublicRoomItem[]>([]);
+  const [publicLoading, setPublicLoading] = useState(true);
+  const [publicError, setPublicError] = useState<string | null>(null);
+  const [joiningCode, setJoiningCode] = useState<string | null>(null);
 
   const visibleRooms = useMemo(
     () => (filter === 'all' ? rooms : rooms.filter((room) => room.status === filter)),
     [filter, rooms],
   );
   const shownRooms = showAllHistory ? visibleRooms : visibleRooms.slice(0, HISTORY_PAGE_SIZE);
+  const activeHostedRoom = rooms.find((room) => room.role === 'host' && room.status === 'active');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPublicRooms() {
+      try {
+        const res = await fetch('/api/rooms/public');
+        const data = (await res.json().catch(() => null)) as
+          | { rooms?: PublicRoomItem[]; error?: { message?: string } }
+          | null;
+        if (!res.ok) throw new Error(data?.error?.message || 'Gagal memuat room publik');
+        if (!cancelled) setPublicRooms(data?.rooms ?? []);
+      } catch (error) {
+        if (!cancelled) setPublicError(error instanceof Error ? error.message : 'Gagal memuat room publik');
+      } finally {
+        if (!cancelled) setPublicLoading(false);
+      }
+    }
+    void loadPublicRooms();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -126,7 +170,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
       const res = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mediaUrl, legalConfirmed }),
+        body: JSON.stringify({ title: roomTitle.trim(), visibility, mediaUrl, legalConfirmed }),
       });
       const data = (await res.json().catch(() => null)) as
         | { code?: string; error?: { message?: string } }
@@ -142,6 +186,27 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
       setCreateError('Gagal terhubung ke server');
     } finally {
       setCreateLoading(false);
+    }
+  }
+
+  /** Joins an open public room straight from the dashboard list. */
+  async function handleJoinPublicRoom(code: string) {
+    setJoiningCode(code);
+    setPublicError(null);
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, { method: 'POST' });
+      const data = (await res.json().catch(() => null)) as
+        | { error?: { message?: string } }
+        | null;
+      if (!res.ok) {
+        setPublicError(data?.error?.message || 'Gagal bergabung ke room publik');
+        return;
+      }
+      router.push(`/room/${code}`);
+    } catch {
+      setPublicError('Gagal terhubung ke server');
+    } finally {
+      setJoiningCode(null);
     }
   }
 
@@ -284,114 +349,229 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               <PlusCircle className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Buat room baru</h2>
             </div>
-            <p className="mt-1 text-xs text-[#94A3B8]">Video, upload, atau demo lokal.</p>
+            <p className="mt-1 text-xs text-[#94A3B8]">
+              {activeHostedRoom
+                ? 'Satu akun hanya boleh punya satu room aktif.'
+                : createStep === 1
+                  ? 'Langkah 1 dari 2 · nama dan akses room'
+                  : 'Langkah 2 dari 2 · sumber video'}
+            </p>
 
-            <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="mediaUrl" className="text-sm font-bold">
-                    URL Video
+            {activeHostedRoom ? (
+              <div className="mt-5 rounded-lg border border-[#26344D] bg-[#0D1526] p-4">
+                <p className="text-sm font-bold">Kamu masih punya room aktif</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
+                  <span className="font-bold text-[#F4F6F8]" style={monoStyle}>
+                    {activeHostedRoom.code}
+                  </span>{' '}
+                  · {activeHostedRoom.title ?? 'Tanpa nama'}. Tutup sesi itu dulu sebelum membuat room
+                  baru.
+                </p>
+                <Link
+                  href={`/room/${activeHostedRoom.code}`}
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+                >
+                  Buka room untuk menutup sesi
+                </Link>
+              </div>
+            ) : createStep === 1 ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (roomTitle.trim().length < 2) return;
+                  setCreateStep(2);
+                }}
+                className="mt-5 space-y-4"
+              >
+                <div>
+                  <label htmlFor="roomTitle" className="mb-1.5 block text-sm font-bold">
+                    Nama room
                   </label>
+                  <input
+                    id="roomTitle"
+                    name="roomTitle"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={roomTitle}
+                    onChange={(event) => setRoomTitle(event.target.value)}
+                    placeholder="Contoh: Belajar Fisika Bab 4"
+                    className={inputClass}
+                  />
+                </div>
+
+                <fieldset>
+                  <legend className="mb-1.5 text-sm font-bold">Akses room</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          value: 'private',
+                          label: 'Privat',
+                          hint: 'Hanya yang punya kode 6 karakter.',
+                        },
+                        {
+                          value: 'public',
+                          label: 'Publik',
+                          hint: 'Tampil di dashboard semua user.',
+                        },
+                      ] as const
+                    ).map((option) => {
+                      const selected = visibility === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setVisibility(option.value)}
+                          className={`rounded-lg border px-3 py-3 text-left transition-colors ${
+                            selected
+                              ? 'border-[#E5322D] bg-[#E5322D]/10'
+                              : 'border-[#26344D] bg-[#0D1526] hover:border-[#F4F6F8]/40'
+                          }`}
+                        >
+                          <span className="block text-sm font-bold">{option.label}</span>
+                          <span className="mt-0.5 block text-[11px] text-[#94A3B8]">{option.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <button
+                  type="submit"
+                  disabled={roomTitle.trim().length < 2}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                >
+                  Lanjut atur video
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-[#26344D] bg-[#0D1526] px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{roomTitle.trim()}</p>
+                    <p className="text-[11px] text-[#94A3B8]">
+                      {visibility === 'public' ? 'Publik' : 'Privat'} · bisa diubah sebelum dibuat
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setMediaUrl('/demo/sample.mp4');
-                      setUploadedName(null);
-                      setUploadError(null);
-                    }}
-                    className="text-xs font-semibold text-[#BFD9E8] underline underline-offset-2 hover:text-[#F4F6F8]"
+                    onClick={() => setCreateStep(1)}
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#BFD9E8] hover:text-[#F4F6F8]"
                   >
-                    Pakai video demo offline
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ubah
                   </button>
                 </div>
-                <input
-                  id="mediaUrl"
-                  name="mediaUrl"
-                  type="text"
-                  required
-                  value={mediaUrl}
-                  onChange={(event) => {
-                    setMediaUrl(event.target.value);
-                    setUploadedName(null);
-                  }}
-                  placeholder="https://youtube.com/watch?v=... atau /demo/sample.mp4"
-                  className={inputClass}
-                />
-              </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#26344D] bg-[#1E2E4A] px-3 text-sm font-bold hover:border-[#F4F6F8]/40">
-                  <Upload className="h-4 w-4 text-[#BFD9E8]" aria-hidden="true" />
-                  Upload film dari perangkat
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="mediaUrl" className="text-sm font-bold">
+                      URL Video
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaUrl('/demo/sample.mp4');
+                        setUploadedName(null);
+                        setUploadError(null);
+                      }}
+                      className="text-xs font-semibold text-[#BFD9E8] underline underline-offset-2 hover:text-[#F4F6F8]"
+                    >
+                      Pakai video demo offline
+                    </button>
+                  </div>
                   <input
-                    type="file"
-                    accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
-                    disabled={uploadProgress !== null || createLoading}
-                    className="sr-only"
+                    id="mediaUrl"
+                    name="mediaUrl"
+                    type="text"
+                    required
+                    value={mediaUrl}
                     onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) void handleUploadFile(file);
-                      event.target.value = '';
+                      setMediaUrl(event.target.value);
+                      setUploadedName(null);
                     }}
+                    placeholder="https://youtube.com/watch?v=... atau /demo/sample.mp4"
+                    className={inputClass}
                   />
-                </label>
-                {uploadedName && (
-                  <span className="rounded-full border border-[#26344D] bg-[#0D1526] px-2.5 py-1 text-xs font-semibold">
-                    File siap: {uploadedName}
-                  </span>
-                )}
-                <span className="text-[11px] text-[#94A3B8]">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
-              </div>
+                </div>
 
-              {uploadProgress && (
-                <div role="status" aria-live="polite">
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="truncate text-[#F4F6F8]/80">{uploadProgress.fileName}</span>
-                    <span className="shrink-0 font-bold">{uploadProgress.percent}%</span>
-                  </div>
-                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#0D1526]">
-                    <div
-                      className="h-full rounded-full bg-[#E5322D] transition-[width] duration-200"
-                      style={{ width: `${uploadProgress.percent}%` }}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#26344D] bg-[#1E2E4A] px-3 text-sm font-bold hover:border-[#F4F6F8]/40">
+                    <Upload className="h-4 w-4 text-[#BFD9E8]" aria-hidden="true" />
+                    Upload film dari perangkat
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
+                      disabled={uploadProgress !== null || createLoading}
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void handleUploadFile(file);
+                        event.target.value = '';
+                      }}
                     />
+                  </label>
+                  {uploadedName && (
+                    <span className="rounded-full border border-[#26344D] bg-[#0D1526] px-2.5 py-1 text-xs font-semibold">
+                      File siap: {uploadedName}
+                    </span>
+                  )}
+                  <span className="text-[11px] text-[#94A3B8]">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
+                </div>
+
+                {uploadProgress && (
+                  <div role="status" aria-live="polite">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="truncate text-[#F4F6F8]/80">{uploadProgress.fileName}</span>
+                      <span className="shrink-0 font-bold">{uploadProgress.percent}%</span>
+                    </div>
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#0D1526]">
+                      <div
+                        className="h-full rounded-full bg-[#E5322D] transition-[width] duration-200"
+                        style={{ width: `${uploadProgress.percent}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {uploadError && (
-                <div role="alert" className={errorBannerClass}>
-                  {uploadError}
-                </div>
-              )}
+                {uploadError && (
+                  <div role="alert" className={errorBannerClass}>
+                    {uploadError}
+                  </div>
+                )}
 
-              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#F4F6F8]/80">
-                <input
-                  type="checkbox"
-                  checked={legalConfirmed}
-                  onChange={(event) => setLegalConfirmed(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#26344D] bg-[#0D1526] accent-[#E5322D]"
-                />
-                <span>
-                  Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
-                  tautan bajakan.
-                </span>
-              </label>
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#F4F6F8]/80">
+                  <input
+                    type="checkbox"
+                    checked={legalConfirmed}
+                    onChange={(event) => setLegalConfirmed(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-[#26344D] bg-[#0D1526] accent-[#E5322D]"
+                  />
+                  <span>
+                    Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
+                    tautan bajakan.
+                  </span>
+                </label>
 
-              {createError && (
-                <div role="alert" className={errorBannerClass}>
-                  {createError}
-                </div>
-              )}
+                {createError && (
+                  <div role="alert" className={errorBannerClass}>
+                    {createError}
+                  </div>
+                )}
 
-              <button
-                type="submit"
-                disabled={createLoading || uploadProgress !== null || !mediaUrl.trim()}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
-              >
-                {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                Buat room &amp; jadi host
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  disabled={createLoading || uploadProgress !== null || !mediaUrl.trim()}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                >
+                  {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  Buat room &amp; jadi host
+                </button>
+              </form>
+            )}
           </section>
 
           <section className="rounded-xl border border-[#26344D] bg-[#16233A] p-5 sm:p-6">
@@ -450,6 +630,75 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </p>
           </section>
         </div>
+
+        <section id="room-publik" className="scroll-mt-20">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Globe className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
+              <h2 className="text-lg font-extrabold">Room publik</h2>
+              <span className="text-xs text-[#94A3B8]">{publicRooms.length} room</span>
+            </div>
+          </div>
+
+          {publicError && (
+            <div role="alert" className={`${errorBannerClass} mb-3`}>
+              {publicError}
+            </div>
+          )}
+
+          {publicLoading ? (
+            <p className="border-y border-[#26344D] px-4 py-8 text-center text-sm text-[#94A3B8]">
+              Memuat room publik…
+            </p>
+          ) : publicRooms.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 border-y border-[#26344D] px-4 py-10 text-center">
+              <Globe className="h-8 w-8 text-[#94A3B8]" aria-hidden="true" />
+              <p className="text-sm text-[#F4F6F8]/80">
+                Belum ada room publik. Buat room dengan akses publik agar muncul di sini.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#26344D] border-y border-[#26344D]">
+              {publicRooms.map((room) => (
+                <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold tracking-wider" style={monoStyle}>
+                        {room.code}
+                      </span>
+                      <span className="truncate text-sm font-semibold">
+                        {room.title ?? 'Tanpa nama'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A3B8]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#BFD9E8]" aria-hidden="true" />
+                        Aktif
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#94A3B8]">
+                      Host: {room.hostName} · {room.memberCount} peserta ·{' '}
+                      {room.mediaType.toUpperCase()} · berakhir{' '}
+                      {new Date(room.expiresAt).toLocaleString('id-ID', {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={joiningCode !== null}
+                    onClick={() => void handleJoinPublicRoom(room.code)}
+                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-[#E5322D] px-3 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                  >
+                    {joiningCode === room.code && (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    )}
+                    Gabung
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
@@ -525,6 +774,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                           <span className="text-sm font-bold tracking-wider" style={monoStyle}>
                             {room.code}
                           </span>
+                          {room.title && (
+                            <span className="max-w-64 truncate text-sm font-semibold">{room.title}</span>
+                          )}
+                          <span className="rounded-full border border-[#26344D] px-2 py-0.5 text-[10px] font-bold text-[#94A3B8]">
+                            {room.visibility === 'public' ? 'Publik' : 'Privat'}
+                          </span>
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A3B8]">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
@@ -537,8 +792,13 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                         </div>
                         <p className="mt-0.5 truncate text-xs text-[#94A3B8]">
                           {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·
-                          Host: {room.hostName} · {room.bookmarkCount} momen ·{' '}
-                          {new Date(room.createdAt).toLocaleDateString('id-ID')}
+                          Host: {room.hostName} · {room.bookmarkCount} momen
+                          {room.status === 'active'
+                            ? ` · berakhir ${new Date(room.expiresAt).toLocaleString('id-ID', {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })}`
+                            : ` · ${new Date(room.createdAt).toLocaleDateString('id-ID')}`}
                         </p>
                       </div>
 

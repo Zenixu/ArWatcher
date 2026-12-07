@@ -39,6 +39,8 @@ export default async function DashboardPage() {
 
     initialRooms = memberships.map((m) => ({
       code: m.room.code,
+      title: m.room.title,
+      visibility: m.room.visibility,
       mediaType: m.room.mediaType,
       status: m.room.status,
       role: m.role,

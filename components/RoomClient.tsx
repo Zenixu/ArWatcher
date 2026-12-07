@@ -6,6 +6,7 @@ import {
   Bookmark,
   Check,
   Copy,
+  Globe,
   ListVideo,
   Lock,
   MessageSquare,
@@ -47,6 +48,7 @@ import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer';
 export type InitialRoomAccess = {
   code: string;
   title: string | null;
+  visibility: 'private' | 'public';
   allowRequests: boolean;
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
@@ -654,8 +656,12 @@ export function RoomClient({
                   {initialRoom.code}
                 </span>
                 <span className="chip">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  Privat
+                  {initialRoom.visibility === 'public' ? (
+                    <Globe className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {initialRoom.visibility === 'public' ? 'Publik' : 'Privat'}
                 </span>
                 <span className={`chip ${isHost ? 'chip-amber' : 'chip-sync'}`}>
                   {isHost ? 'Host' : 'Guest'}
