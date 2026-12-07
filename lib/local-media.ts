@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, rm, stat, statfs } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, statfs, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -11,6 +11,8 @@ const UPLOAD_DIR = process.env.LOCAL_UPLOAD_DIR
   : path.join(process.cwd(), 'uploads');
 const UPLOAD_FILE_PATTERN = /^[a-f0-9-]{36}\.(mp4|webm|vtt)$/;
 const PUBLIC_MEDIA_PATTERN = /^\/api\/media\/([a-f0-9-]{36}\.(?:mp4|webm|vtt))$/;
+// Serving a file refreshes its mtime at most once a minute, so a playing video is never swept mid-session.
+const UPLOAD_ACCESS_TOUCH_MS = 60_000;
 
 export type UploadExtension = '.mp4' | '.webm' | '.vtt';
 
@@ -159,6 +161,23 @@ export async function deleteUploadsByUrl(urls: Array<string | null | undefined>)
   return removed;
 }
 
+/**
+ * Refreshes a file's mtime while it is being served, so retention measures idle time
+ * instead of time since upload. Only metadata changes; no extra disk bytes are used.
+ *
+ * @param filePath Absolute path of the file being streamed.
+ * @param mtimeMs Current mtime from the caller's stat, to skip a second stat call.
+ * @returns Nothing; failures are ignored because the route already has the file open.
+ */
+export async function touchUploadIfStale(filePath: string, mtimeMs: number): Promise<void> {
+  if (Date.now() - mtimeMs < UPLOAD_ACCESS_TOUCH_MS) return;
+  try {
+    const now = new Date();
+    await utimes(filePath, now, now);
+  } catch {
+    // A concurrent sweep may have removed the file; the stream will fail and the player shows the error.
+  }
+}
 /**
  * Deletes upload files older than the retention window so movie uploads cannot fill the disk.
  *

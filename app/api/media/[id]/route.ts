@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { resolveUploadPath } from '@/lib/local-media';
+import { resolveUploadPath, touchUploadIfStale } from '@/lib/local-media';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -55,6 +55,9 @@ export async function GET(request: Request, context: RouteContext) {
   } catch {
     return new Response('Not found', { status: 404 });
   }
+
+  // Keep the file alive while it is actually watched; the sweep then measures idle time.
+  await touchUploadIfStale(filePath, fileStat.mtimeMs);
 
   const contentType = filePath.endsWith('.vtt')
     ? 'text/vtt; charset=utf-8'

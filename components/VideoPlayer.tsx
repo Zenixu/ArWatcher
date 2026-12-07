@@ -446,7 +446,11 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             onWaiting={handleWaiting}
             onPlaying={handlePlaying}
             onEnded={handleEnded}
-            onError={() => setPlayerError('Media gagal diputar. Pastikan URL video valid dan dapat diakses.')}
+            onError={() =>
+              setPlayerError(
+                'Media gagal diputar. Kalau ini file upload, filenya mungkin sudah kedaluwarsa — upload ulang atau pilih video lain.',
+              )
+            }
           >
             {subtitleUrl && (
               <track kind="subtitles" src={subtitleUrl} srcLang="id" label="Subtitle lokal" default />
