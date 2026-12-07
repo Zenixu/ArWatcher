@@ -100,7 +100,6 @@ input, select, textarea {
   border: 1px solid var(--line-glass);
   box-shadow: 0 20px 48px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 8%);
   backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
 }
 
 .glass-strong {
@@ -108,12 +107,24 @@ input, select, textarea {
   border: 1px solid var(--line-glass);
   box-shadow: 0 24px 60px rgb(0 0 0 / 34%);
   backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+}
+
+/*
+ * Lightning CSS drops backdrop-filter when a -webkit- duplicate is also present,
+ * so declare only the unprefixed property here.
+ */
+/* Floating panels stay readable without hiding the player behind an opaque card. */
+.glass-float {
+  background: rgb(17 26 45 / 88%);
+  border: 1px solid var(--line-glass);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 10%);
+  backdrop-filter: blur(30px) saturate(150%);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-panel,
-  .glass-strong {
+  .glass-strong,
+  .glass-float {
     background: var(--bg-raised);
   }
 }
