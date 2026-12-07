@@ -702,36 +702,38 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               </p>
             </div>
           ) : (
-            <ul className="mt-3 max-h-80 divide-y divide-[var(--line-strong)] overflow-y-auto">
+            <ul className="mt-3 grid max-h-[22rem] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
               {filteredPublicRooms.map((room) => (
-                <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold tracking-wider" style={monoStyle}>
-                        {room.code}
-                      </span>
-                      <span className="truncate text-sm font-semibold">
-                        {room.title ?? 'Tanpa nama'}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
-                        Aktif
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                      Host: {room.hostName} · {room.memberCount} peserta ·{' '}
-                      {room.mediaType.toUpperCase()} · berakhir{' '}
-                      {new Date(room.expiresAt).toLocaleString('id-ID', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
-                    </p>
+                <li
+                  key={room.code}
+                  className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-bold tracking-wider" style={monoStyle}>
+                      {room.code}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
+                      Aktif
+                    </span>
                   </div>
+                  <p className="line-clamp-1 text-sm font-semibold">{room.title ?? 'Tanpa nama'}</p>
+                  <p className="line-clamp-1 text-xs text-[var(--text-muted)]">
+                    Host: {room.hostName} · {room.memberCount} peserta ·{' '}
+                    {room.mediaType.toUpperCase()}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Berakhir{' '}
+                    {new Date(room.expiresAt).toLocaleString('id-ID', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
+                  </p>
                   <button
                     type="button"
                     disabled={joiningCode !== null}
                     onClick={() => void handleJoinPublicRoom(room.code)}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--moment)] disabled:opacity-50"
+                    className="mt-auto inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--moment)] disabled:opacity-50"
                   >
                     {joiningCode === room.code && (
                       <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -826,75 +828,83 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </div>
           ) : (
             <>
-              <ul className="mt-3 max-h-[520px] divide-y divide-[var(--line-strong)] overflow-y-auto">
+              <ul className="mt-3 grid max-h-[23rem] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
                 {shownRooms.map((room) => {
                   const confirming = confirmDeleteCode === room.code;
                   const deleting = deletingCode === room.code;
                   return (
-                    <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold tracking-wider" style={monoStyle}>
-                            {room.code}
-                          </span>
-                          {room.title && (
-                            <span className="max-w-64 truncate text-sm font-semibold">{room.title}</span>
-                          )}
-                          <span className="rounded-full border border-[var(--line-strong)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
-                            {room.visibility === 'public' ? 'Publik' : 'Privat'}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                room.status === 'active' ? 'bg-[var(--sync)]' : 'bg-[var(--text-muted)]'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            {room.status === 'active' ? 'Aktif' : 'Selesai'}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                          {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·{' '}
-                          {room.hostName} · {room.bookmarkCount} momen
-                          {room.status === 'active'
-                            ? ` · berakhir ${new Date(room.expiresAt).toLocaleString('id-ID', {
-                                dateStyle: 'short',
-                                timeStyle: 'short',
-                              })}`
-                            : ` · ${new Date(room.createdAt).toLocaleDateString('id-ID')}`}
-                        </p>
+                    <li
+                      key={room.code}
+                      className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-bold tracking-wider" style={monoStyle}>
+                          {room.code}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              room.status === 'active' ? 'bg-[var(--sync)]' : 'bg-[var(--text-muted)]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          {room.status === 'active' ? 'Aktif' : 'Selesai'}
+                        </span>
                       </div>
-
+                      <div className="flex items-center gap-1.5">
+                        <p className="line-clamp-1 flex-1 text-sm font-semibold">
+                          {room.title ?? 'Tanpa nama'}
+                        </p>
+                        <span className="shrink-0 rounded-full border border-[var(--line-strong)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
+                          {room.visibility === 'public' ? 'Publik' : 'Privat'}
+                        </span>
+                      </div>
+                      <p className="line-clamp-1 text-xs text-[var(--text-muted)]">
+                        {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·{' '}
+                        {room.hostName} · {room.bookmarkCount} momen
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {room.status === 'active'
+                          ? `Berakhir ${new Date(room.expiresAt).toLocaleString('id-ID', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            })}`
+                          : new Date(room.createdAt).toLocaleDateString('id-ID')}
+                      </p>
                       {confirming ? (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="mt-auto flex flex-col gap-2 pt-1">
                           <span className="text-xs text-[var(--text-secondary)]">
                             {room.role === 'host'
                               ? 'Hapus room ini untuk semua peserta?'
                               : 'Hapus dari riwayat?'}
                           </span>
-                          <button
-                            type="button"
-                            disabled={deleting}
-                            onClick={() => void handleDeleteRoom(room)}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--moment)] px-3 text-xs font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
-                          >
-                            {deleting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                            Hapus
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deleting}
-                            onClick={() => setConfirmDeleteCode(null)}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--line-strong)] px-3 text-xs font-bold hover:border-[var(--line-strong)]"
-                          >
-                            Batal
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={deleting}
+                              onClick={() => void handleDeleteRoom(room)}
+                              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--moment)] px-3 text-xs font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
+                            >
+                              {deleting && (
+                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              )}
+                              Hapus
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deleting}
+                              onClick={() => setConfirmDeleteCode(null)}
+                              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[var(--line-strong)] px-3 text-xs font-bold hover:border-[var(--line-strong)]"
+                            >
+                              Batal
+                            </button>
+                          </div>
                         </div>
                       ) : (
-                        <div className="flex shrink-0 items-center gap-1">
+                        <div className="mt-auto flex items-center gap-1 pt-1">
                           <Link
                             href={`/room/${room.code}`}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-sm font-bold hover:bg-[var(--bg-raised)]"
+                            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 text-sm font-bold transition-colors hover:border-[var(--moment)]"
                           >
                             {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
                           </Link>
@@ -902,7 +912,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                             href={`/api/rooms/${room.code}/export?format=md`}
                             aria-label={`Ekspor catatan ${room.code} sebagai Markdown`}
                             title="Ekspor catatan Markdown"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                           </a>
@@ -915,7 +925,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                                 : `Hapus ${room.code} dari riwayat`
                             }
                             title={room.role === 'host' ? 'Hapus room' : 'Hapus dari riwayat'}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--moment)]"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--moment)]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>

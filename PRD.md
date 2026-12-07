@@ -118,7 +118,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 7 | Chat teks tersimpan di database dengan paginasi cursor. | Selesai |
 | 8 | Reaksi emoji dari whitelist, mengambang tanpa menggeser layout. | Selesai |
 | 9 | **Tandai Momen**: tambah, edit/hapus (pembuat atau host), ekspor Markdown/JSON. | Selesai |
-| 10 | **Riwayat room milik user**: daftar room yang pernah diikuti, hapus dari riwayat, buka room tertutup mode baca-saja. Daftar dan room publik punya kotak pencarian (nama, kode, host) dan daftar panjang dibatasi tinggi kartu dengan scroll sendiri. | Selesai |
+| 10 | **Riwayat room milik user**: daftar room yang pernah diikuti, hapus dari riwayat, buka room tertutup mode baca-saja. Daftar dan room publik tampil sebagai grid kartu dengan kotak pencarian (nama, kode, host); tinggi grid dibatasi dua baris dengan scroll sendiri. | Selesai |
 | 11 | Moderasi host: kick, mute chat, tutup room. | Selesai |
 | 12 | Indikator koneksi, clock sync, dan status "Mengikuti host". | Selesai |
 | 13 | **Antrean Tonton**: request guest, keputusan host (`Putar sekarang`/`Berikutnya`/`Tolak`), auto-advance saat video selesai. | Selesai |
