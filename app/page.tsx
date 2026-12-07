@@ -104,7 +104,8 @@ export default function LandingPage() {
   }, [playing]);
 
   const currentMoment =
-    [...MOMENTS].reverse().find((m) => m.sec <= position) ?? MOMENTS[0];
+    [...MOMENTS].reverse().find((m) => m.sec <= position) ??
+    MOMENTS[0] ?? { sec: 0, time: '00:00', note: 'Awal sesi.' };
   const progressPct = (position / TOTAL_SEC) * 100;
 
   function seekFromClientX(clientX: number) {
