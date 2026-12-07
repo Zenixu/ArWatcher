@@ -466,7 +466,7 @@ Aturan visual & aksesibilitas:
 - Upload lokal:
   - Ekstensi di-whitelist; nama file asli tidak dipakai sebagai path.
   - Nama file server `<uuid>.(mp4|webm|vtt)`; path traversal tidak mungkin.
-  - Body di-stream ke disk dengan batas byte (video 8 GiB, subtitle 2 MiB), cek ruang disk minimal 2 GiB.
+  - Body di-stream ke disk dengan batas byte (video 3 GiB, subtitle 2 MiB), cek ruang disk minimal 2 GiB.
   - `ffprobe` memvalidasi container/codec sebelum file disajikan.
 - Chat dan catatan bookmark dirender sebagai teks, bukan HTML.
 - Emoji dibatasi whitelist.
@@ -552,13 +552,13 @@ Batasan upload lokal:
 |---|---|
 | Format video | `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm` |
 | Format subtitle | `.vtt`, `.srt` (SRT dikonversi ke VTT) |
-| Ukuran video maks | 8 GiB per file |
+| Ukuran video maks | 3 GiB per file |
 | Ukuran subtitle maks | 2 MiB |
 | Ruang disk minimum | 2 GiB |
 | Retensi | 24 jam; dihapus saat room ditutup atau media diganti |
 | Rate limit | 10 upload / 10 menit / user |
 
-Catatan deploy: box kecil (mis. 20 GiB disk) tidak cocok untuk batas 8 GiB. Turunkan `LOCAL_UPLOAD_MAX_VIDEO_BYTES` atau pindahkan file ke object storage sebelum deploy publik.
+Catatan deploy: box kecil (mis. 20 GiB disk) tetap perlu dihitung untuk batas 3 GiB per file; pindahkan file ke object storage sebelum deploy publik bila upload dipakai ramai-ramai.
 
 ---
 

@@ -32,7 +32,7 @@ export const JOIN_RATE_LIMIT_MAX = 20;
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 
 // Local uploads stream straight to disk, so the cap is bounded by free space, not RAM.
-export const LOCAL_UPLOAD_MAX_VIDEO_BYTES = 8 * 1024 * 1024 * 1024;
+export const LOCAL_UPLOAD_MAX_VIDEO_BYTES = 3 * 1024 * 1024 * 1024;
 export const LOCAL_UPLOAD_MAX_SUBTITLE_BYTES = 2 * 1024 * 1024;
 export const LOCAL_UPLOAD_MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024;
 export const LOCAL_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
