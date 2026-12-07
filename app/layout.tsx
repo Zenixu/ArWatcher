@@ -27,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="id"
+      data-theme="dark"
       data-reduce-motion="false"
       className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
       style={{ fontSize: '100%', '--subtitle-size': '18px' } as CSSProperties}
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html:
-              "try{var p=JSON.parse(localStorage.getItem('arwatcher-preferences')||'null');if(p){document.documentElement.style.fontSize=p.textScale+'%';document.documentElement.dataset.reduceMotion=String(!!p.reduceMotion);document.documentElement.style.setProperty('--subtitle-size',p.subtitleSize+'px')}}catch(e){}",
+              "try{var p=JSON.parse(localStorage.getItem('arwatcher-preferences')||'null');if(p){document.documentElement.style.fontSize=p.textScale+'%';document.documentElement.dataset.reduceMotion=String(!!p.reduceMotion);document.documentElement.dataset.theme=p.theme==='light'?'light':'dark';document.documentElement.style.setProperty('--subtitle-size',p.subtitleSize+'px')}}catch(e){}",
           }}
         />
       </head>

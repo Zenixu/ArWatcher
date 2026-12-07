@@ -49,6 +49,7 @@ export const preferencesSchema = z.object({
   textScale: z.number().int().refine((value) => [100, 110, 120].includes(value)),
   reduceMotion: z.boolean(),
   subtitleSize: z.number().int().refine((value) => [14, 18, 22].includes(value)),
+  theme: z.enum(['dark', 'light']).default('dark'),
 });
 
 export type UserPreferences = z.infer<typeof preferencesSchema>;
@@ -57,6 +58,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   textScale: 100,
   reduceMotion: false,
   subtitleSize: 18,
+  theme: 'dark',
 };
 
 export const roomSettingsSchema = z.object({

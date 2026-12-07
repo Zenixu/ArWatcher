@@ -680,7 +680,7 @@ export function RoomClient({
   }
 
   return (
-    <div className="min-h-screen">
+    <div data-theme="dark" className="min-h-screen bg-[var(--bg-void)]">
       <header className="glass-strong sticky top-0 z-40 border-b border-[var(--line-subtle)]">
         <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:min-h-16">
           <div className="flex min-w-0 items-center gap-3">

@@ -11,6 +11,7 @@ Aplikasi web nonton bareng privat berbasis room dengan kontrol playback oleh hos
 - **Moderasi Minimal**: Host dapat mute chat, kick peserta, atau menutup room.
 - **Room Privat & Publik**: Host memilih akses room saat membuatnya. Room publik tampil di dashboard semua user; room privat hanya bisa masuk dengan kode. Satu host hanya boleh punya satu room aktif, dan room tetap bisa dibuka lagi sampai 24 jam setelah kunjungan terakhir.
 - **Picker Video YouTube**: cari dan pilih video lewat thumbnail tanpa menempel link. Host klik untuk langsung memutar, guest klik untuk mengirim request. Tanpa `YOUTUBE_API_KEY`, picker memakai katalog kurasi film Blender open-source.
+- **Dua Tema**: gelap (default) atau terang, dipilih di Pengaturan → Tampilan. Tersimpan di preferensi akun dan localStorage; room tetap gelap agar video nyaman.
 - **Terjemahan Subtitle YouTube**: pemilih bahasa subtitle di pojok video (CC off + 15 bahasa). Berlaku per pengguna, host maupun guest, dan iframe dimuat ulang di detik yang sama saat bahasa diganti.
 - **Antrean Tonton & Upload Film**: Guest bisa mengirim URL, memilih dari daftar, atau upload film lokal. Host mengatur urutan lewat "Putar sekarang", "Berikutnya", atau "Tolak"; video yang diantrekan diputar otomatis saat video sebelumnya selesai. Film MKV/MOV di-remux ke MP4 tanpa transcode video. Subtitle `.srt`/`.vtt` ikut tersinkron.
 - **Pengaturan**: Profil, ukuran teks/subtitle, kurangi animasi, ganti password, cabut semua sesi; host juga bisa mengatur judul room, izin request, dan masa aktif.

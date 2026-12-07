@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 1.1 — Terjemahan subtitle YouTube per-user |
+| Versi dokumen | 1.2 — Tema gelap/terang + halaman auth dua kolom |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -132,6 +132,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 21 | **Satu room aktif per host**: pembuatan room kedua ditolak sampai sesi sebelumnya ditutup. | Selesai |
 | 22 | **Halaman 404 ramah** dengan tombol ke dashboard dan daftar room publik. | Selesai |
 | 23 | **Picker video YouTube**: cari/pilih lewat thumbnail. Host klik = putar, guest klik = request. Fallback katalog kurasi tanpa API key. | Selesai |
+| 25 | **Tema tampilan**: gelap (default) dan terang, dipilih di Pengaturan → Tampilan, tersimpan di preferensi akun dan localStorage. Room tetap gelap. | Selesai |
 | 24 | **Terjemahan subtitle YouTube**: pemilih bahasa per-user (15 bahasa) lewat `cc_lang_pref`; pilihan tidak disinkronkan, iframe dimuat ulang di posisi yang sama. | Selesai |
 
 ### P1
@@ -652,3 +653,4 @@ Belum diverifikasi:
 | 0.9 | 2026-12-07 | Picker video YouTube berbasis thumbnail; host putar langsung, guest request; fallback katalog tanpa API key. |
 | 1.0 | 2026-12-07 | Login Google (OAuth 2.0 + state cookie), tautkan akun lewat email, `passwordHash` nullable. |
 | 1.1 | 2026-12-07 | Pemilih bahasa subtitle YouTube per-user untuk host dan guest. |
+| 1.2 | 2026-12-07 | Token warna dua tema (gelap default, terang), toggle di Pengaturan, halaman login/daftar dua kolom dengan panel brand. |

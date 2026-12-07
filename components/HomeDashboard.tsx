@@ -60,15 +60,15 @@ const monoStyle = {
 } as const;
 
 const inputClass =
-  'w-full min-h-11 rounded-lg border border-[#26344D] bg-[#0D1526] px-3.5 py-2.5 text-sm text-[#F4F6F8] placeholder:text-[#94A3B8] focus:border-[#F4F6F8] focus:outline-none';
+  'w-full min-h-11 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-primary)] focus:outline-none';
 
 const errorBannerClass =
-  'rounded-lg border border-[#E5322D]/40 bg-[#E5322D]/15 px-3 py-2 text-sm font-semibold text-[#F4F6F8]';
+  'rounded-lg border border-[var(--moment)]/40 bg-[var(--moment-soft)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]';
 
 /**
  * Signed-in lobby for creating rooms, joining by code, and reopening session notes.
- * Flat landing-v4 style: navy #0D1526, surfaces #16233A / #1E2E4A, hairline
- * borders #26344D, red #E5322D only for the primary action and delete.
+ * Flat landing-v4 style: navy var(--bg-void), surfaces var(--bg-raised) / var(--bg-surface), hairline
+ * borders var(--line-strong), red var(--moment) only for the primary action and delete.
  * No glass, no gradient, no amber.
  *
  * @param user Current session user, when authenticated.
@@ -282,13 +282,13 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
 
   return (
     <div
-      className="min-h-screen bg-[#0D1526] text-[#F4F6F8]"
+      className="min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)]"
       style={{ fontFamily: 'var(--font-jakarta), ui-sans-serif, system-ui, sans-serif' }}
     >
-      <header className="sticky top-0 z-40 border-b border-[#26344D] bg-[#0D1526]">
+      <header className="sticky top-0 z-40 border-b border-[var(--line-strong)] bg-[var(--bg-void)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-baseline gap-2">
-            <span className="text-sm font-extrabold text-[#E5322D]">AW/</span>
+            <span className="text-sm font-extrabold text-[var(--moment)]">AW/</span>
             <span className="text-base font-extrabold tracking-tight">ArWatcher</span>
           </Link>
 
@@ -296,18 +296,18 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#26344D] bg-[#16233A] text-xs font-bold"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] text-xs font-bold"
               >
                 {user.displayName.trim().charAt(0).toUpperCase() || '?'}
               </span>
               <div className="hidden text-right sm:block">
                 <p className="text-sm font-bold">{user.displayName}</p>
-                <p className="text-xs text-[#94A3B8]">{user.email}</p>
+                <p className="text-xs text-[var(--text-muted)]">{user.email}</p>
               </div>
               <Link
                 href="/settings"
                 aria-label="Pengaturan akun"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#26344D] bg-[#16233A] hover:border-[#F4F6F8]/40"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] hover:border-[var(--line-strong)]"
               >
                 <Settings className="h-5 w-5" aria-hidden="true" />
               </Link>
@@ -316,7 +316,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 onClick={handleLogout}
                 aria-label="Keluar"
                 title="Keluar"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#26344D] bg-[#16233A] hover:border-[#F4F6F8]/40"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] hover:border-[var(--line-strong)]"
               >
                 <LogOut className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -324,7 +324,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           ) : (
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Masuk / Daftar
@@ -338,18 +338,18 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           <h1 className="max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
             Nonton bersama. Tetap sinkron.
           </h1>
-          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[#F4F6F8]/80">
+          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">
             Momen penting tidak lewat. Buat room, bagikan kode, lalu mulai sesi belajar bersama.
           </p>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-xl border border-[#26344D] bg-[#16233A] p-5 sm:p-6">
+          <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
-              <PlusCircle className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
+              <PlusCircle className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Buat room baru</h2>
             </div>
-            <p className="mt-1 text-xs text-[#94A3B8]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {activeHostedRoom
                 ? 'Satu akun hanya boleh punya satu room aktif.'
                 : createStep === 1
@@ -358,10 +358,10 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </p>
 
             {activeHostedRoom ? (
-              <div className="mt-5 rounded-lg border border-[#26344D] bg-[#0D1526] p-4">
+              <div className="mt-5 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] p-4">
                 <p className="text-sm font-bold">Kamu masih punya room aktif</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-                  <span className="font-bold text-[#F4F6F8]" style={monoStyle}>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                  <span className="font-bold text-[var(--text-primary)]" style={monoStyle}>
                     {activeHostedRoom.code}
                   </span>{' '}
                   · {activeHostedRoom.title ?? 'Tanpa nama'}. Tutup sesi itu dulu sebelum membuat room
@@ -369,7 +369,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 </p>
                 <Link
                   href={`/room/${activeHostedRoom.code}`}
-                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
                 >
                   Buka room untuk menutup sesi
                 </Link>
@@ -427,12 +427,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                           onClick={() => setVisibility(option.value)}
                           className={`rounded-lg border px-3 py-3 text-left transition-colors ${
                             selected
-                              ? 'border-[#E5322D] bg-[#E5322D]/10'
-                              : 'border-[#26344D] bg-[#0D1526] hover:border-[#F4F6F8]/40'
+                              ? 'border-[var(--moment)] bg-[var(--moment-soft)]'
+                              : 'border-[var(--line-strong)] bg-[var(--bg-void)] hover:border-[var(--line-strong)]'
                           }`}
                         >
                           <span className="block text-sm font-bold">{option.label}</span>
-                          <span className="mt-0.5 block text-[11px] text-[#94A3B8]">{option.hint}</span>
+                          <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">{option.hint}</span>
                         </button>
                       );
                     })}
@@ -442,24 +442,24 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 <button
                   type="submit"
                   disabled={roomTitle.trim().length < 2}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
                 >
                   Lanjut atur video
                 </button>
               </form>
             ) : (
               <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">
-                <div className="flex items-start justify-between gap-3 rounded-lg border border-[#26344D] bg-[#0D1526] px-3 py-2.5">
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] px-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold">{roomTitle.trim()}</p>
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       {visibility === 'public' ? 'Publik' : 'Privat'} · bisa diubah sebelum dibuat
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setCreateStep(1)}
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#BFD9E8] hover:text-[#F4F6F8]"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--sync)] hover:text-[var(--text-primary)]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     Ubah
@@ -478,7 +478,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                         setUploadedName(null);
                         setUploadError(null);
                       }}
-                      className="text-xs font-semibold text-[#BFD9E8] underline underline-offset-2 hover:text-[#F4F6F8]"
+                      className="text-xs font-semibold text-[var(--sync)] underline underline-offset-2 hover:text-[var(--text-primary)]"
                     >
                       Pakai video demo offline
                     </button>
@@ -499,8 +499,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#26344D] bg-[#1E2E4A] px-3 text-sm font-bold hover:border-[#F4F6F8]/40">
-                    <Upload className="h-4 w-4 text-[#BFD9E8]" aria-hidden="true" />
+                  <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-surface)] px-3 text-sm font-bold hover:border-[var(--line-strong)]">
+                    <Upload className="h-4 w-4 text-[var(--sync)]" aria-hidden="true" />
                     Upload film dari perangkat
                     <input
                       type="file"
@@ -515,22 +515,22 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                     />
                   </label>
                   {uploadedName && (
-                    <span className="rounded-full border border-[#26344D] bg-[#0D1526] px-2.5 py-1 text-xs font-semibold">
+                    <span className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-void)] px-2.5 py-1 text-xs font-semibold">
                       File siap: {uploadedName}
                     </span>
                   )}
-                  <span className="text-[11px] text-[#94A3B8]">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
                 </div>
 
                 {uploadProgress && (
                   <div role="status" aria-live="polite">
                     <div className="flex items-center justify-between gap-3 text-xs">
-                      <span className="truncate text-[#F4F6F8]/80">{uploadProgress.fileName}</span>
+                      <span className="truncate text-[var(--text-secondary)]">{uploadProgress.fileName}</span>
                       <span className="shrink-0 font-bold">{uploadProgress.percent}%</span>
                     </div>
-                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#0D1526]">
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[var(--bg-void)]">
                       <div
-                        className="h-full rounded-full bg-[#E5322D] transition-[width] duration-200"
+                        className="h-full rounded-full bg-[var(--moment)] transition-[width] duration-200"
                         style={{ width: `${uploadProgress.percent}%` }}
                       />
                     </div>
@@ -543,12 +543,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   </div>
                 )}
 
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#F4F6F8]/80">
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   <input
                     type="checkbox"
                     checked={legalConfirmed}
                     onChange={(event) => setLegalConfirmed(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-[#26344D] bg-[#0D1526] accent-[#E5322D]"
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--line-strong)] bg-[var(--bg-void)] accent-[var(--moment)]"
                   />
                   <span>
                     Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
@@ -565,7 +565,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 <button
                   type="submit"
                   disabled={createLoading || uploadProgress !== null || !mediaUrl.trim()}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
                 >
                   {createLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   Buat room &amp; jadi host
@@ -574,12 +574,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             )}
           </section>
 
-          <section className="rounded-xl border border-[#26344D] bg-[#16233A] p-5 sm:p-6">
+          <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
-              <Users className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
+              <Users className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Gabung room</h2>
             </div>
-            <p className="mt-1 text-xs text-[#94A3B8]">Masukkan kode enam karakter dari host.</p>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">Masukkan kode enam karakter dari host.</p>
 
             <form onSubmit={handleJoinRoom} className="mt-5 space-y-4">
               <div>
@@ -609,19 +609,19 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               <button
                 type="submit"
                 disabled={joinLoading}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#26344D] bg-[#1E2E4A] px-4 text-sm font-bold hover:border-[#F4F6F8]/40 disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-surface)] px-4 text-sm font-bold hover:border-[var(--line-strong)] disabled:opacity-50"
               >
                 {joinLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 Gabung ke Room
               </button>
             </form>
 
-            <p className="mt-5 border-t border-[#26344D] pt-4 text-xs text-[#F4F6F8]/80">
+            <p className="mt-5 border-t border-[var(--line-strong)] pt-4 text-xs text-[var(--text-secondary)]">
               Ingin langsung mencoba? Isi kode demo{' '}
               <button
                 type="button"
                 onClick={() => setJoinCode('DEMK42')}
-                className="font-bold text-[#BFD9E8] underline underline-offset-2 hover:text-[#F4F6F8]"
+                className="font-bold text-[var(--sync)] underline underline-offset-2 hover:text-[var(--text-primary)]"
                 style={monoStyle}
               >
                 DEMK42
@@ -634,9 +634,9 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         <section id="room-publik" className="scroll-mt-20">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Globe className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
+              <Globe className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Room publik</h2>
-              <span className="text-xs text-[#94A3B8]">{publicRooms.length} room</span>
+              <span className="text-xs text-[var(--text-muted)]">{publicRooms.length} room</span>
             </div>
           </div>
 
@@ -647,18 +647,18 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           )}
 
           {publicLoading ? (
-            <p className="border-y border-[#26344D] px-4 py-8 text-center text-sm text-[#94A3B8]">
+            <p className="border-y border-[var(--line-strong)] px-4 py-8 text-center text-sm text-[var(--text-muted)]">
               Memuat room publik…
             </p>
           ) : publicRooms.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 border-y border-[#26344D] px-4 py-10 text-center">
-              <Globe className="h-8 w-8 text-[#94A3B8]" aria-hidden="true" />
-              <p className="text-sm text-[#F4F6F8]/80">
+            <div className="flex flex-col items-center gap-2 border-y border-[var(--line-strong)] px-4 py-10 text-center">
+              <Globe className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+              <p className="text-sm text-[var(--text-secondary)]">
                 Belum ada room publik. Buat room dengan akses publik agar muncul di sini.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-[#26344D] border-y border-[#26344D]">
+            <ul className="divide-y divide-[var(--line-strong)] border-y border-[var(--line-strong)]">
               {publicRooms.map((room) => (
                 <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
                   <div className="min-w-0 flex-1">
@@ -669,12 +669,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                       <span className="truncate text-sm font-semibold">
                         {room.title ?? 'Tanpa nama'}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A3B8]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#BFD9E8]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
                         Aktif
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[#94A3B8]">
+                    <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                       Host: {room.hostName} · {room.memberCount} peserta ·{' '}
                       {room.mediaType.toUpperCase()} · berakhir{' '}
                       {new Date(room.expiresAt).toLocaleString('id-ID', {
@@ -687,7 +687,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                     type="button"
                     disabled={joiningCode !== null}
                     onClick={() => void handleJoinPublicRoom(room.code)}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-[#E5322D] px-3 text-sm font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--moment)] disabled:opacity-50"
                   >
                     {joiningCode === room.code && (
                       <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -703,12 +703,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <History className="h-5 w-5 text-[#BFD9E8]" aria-hidden="true" />
+              <History className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Room terakhir</h2>
-              <span className="text-xs text-[#94A3B8]">{visibleRooms.length} room</span>
+              <span className="text-xs text-[var(--text-muted)]">{visibleRooms.length} room</span>
             </div>
             <div
-              className="flex gap-1 rounded-lg border border-[#26344D] bg-[#16233A] p-1"
+              className="flex gap-1 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-1"
               aria-label="Filter riwayat room"
             >
               {(
@@ -727,7 +727,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   }}
                   aria-pressed={filter === value}
                   className={`inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-bold ${
-                    filter === value ? 'bg-[#1E2E4A] text-[#F4F6F8]' : 'text-[#94A3B8] hover:text-[#F4F6F8]'
+                    filter === value ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {label}
@@ -742,7 +742,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </div>
           )}
           {deletedNotice && (
-            <p role="status" className="mb-3 text-sm text-[#F4F6F8]/80">
+            <p role="status" className="mb-3 text-sm text-[var(--text-secondary)]">
               {deletedNotice}{' '}
               <button
                 type="button"
@@ -755,15 +755,15 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           )}
 
           {visibleRooms.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 border-y border-[#26344D] px-4 py-10 text-center">
-              <Film className="h-8 w-8 text-[#94A3B8]" aria-hidden="true" />
-              <p className="text-sm text-[#F4F6F8]/80">
+            <div className="flex flex-col items-center gap-2 border-y border-[var(--line-strong)] px-4 py-10 text-center">
+              <Film className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+              <p className="text-sm text-[var(--text-secondary)]">
                 Belum ada sesi di filter ini. Buat room untuk mulai nonton bersama.
               </p>
             </div>
           ) : (
             <>
-              <ul className="divide-y divide-[#26344D] border-y border-[#26344D]">
+              <ul className="divide-y divide-[var(--line-strong)] border-y border-[var(--line-strong)]">
                 {shownRooms.map((room) => {
                   const confirming = confirmDeleteCode === room.code;
                   const deleting = deletingCode === room.code;
@@ -777,20 +777,20 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                           {room.title && (
                             <span className="max-w-64 truncate text-sm font-semibold">{room.title}</span>
                           )}
-                          <span className="rounded-full border border-[#26344D] px-2 py-0.5 text-[10px] font-bold text-[#94A3B8]">
+                          <span className="rounded-full border border-[var(--line-strong)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
                             {room.visibility === 'public' ? 'Publik' : 'Privat'}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A3B8]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                room.status === 'active' ? 'bg-[#BFD9E8]' : 'bg-[#94A3B8]'
+                                room.status === 'active' ? 'bg-[var(--sync)]' : 'bg-[var(--text-muted)]'
                               }`}
                               aria-hidden="true"
                             />
                             {room.status === 'active' ? 'Aktif' : 'Selesai'}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#94A3B8]">
+                        <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                           {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·
                           Host: {room.hostName} · {room.bookmarkCount} momen
                           {room.status === 'active'
@@ -804,7 +804,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
 
                       {confirming ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs text-[#F4F6F8]/80">
+                          <span className="text-xs text-[var(--text-secondary)]">
                             {room.role === 'host'
                               ? 'Hapus room ini untuk semua peserta?'
                               : 'Hapus dari riwayat?'}
@@ -813,7 +813,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                             type="button"
                             disabled={deleting}
                             onClick={() => void handleDeleteRoom(room)}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#E5322D] px-3 text-xs font-bold text-white hover:bg-[#C92A26] disabled:opacity-50"
+                            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--moment)] px-3 text-xs font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
                           >
                             {deleting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                             Hapus
@@ -822,7 +822,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                             type="button"
                             disabled={deleting}
                             onClick={() => setConfirmDeleteCode(null)}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#26344D] px-3 text-xs font-bold hover:border-[#F4F6F8]/40"
+                            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--line-strong)] px-3 text-xs font-bold hover:border-[var(--line-strong)]"
                           >
                             Batal
                           </button>
@@ -831,7 +831,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                         <div className="flex shrink-0 items-center gap-1">
                           <Link
                             href={`/room/${room.code}`}
-                            className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-sm font-bold hover:bg-[#16233A]"
+                            className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-sm font-bold hover:bg-[var(--bg-raised)]"
                           >
                             {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
                           </Link>
@@ -839,7 +839,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                             href={`/api/rooms/${room.code}/export?format=md`}
                             aria-label={`Ekspor catatan ${room.code} sebagai Markdown`}
                             title="Ekspor catatan Markdown"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-[#16233A] hover:text-[#F4F6F8]"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                           </a>
@@ -852,7 +852,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                                 : `Hapus ${room.code} dari riwayat`
                             }
                             title={room.role === 'host' ? 'Hapus room' : 'Hapus dari riwayat'}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-[#16233A] hover:text-[#E5322D]"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--moment)]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -866,7 +866,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 <button
                   type="button"
                   onClick={() => setShowAllHistory((v) => !v)}
-                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-[#26344D] px-4 text-sm font-bold hover:border-[#F4F6F8]/40"
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] px-4 text-sm font-bold hover:border-[var(--line-strong)]"
                 >
                   {showAllHistory
                     ? 'Tampilkan lebih sedikit'

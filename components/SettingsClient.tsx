@@ -30,6 +30,7 @@ const TABS: Array<{ id: SettingsTab; label: string; icon: typeof UserRound }> = 
 export function applyDisplayPreferences(preferences: UserPreferences) {
   document.documentElement.style.fontSize = `${preferences.textScale}%`;
   document.documentElement.dataset.reduceMotion = String(preferences.reduceMotion);
+  document.documentElement.dataset.theme = preferences.theme;
   document.documentElement.style.setProperty('--subtitle-size', `${preferences.subtitleSize}px`);
   localStorage.setItem('arwatcher-preferences', JSON.stringify(preferences));
 }
@@ -169,7 +170,7 @@ export function SettingsClient() {
       </Link>
 
       <header className="mt-6">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">Pengaturan Akun</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">Pengaturan Akun</h1>
         <p className="mt-1 text-sm text-secondary">Profil, tampilan, dan keamanan sesi Anda.</p>
       </header>
 
@@ -205,7 +206,7 @@ export function SettingsClient() {
         {tab === 'profile' && (
           <form onSubmit={saveProfile} className="space-y-4">
             <div>
-              <label htmlFor="display-name" className="text-sm font-medium text-white">Nama tampilan</label>
+              <label htmlFor="display-name" className="text-sm font-medium text-[var(--text-primary)]">Nama tampilan</label>
               <input
                 id="display-name"
                 value={displayName}
@@ -215,7 +216,7 @@ export function SettingsClient() {
               />
             </div>
             <div>
-              <span className="text-sm font-medium text-white">Email</span>
+              <span className="text-sm font-medium text-[var(--text-primary)]">Email</span>
               <p className="surface-inset mt-1.5 min-h-11 rounded-xl px-3 py-3 text-sm text-muted">
                 {profile?.user.email ?? 'Memuat…'}
               </p>
@@ -233,6 +234,29 @@ export function SettingsClient() {
 
         {tab === 'display' && (
           <div className="space-y-5">
+            <fieldset>
+              <legend className="text-sm font-medium text-[var(--text-primary)]">Tema tampilan</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(['dark', 'light'] as const).map((value) => {
+                  const selected = preferences.theme === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => updatePreferences({ theme: value })}
+                      className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+                        selected
+                          ? 'border-[var(--moment)] bg-[var(--moment-soft)] text-[var(--text-primary)]'
+                          : 'border-[var(--line-strong)] bg-[var(--bg-surface)] text-secondary hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {value === 'dark' ? 'Gelap (default)' : 'Terang'}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
             <PreferenceSelect
               label="Ukuran teks"
               value={preferences.textScale}
@@ -270,7 +294,7 @@ export function SettingsClient() {
           <div className="space-y-6">
             <form onSubmit={changePassword} className="space-y-4">
               <div>
-                <label htmlFor="current-password" className="text-sm font-medium text-white">Password lama</label>
+                <label htmlFor="current-password" className="text-sm font-medium text-[var(--text-primary)]">Password lama</label>
                 <input
                   id="current-password"
                   type="password"
@@ -280,7 +304,7 @@ export function SettingsClient() {
                 />
               </div>
               <div>
-                <label htmlFor="new-password" className="text-sm font-medium text-white">Password baru</label>
+                <label htmlFor="new-password" className="text-sm font-medium text-[var(--text-primary)]">Password baru</label>
                 <input
                   id="new-password"
                   type="password"
@@ -300,7 +324,7 @@ export function SettingsClient() {
             </form>
 
             <div className="border-t border-[var(--line-subtle)] pt-5">
-              <h2 className="text-sm font-semibold text-white">Sesi aktif</h2>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">Sesi aktif</h2>
               <p className="mt-1 text-xs text-muted">Cabut semua sesi, termasuk browser ini.</p>
               <button
                 type="button"
@@ -338,7 +362,7 @@ type PreferenceSelectProps<T extends number> = {
 function PreferenceSelect<T extends number>({ label, value, options, onChange }: PreferenceSelectProps<T>) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-white">{label}</span>
+      <span className="text-sm font-medium text-[var(--text-primary)]">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(Number(event.target.value) as T)}

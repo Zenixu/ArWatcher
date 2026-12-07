@@ -159,31 +159,31 @@ export default function LandingPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#0D1526] text-[#F4F6F8]"
+      className="min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)]"
       style={{ fontFamily: 'var(--font-jakarta), ui-sans-serif, system-ui, sans-serif' }}
     >
       <motion.div
         aria-hidden="true"
-        className="fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-[#F4F6F8]"
+        className="fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-[var(--text-primary)]"
         style={{ scaleX: scrollScaleX }}
       />
 
-      <header className="sticky top-0 z-40 border-b border-[#26344D] bg-[#0D1526]">
+      <header className="sticky top-0 z-40 border-b border-[var(--line-strong)] bg-[var(--bg-void)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-baseline gap-2">
-            <span className="text-sm font-extrabold text-[#E5322D]">AW/</span>
+            <span className="text-sm font-extrabold text-[var(--moment)]">AW/</span>
             <span className="text-base font-extrabold tracking-tight">ArWatcher</span>
           </Link>
           <nav aria-label="Autentikasi" className="flex items-center gap-1">
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-bold text-[#F4F6F8]/80 hover:text-[#F4F6F8]"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Masuk
             </Link>
             <Link
               href="/login?mode=register"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
             >
               Daftar
             </Link>
@@ -197,17 +197,17 @@ export default function LandingPage() {
             <h1 className="max-w-[16ch] text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-6xl">
               Nonton bareng, tetap di detik yang sama.
             </h1>
-            <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-[#F4F6F8]/80">
+            <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-[var(--text-secondary)]">
               ArWatcher adalah room privat berkode enam karakter untuk nonton bersama. Host mengatur
               play, pause, dan seek. Peserta mengikuti timeline yang sama, berdiskusi, lalu menandai
               detik yang ingin dibahas.
             </p>
 
             <form onSubmit={joinRoom} className="mt-8" aria-label="Gabung room">
-              <div className="rounded-xl border border-[#26344D] bg-[#16233A] p-4">
+              <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-sm font-bold">Kode room</label>
-                  <span className="text-xs text-[#94A3B8]">Tanpa 0/O/1/I</span>
+                  <span className="text-xs text-[var(--text-muted)]">Tanpa 0/O/1/I</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <div className="flex gap-1.5">
@@ -233,20 +233,20 @@ export default function LandingPage() {
                         autoComplete="off"
                         maxLength={1}
                         aria-label={`Kode room karakter ${i + 1}`}
-                        className="h-11 w-10 rounded-lg border border-[#26344D] bg-[#0D1526] text-center text-base font-bold text-[#F4F6F8] uppercase focus:border-[#F4F6F8] focus:outline-none"
+                        className="h-11 w-10 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] text-center text-base font-bold text-[var(--text-primary)] uppercase focus:border-[var(--text-primary)] focus:outline-none"
                         style={monoStyle}
                       />
                     ))}
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#E5322D] px-5 text-sm font-bold text-white hover:bg-[#C92A26]"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--moment)] px-5 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
                   >
                     Gabung room
                   </button>
                 </div>
                 {codeError ? (
-                  <p role="alert" className="mt-3 rounded-lg border border-[#E5322D]/40 bg-[#E5322D]/15 px-3 py-2 text-sm font-semibold">
+                  <p role="alert" className="mt-3 rounded-lg border border-[var(--moment)]/40 bg-[var(--moment-soft)] px-3 py-2 text-sm font-semibold">
                     {codeError}
                   </p>
                 ) : null}
@@ -256,13 +256,13 @@ export default function LandingPage() {
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#26344D] bg-[#16233A] px-5 text-sm font-bold hover:border-[#F4F6F8]/40"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 text-sm font-bold hover:border-[var(--line-strong)]"
               >
                 Buat room pertama
               </Link>
               <Link
                 href="/login?next=/room/DEMK42"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-bold text-[#F4F6F8]/80 hover:text-[#F4F6F8]"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Coba room demo
               </Link>
@@ -270,39 +270,39 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
-            <div className="overflow-hidden rounded-2xl border border-[#26344D] bg-[#16233A]">
+            <div className="overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)]">
               <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-xs font-bold text-[#F4F6F8]/80" style={monoStyle}>
+                <span className="text-xs font-bold text-[var(--text-secondary)]" style={monoStyle}>
                   Room DEMK42
                 </span>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#F4F6F8]/80">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#BFD9E8]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
                   Sinkron
-                  <span className="inline-flex items-center gap-1 text-[#94A3B8]">
+                  <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
                     <Users className="h-3.5 w-3.5" aria-hidden="true" /> 6 peserta
                   </span>
                 </span>
               </div>
 
-              <div className="relative aspect-video bg-[#1E2E4A]">
+              <div className="relative aspect-video bg-[var(--bg-surface)]">
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-                  <Clapperboard className="h-8 w-8 text-[#94A3B8]" aria-hidden="true" />
+                  <Clapperboard className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
                   <p className="text-xl font-extrabold tracking-tight">Big Buck Bunny</p>
-                  <p className="text-sm text-[#94A3B8]">Klip demo · diputar di dalam room</p>
+                  <p className="text-sm text-[var(--text-muted)]">Klip demo · diputar di dalam room</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPlaying((v) => !v)}
                   aria-label={playing ? 'Jeda video' : 'Putar video'}
-                  className="absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#E5322D] text-white hover:bg-[#C92A26]"
+                  className="absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--moment)] text-white hover:bg-[var(--moment-strong)]"
                 >
                   {playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5 pl-0.5" aria-hidden="true" />}
                 </button>
               </div>
 
-              <div className="border-t border-[#26344D] bg-[#0D1526] px-4 py-3">
+              <div className="border-t border-[var(--line-strong)] bg-[var(--bg-void)] px-4 py-3">
                 <p className="text-sm font-semibold">“{currentMoment.note}”</p>
-                <p className="mt-0.5 text-xs text-[#94A3B8]">Rani · {currentMoment.time}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Rani · {currentMoment.time}</p>
               </div>
 
               <div className="px-4 pt-3 pb-4">
@@ -322,9 +322,9 @@ export default function LandingPage() {
                   }}
                   className="relative h-6 cursor-pointer"
                 >
-                  <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-[#26344D]" />
+                  <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-[var(--line-strong)]" />
                   <div
-                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#E5322D]"
+                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
                     style={{ width: `${progressPct}%` }}
                   />
                   {MOMENTS.map((m) => (
@@ -336,17 +336,17 @@ export default function LandingPage() {
                         setPosition(m.sec);
                       }}
                       aria-label={`Tandai momen ${m.time}`}
-                      className="absolute top-1/2 z-10 h-4 w-1 -translate-y-1/2 rounded-full bg-[#E5322D]"
+                      className="absolute top-1/2 z-10 h-4 w-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
                       style={{ left: `${(m.sec / TOTAL_SEC) * 100}%` }}
                     />
                   ))}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 z-[5] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4F6F8]"
+                    className="pointer-events-none absolute top-1/2 z-[5] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--text-primary)]"
                     style={{ left: `${progressPct}%` }}
                   />
                 </div>
-                <div className="mt-1 flex justify-between text-xs text-[#94A3B8]" style={monoStyle}>
+                <div className="mt-1 flex justify-between text-xs text-[var(--text-muted)]" style={monoStyle}>
                   <span>
                     {formatTime(position)} · Tandai Momen
                   </span>
@@ -354,7 +354,7 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-xs text-[#94A3B8]">
+            <p className="mt-3 text-xs text-[var(--text-muted)]">
               Ilustrasi timeline bersama. Video asli diputar di dalam room, bukan di halaman ini.
             </p>
           </motion.div>
@@ -365,11 +365,11 @@ export default function LandingPage() {
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Mulai dari yang sedang ditonton</h2>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {POSTERS.map((poster) => (
-                <article key={poster.title} className="rounded-lg border border-[#26344D] bg-[#16233A] p-3">
-                  <div className="flex aspect-[3/4] items-end rounded-md bg-[#1E2E4A] p-3">
+                <article key={poster.title} className="rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3">
+                  <div className="flex aspect-[3/4] items-end rounded-md bg-[var(--bg-surface)] p-3">
                     <p className="text-sm leading-snug font-extrabold">{poster.title}</p>
                   </div>
-                  <p className="mt-2.5 text-xs text-[#94A3B8]">{poster.meta}</p>
+                  <p className="mt-2.5 text-xs text-[var(--text-muted)]">{poster.meta}</p>
                 </article>
               ))}
             </div>
@@ -379,18 +379,18 @@ export default function LandingPage() {
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
           <motion.div {...reveal}>
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Cara kerjanya</h2>
-            <div className="mt-8 border-t border-[#26344D]">
+            <div className="mt-8 border-t border-[var(--line-strong)]">
               {RUNDOWN.map((item, i) => (
                 <motion.div
                   key={item.title}
                   {...reveal}
                   transition={{ ...reveal.transition, delay: i * 0.05 }}
-                  className="grid gap-2 border-b border-[#26344D] py-6 sm:grid-cols-[2.5rem_1fr]"
+                  className="grid gap-2 border-b border-[var(--line-strong)] py-6 sm:grid-cols-[2.5rem_1fr]"
                 >
-                  <item.icon className="h-5 w-5 text-[#94A3B8]" aria-hidden="true" />
+                  <item.icon className="h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
                   <div>
                     <h3 className="text-base font-extrabold">{item.title}</h3>
-                    <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-[#F4F6F8]/80">{item.body}</p>
+                    <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">{item.body}</p>
                   </div>
                 </motion.div>
               ))}
@@ -398,15 +398,15 @@ export default function LandingPage() {
           </motion.div>
         </section>
 
-        <section className="border-t border-[#26344D]">
+        <section className="border-t border-[var(--line-strong)]">
           <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-12 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight">Satu kode room untuk semua orang.</h2>
-              <p className="mt-2 text-sm text-[#F4F6F8]/80">Masuk, bagikan kode, lalu mulai nonton bareng.</p>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">Masuk, bagikan kode, lalu mulai nonton bareng.</p>
             </div>
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-[#E5322D] px-5 text-sm font-bold text-white hover:bg-[#C92A26] sm:self-auto"
+              className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-[var(--moment)] px-5 text-sm font-bold text-white hover:bg-[var(--moment-strong)] sm:self-auto"
             >
               Masuk ke ArWatcher
             </Link>
@@ -414,8 +414,8 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#26344D]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[var(--line-strong)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>ArWatcher · Watch &amp; Discuss</span>
           <span>Gunakan sumber video yang legal dan memiliki izin penayangan.</span>
         </div>

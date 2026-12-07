@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
+import { ArrowLeft, Bookmark, Loader2, LogIn, MessageSquare, Play, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
@@ -54,11 +54,74 @@ function SocialProviderButton({ label, icon, href }: { label: string; icon: Reac
   return (
     <a
       href={href}
-      className="btn-base w-full border border-[var(--line-subtle)] bg-[var(--bg-raised)] text-white transition-colors hover:border-[var(--moment)]"
+      className="btn-base w-full border border-[var(--line-subtle)] bg-[var(--bg-raised)] text-[var(--text-primary)] transition-colors hover:border-[var(--moment)]"
     >
       {icon}
       {label}
     </a>
+  );
+}
+
+const BRAND_FEATURES = [
+  { icon: Play, title: 'Sinkronisasi host', body: 'Play, pause, dan seek sama untuk semua peserta.' },
+  { icon: MessageSquare, title: 'Chat & reaksi', body: 'Diskusi menempel di room, bukan di grup lain.' },
+  { icon: Bookmark, title: 'Tandai momen', body: 'Catat detik penting dan ekspor sebagai catatan.' },
+];
+
+/**
+ * Brand side of the auth screen: product pitch and a small room preview.
+ *
+ * @returns Decorative panel, hidden below the lg breakpoint.
+ */
+function BrandPanel() {
+  return (
+    <section className="relative hidden overflow-hidden border-r border-[var(--line-subtle)] p-10 lg:flex lg:flex-col lg:justify-between">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,var(--moment-soft),transparent_55%),radial-gradient(circle_at_85%_85%,rgb(37_99_235_/_16%),transparent_55%)]"
+      />
+      <div className="relative">
+        <Link href="/" className="inline-flex items-center gap-2 text-lg font-extrabold tracking-tight">
+          <span className="text-[var(--moment)]">AW/</span>
+          ArWatcher
+        </Link>
+        <h2 className="mt-12 max-w-md text-4xl leading-[1.05] font-extrabold tracking-tight">
+          Nonton bareng, tetap di detik yang sama.
+        </h2>
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-secondary">
+          Satu host mengatur playback. Semua peserta mengikuti, berdiskusi, dan menandai momen
+          penting tanpa pindah aplikasi.
+        </p>
+        <ul className="mt-8 space-y-4">
+          {BRAND_FEATURES.map((feature) => (
+            <li key={feature.title} className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--moment-soft)] text-[var(--moment)]">
+                <feature.icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-sm font-bold">{feature.title}</span>
+                <span className="block text-xs text-secondary">{feature.body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="relative mt-10 rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 shadow-[0_6px_0_var(--line-strong)]">
+        <div className="flex items-center justify-between gap-3 text-xs font-semibold">
+          <span className="mono tracking-[0.18em]">DEMK42</span>
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            6 peserta
+          </span>
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+          <div className="h-full w-1/3 rounded-full bg-[var(--moment)]" />
+        </div>
+        <p className="mt-3 line-clamp-1 text-xs text-secondary">
+          Rani: &ldquo;Berhenti di sini, ini yang mau kita bahas.&rdquo;
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -122,18 +185,20 @@ function LoginFormContent() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[440px]">
+    <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+      <BrandPanel />
+      <section className="flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-[440px]">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-secondary transition-colors hover:text-white"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-secondary transition-colors hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Beranda
         </Link>
 
         <header className="mt-6">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             {mode === 'login' ? 'Masuk ke ArWatcher' : 'Daftar ArWatcher'}
           </h1>
           <p className="mt-2 text-sm text-secondary">
@@ -152,8 +217,8 @@ function LoginFormContent() {
               }}
               className={`btn-base ${
                 mode === 'login'
-                  ? 'bg-[var(--bg-raised)] text-white'
-                  : 'text-secondary hover:text-white'
+                  ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
+                  : 'text-secondary hover:text-[var(--text-primary)]'
               }`}
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
@@ -168,8 +233,8 @@ function LoginFormContent() {
               }}
               className={`btn-base ${
                 mode === 'register'
-                  ? 'bg-[var(--bg-raised)] text-white'
-                  : 'text-secondary hover:text-white'
+                  ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
+                  : 'text-secondary hover:text-[var(--text-primary)]'
               }`}
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -194,7 +259,7 @@ function LoginFormContent() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <div>
-                <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-white">
+                <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
                   Nama tampilan
                 </label>
                 <input
@@ -213,7 +278,7 @@ function LoginFormContent() {
             )}
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-white">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
                 Email
               </label>
               <input
@@ -229,7 +294,7 @@ function LoginFormContent() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-white">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
                 Password
               </label>
               <input
@@ -287,7 +352,8 @@ function LoginFormContent() {
             Sesi disimpan dalam cookie httpOnly.
           </p>
         </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

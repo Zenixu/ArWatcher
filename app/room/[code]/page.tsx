@@ -147,27 +147,27 @@ type RoomFallbackProps = {
  */
 function RoomFallback({ title, description, tone = 'default' }: RoomFallbackProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0D1526] px-4 py-10 text-[#F4F6F8]">
-      <div className="w-full max-w-md rounded-xl border border-[#26344D] bg-[#16233A] p-6 text-center">
-        <p className="text-xs font-extrabold tracking-[0.18em] text-[#E5322D] uppercase">ArWatcher</p>
+    <main className="flex min-h-screen items-center justify-center bg-[var(--bg-void)] px-4 py-10 text-[var(--text-primary)]">
+      <div className="w-full max-w-md rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-6 text-center">
+        <p className="text-xs font-extrabold tracking-[0.18em] text-[var(--moment)] uppercase">ArWatcher</p>
         <h1
           className={`mt-3 text-xl font-extrabold tracking-tight ${
-            tone === 'danger' ? 'text-[#E5322D]' : ''
+            tone === 'danger' ? 'text-[var(--moment)]' : ''
           }`}
         >
           {title}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">{description}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">{description}</p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E5322D] px-4 text-sm font-bold text-white hover:bg-[#C92A26]"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
           >
             Kembali ke Dashboard
           </Link>
           <Link
             href="/dashboard#room-publik"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#26344D] bg-[#1E2E4A] px-4 text-sm font-bold hover:border-[#F4F6F8]/40"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-surface)] px-4 text-sm font-bold hover:border-[var(--line-strong)]"
           >
             Cari Room Publik
           </Link>
