@@ -19,6 +19,7 @@ import {
 } from '@/lib/constants';
 import { formatPlaybackTime } from '@/lib/format';
 import { detectSeekJump } from '@/lib/sync';
+import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/youtube-captions';
 
 export type VideoPlayerHandle = {
   getCurrentTime: () => number;
@@ -88,6 +89,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [buffering, setBuffering] = useState(false);
     const [overlayControlsVisible, setOverlayControlsVisible] = useState(false);
     const [seekToast, setSeekToast] = useState<string | null>(null);
+    const [captionLang, setCaptionLang] = useState('');
+    const pendingCaptionSeekRef = useRef<number | null>(null);
 
     useEffect(() => {
       const onChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
@@ -96,6 +99,42 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }, []);
 
     // Player overlays appear after a touch and disappear after a short idle.
+    /** Reads the current time from either the ReactPlayer instance or a native video element. */
+    function readPlayerTime(): number {
+      const player = videoRef.current as unknown as {
+        getCurrentTime?: () => number;
+        currentTime?: number;
+      };
+      if (typeof player?.getCurrentTime === 'function') return player.getCurrentTime();
+      return player?.currentTime ?? playbackTimeSec;
+    }
+    /** Seeks whichever player implementation the ref currently points at. */
+    function seekPlayer(seconds: number) {
+      const player = videoRef.current as unknown as {
+        seekTo?: (value: number, unit?: string) => void;
+        currentTime?: number;
+      };
+      if (typeof player?.seekTo === 'function') {
+        player.seekTo(seconds, 'seconds');
+        return;
+      }
+      if (typeof player?.currentTime === 'number') player.currentTime = seconds;
+    }
+    /**
+     * Remounts the YouTube iframe with new caption vars, then restores the same position.
+     * Caption choice is local to this browser; it is not part of the shared sync state.
+     */
+    function handleCaptionChange(event: ChangeEvent<HTMLSelectElement>) {
+      pendingCaptionSeekRef.current = readPlayerTime();
+      setCaptionLang(event.target.value);
+    }
+    /** Seeks the freshly mounted iframe back to where the viewer was before the language change. */
+    function handleYouTubeReady() {
+      const seek = pendingCaptionSeekRef.current;
+      if (seek == null) return;
+      pendingCaptionSeekRef.current = null;
+      seekPlayer(seek);
+    }
     function revealOverlayControls() {
       if (readOnly) return;
       setOverlayControlsVisible(true);
@@ -370,8 +409,11 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         ) : mediaType === 'youtube' ? (
           // YouTube end-screen cards navigate away on click, so the iframe never receives pointer events.
           <ReactPlayer
+            key={`youtube-${captionLang}`}
             ref={videoRef}
             src={mediaUrl}
+            config={{ youtube: buildYouTubeCaptionVars(captionLang) }}
+            onReady={handleYouTubeReady}
             playing={ytPlaying}
             volume={localVolume}
             muted={localMuted}
@@ -412,8 +454,25 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </video>
         )}
 
+        {mediaType === 'youtube' && !readOnly && (
+          <div className="absolute top-3 left-3 z-30">
+            <select
+              value={captionLang}
+              onChange={handleCaptionChange}
+              aria-label="Bahasa subtitle YouTube"
+              className="h-11 rounded-full border border-[var(--line-glass)] bg-[#02050b]/80 px-3 text-[11px] font-semibold text-white backdrop-blur-md focus-visible:ring-2 focus-visible:ring-sync focus-visible:outline-none"
+            >
+              <option value="">CC off</option>
+              {YOUTUBE_CAPTION_LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {mediaType === 'youtube' && isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b] px-6 text-center">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b] px-6 pt-10 text-center">
             {mediaTitle && <p className="line-clamp-2 text-sm font-semibold text-white">{mediaTitle}</p>}
             <button
               type="button"

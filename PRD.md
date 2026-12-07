@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 1.0 — Login Google aktif + picker YouTube |
+| Versi dokumen | 1.1 — Terjemahan subtitle YouTube per-user |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -132,6 +132,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 21 | **Satu room aktif per host**: pembuatan room kedua ditolak sampai sesi sebelumnya ditutup. | Selesai |
 | 22 | **Halaman 404 ramah** dengan tombol ke dashboard dan daftar room publik. | Selesai |
 | 23 | **Picker video YouTube**: cari/pilih lewat thumbnail. Host klik = putar, guest klik = request. Fallback katalog kurasi tanpa API key. | Selesai |
+| 24 | **Terjemahan subtitle YouTube**: pemilih bahasa per-user (15 bahasa) lewat `cc_lang_pref`; pilihan tidak disinkronkan, iframe dimuat ulang di posisi yang sama. | Selesai |
 
 ### P1
 
@@ -143,7 +144,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 ### P2
 
 1. Voice chat WebRTC.
-2. Subtitle multi-bahasa dengan pemilih track.
+2. Subtitle upload multi-bahasa dengan pemilih track (YouTube sudah punya pemilih bahasa sendiri).
 3. Aplikasi Android/iOS native.
 4. Transcode video untuk codec yang tidak didukung browser.
 
@@ -650,3 +651,4 @@ Belum diverifikasi:
 | 0.8 | 2026-12-07 | Room publik/privat, wizard nama + akses, satu room aktif per host, expiry 24 jam bergulir, 404 ramah. |
 | 0.9 | 2026-12-07 | Picker video YouTube berbasis thumbnail; host putar langsung, guest request; fallback katalog tanpa API key. |
 | 1.0 | 2026-12-07 | Login Google (OAuth 2.0 + state cookie), tautkan akun lewat email, `passwordHash` nullable. |
+| 1.1 | 2026-12-07 | Pemilih bahasa subtitle YouTube per-user untuk host dan guest. |
