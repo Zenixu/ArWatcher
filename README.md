@@ -9,6 +9,7 @@ Aplikasi web nonton bareng privat berbasis room dengan kontrol playback oleh hos
 - **Kontrol Host & Auto-Pause**: Hanya host yang mengontrol `play`, `pause`, dan `seek`. Jika host terputus >5 detik, room dijeda otomatis untuk guest.
 - **Tandai Momen & Ekspor Catatan**: Penanda bertimestamp `expectedPositionSec`, edit/hapus oleh pembuat atau host, riwayat room, mode baca-saja saat room ditutup, serta ekspor ke `.md` / `.json`.
 - **Moderasi Minimal**: Host dapat mute chat, kick peserta, atau menutup room.
+- **Room Privat & Publik**: Host memilih akses room saat membuatnya. Room publik tampil di dashboard semua user; room privat hanya bisa masuk dengan kode. Satu host hanya boleh punya satu room aktif, dan room tetap bisa dibuka lagi sampai 24 jam setelah kunjungan terakhir.
 - **Antrean Tonton & Upload Film**: Guest bisa mengirim URL, memilih dari daftar, atau upload film lokal. Host mengatur urutan lewat "Putar sekarang", "Berikutnya", atau "Tolak"; video yang diantrekan diputar otomatis saat video sebelumnya selesai. Film MKV/MOV di-remux ke MP4 tanpa transcode video. Subtitle `.srt`/`.vtt` ikut tersinkron.
 - **Pengaturan**: Profil, ukuran teks/subtitle, kurangi animasi, ganti password, cabut semua sesi; host juga bisa mengatur judul room, izin request, dan masa aktif.
 - **Tampilan Guest**: Volume lokal, fullscreen, dan track CC YouTube mengikuti host tanpa bisa mengubah posisi playback.
@@ -35,7 +36,8 @@ Script `pnpm dev` akan menjalankan:
 
 ### Akun & Room Demo Bawaan
 
-- **Host**: `demo@arwatcher.local` / `ArWatcherDemo2026!`
+- **Host**: `demo@arwatcher.local` / `ArWatcherDemo2026!` (bebas membuat room)
+- **Host room demo**: `room@arwatcher.local` / `ArWatcherDemo2026!` (pemilik room `DEMK42`)
 - **Guest**: `guest@arwatcher.local` / `ArWatcherDemo2026!`
 - **Kode Room Demo**: `DEMK42` (memakai klip lokal `/demo/sample.mp4`)
 

@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.7 — Room v2: glassmorphism, sinkronisasi track CC YouTube dihapus |
+| Versi dokumen | 0.8 — Room publik/privat, satu room aktif per host, expiry 24 jam bergulir |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -128,6 +128,9 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 17 | **Pengaturan room**: judul, izin request guest, perpanjang masa aktif 24 jam. | Selesai |
 | 18 | **Dashboard** (`/dashboard`): buat room (URL/upload), gabung lewat kode, riwayat room. | Selesai |
 | 19 | **Notifikasi chat**: toast mengambang + badge belum dibaca saat chat tertutup. | Selesai |
+| 20 | **Akses room**: host memilih Privat (kode) atau Publik (tampil di dashboard semua user). | Selesai |
+| 21 | **Satu room aktif per host**: pembuatan room kedua ditolak sampai sesi sebelumnya ditutup. | Selesai |
+| 22 | **Halaman 404 ramah** dengan tombol ke dashboard dan daftar room publik. | Selesai |
 
 ### P1
 
@@ -213,7 +216,7 @@ public/demo/sample.mp4
 | Model | Field penting | Constraint & catatan |
 |---|---|---|
 | `User` | `id`, `email` unique, `passwordHash`, `displayName`, `sessionVersion`, `preferences` (JSON), `createdAt`, `updatedAt` | email lowercase; `sessionVersion` dipakai untuk mencabut sesi |
-| `Room` | `id`, `code` unique, `hostId`, `title`, `allowRequests`, `mediaUrl`, `mediaType`, `isPlaying`, `positionSec`, `positionUpdatedAt`, `status`, `expiresAt` | `status = active\|closed`; default `expiresAt = createdAt + 24 jam`; index `hostId`, `[status, expiresAt]` |
+| `Room` | `id`, `code` unique, `hostId`, `title`, `visibility`, `allowRequests`, `mediaUrl`, `mediaType`, `isPlaying`, `positionSec`, `positionUpdatedAt`, `status`, `expiresAt` | `status = active\|closed`; default `expiresAt = createdAt + 24 jam`; index `hostId`, `[status, expiresAt]` |
 | `RoomMember` | `roomId`, `userId`, `role`, `isMuted`, `kickedAt`, `joinedAt` | `@@unique([roomId, userId])`; `role = host\|guest` |
 | `Message` | `id`, `roomId`, `userId`, `body`, `createdAt` | index `[roomId, createdAt]` |
 | `Bookmark` | `id`, `roomId`, `userId`, `positionSec`, `note`, `createdAt`, `updatedAt` | index `[roomId, positionSec]` |
@@ -246,7 +249,8 @@ Format error: `{ "error": { "code": "ROOM_NOT_FOUND", "message": "Room tidak dit
 | POST | `/api/auth/logout` | – | 204 | – |
 | POST | `/api/socket-token` | – | 200 `{ token, expiresIn: 300 }` | 401 `UNAUTHENTICATED` |
 | GET | `/api/rooms` | – | 200 `{ rooms }` (kode, peran, status, host, jumlah bookmark/pesan/peserta, `expiresAt`) | 401 `UNAUTHENTICATED` |
-| POST | `/api/rooms` | `{ mediaUrl, legalConfirmed }` | 201 `{ code, mediaType, expiresAt }` | 422 `INVALID_MEDIA_URL` / `LEGAL_CONFIRM_REQUIRED` |
+| GET | `/api/rooms/public` | – | 200 `{ rooms }` room publik aktif milik host lain | 401 `UNAUTHENTICATED` |
+| POST | `/api/rooms` | `{ title, visibility, mediaUrl, legalConfirmed }` | 201 `{ code, title, visibility, mediaType, expiresAt }` | 409 `ACTIVE_ROOM_EXISTS`, 422 `INVALID_MEDIA_URL` / `LEGAL_CONFIRM_REQUIRED` |
 | GET | `/api/rooms/[code]` | – | 200 info minimal; member mendapat `mediaUrl`, `hostId`, `role`, `isMuted`, `expiresAt` | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED` |
 | POST | `/api/rooms/[code]/join` | – | 200 `{ role }` (idempoten) | 404, 403 `ROOM_KICKED`, 409 `ROOM_CLOSED`, 429 |
 | DELETE | `/api/rooms/[code]/membership` | – | 200 `{ deleted: "room" \| "membership" }` | 401, 403, 404 |
@@ -374,6 +378,7 @@ driftSec = currentTime - expectedPositionSec
 - **Sumber kebenaran**: state **in-memory** di socket server selama room aktif, termasuk untuk late joiner yang menerima posisi ekstrapolasi terkini di `room:state`. PostgreSQL hanya fallback cold-start bila socket server restart.
 - Heartbeat 3 detik memperbarui state in-memory dan mem-broadcast `sync:state` (`action: "heartbeat"`, `isPlaying` aktual).
 - Persist ke DB di-debounce 10 detik, dan segera saat `pause`, `seek`, `room:close`, atau host disconnect.
+- **Masa aktif bergulir**: `expiresAt` diperpanjang menjadi `now + 24 jam` setiap ada user join dan saat user terakhir keluar. Room kosong tidak langsung hilang; masih bisa dibuka lagi di hari yang sama, lalu ditutup lazy setelah 24 jam tanpa kunjungan.
 - **Host putus**: jika socket host tidak kembali dalam 5 detik, server menjeda room (`isPlaying = false`), persist, lalu mengirim `sync:state` (`action: "pause"`) dan `room:host_status` (`{ online: false, autoPaused: true }`). Guest melihat banner *"Host terputus — playback dijeda sementara menunggu host kembali"*.
 - **Guest buffering**: koreksi drift ditunda selama buffering, **kecuali** ada `seek` paksa dari host — guest tetap seek lalu `play()`. Event `canplay`/`playing` membersihkan state buffering agar pemutaran tidak macet.
 - **Deteksi seek YouTube**: IFrame API tidak punya event `seek`. Host mem-polling `getCurrentTime()` tiap 500 ms dan memicu `sync:action` (`seek`) jika selisih terhadap progresi melebihi 1,5 detik.
@@ -391,7 +396,7 @@ Rute:
 |---|---|
 | `/` | Landing publik: penjelasan produk, cuplikan player, gabung lewat kode. |
 | `/login` | Masuk/daftar email + password, tombol isi akun demo host/guest. Google dinonaktifkan (placeholder). |
-| `/dashboard` | Buat room (URL video atau upload film), gabung lewat kode, riwayat room dengan filter dan hapus. |
+| `/dashboard` | Buat room dua langkah (nama + akses, lalu sumber video), daftar room publik, gabung lewat kode, riwayat room dengan filter dan hapus. |
 | `/room/[code]` | Ruang nonton: player, peserta, chat, momen, antrean, reaksi. |
 | `/settings` | Tab Profil, Tampilan (ukuran teks/subtitle, kurangi animasi), Keamanan (ganti password, cabut sesi). |
 
@@ -526,7 +531,8 @@ LOCAL_UPLOAD_DIR=
 
 Seed demo (idempoten):
 
-- Host: `demo@arwatcher.local` / `ArWatcherDemo2026!`
+- Host demo: `demo@arwatcher.local` / `ArWatcherDemo2026!` (bebas membuat room)
+- Host room demo: `room@arwatcher.local` / `ArWatcherDemo2026!` (pemilik `DEMK42`)
 - Guest: `guest@arwatcher.local` / `ArWatcherDemo2026!` (sudah terdaftar di room demo)
 - Room demo: `DEMK42`, `mediaUrl = /demo/sample.mp4`, berisi 2 pesan chat dan 2 bookmark.
 - `public/demo/sample.mp4`: klip pendek Big Buck Bunny (CC-BY 3.0), ≤15 MB.
@@ -633,3 +639,4 @@ Belum diverifikasi:
 | 0.5 | 2026-11-29 | Revisi antrean tonton, pengaturan akun & room, upload lokal. |
 | 0.6 | 2026-12-07 | Sinkron dengan implementasi: dashboard, landing, rute media/membership/user, event socket lengkap, aturan buffering guest, notifikasi chat, batas upload, koreksi stack & cara menjalankan. |
 | 0.7 | 2026-12-07 | Room v2: token warna landing dipakai di room; sinkronisasi track CC YouTube dihapus (guest memakai subtitle upload). |
+| 0.8 | 2026-12-07 | Room publik/privat, wizard nama + akses, satu room aktif per host, expiry 24 jam bergulir, 404 ramah. |
