@@ -9,6 +9,8 @@ test('dashboard upload fills create-room form and starts room with local file', 
   await page.getByLabel('Password').fill('ArWatcherDemo2026!');
   await page.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(page).toHaveURL('/dashboard');
+  await page.getByLabel('Nama room').fill('Room Upload E2E');
+  await page.getByRole('button', { name: 'Lanjut atur video' }).click();
 
   const uploadResponse = page.waitForResponse((response) =>
     response.url().includes('/api/media/upload'),
@@ -19,7 +21,7 @@ test('dashboard upload fills create-room form and starts room with local file', 
   await expect(page.getByText(/File siap:/)).toBeVisible();
   await expect(page.getByLabel('URL Video')).toHaveValue(/\/api\/media\/[a-f0-9-]+\.mp4$/);
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: /Buat Room/i }).click();
+  await page.getByRole('button', { name: /Buat room/i }).click();
   await expect(page).toHaveURL(/\/room\/[A-Z0-9]{6}/);
   await expect(page.locator('video')).toHaveAttribute('src', /\/api\/media\/[a-f0-9-]+\.mp4$/);
 

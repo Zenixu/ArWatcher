@@ -6,13 +6,19 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   const hostPage = await hostContext.newPage();
   const guestPage = await guestContext.newPage();
 
-  await hostPage.goto('/login');
-  await hostPage.getByRole('button', { name: 'Isi Host Demo' }).click();
-  await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
+  // Unique host per run: the demo host may still hold a room from a previous run.
+  const email = `notify-${Date.now()}@example.test`;
+  await hostPage.goto('/login?mode=register');
+  await hostPage.getByLabel('Nama tampilan').fill('Notifier');
+  await hostPage.getByLabel('Email').fill(email);
+  await hostPage.getByLabel('Password').fill('ArWatcherDemo2026!');
+  await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await hostPage.getByLabel('Nama room').fill('Room Notif E2E');
+  await hostPage.getByRole('button', { name: 'Lanjut atur video' }).click();
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
   await hostPage.getByRole('checkbox').check();
-  await hostPage.getByRole('button', { name: /Buat Room/i }).click();
+  await hostPage.getByRole('button', { name: /Buat room/i }).click();
   await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomCode = hostPage.url().split('/').pop()!;
 
@@ -32,8 +38,8 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await expect(guestPage.getByText('Pesan notif E2E')).toBeVisible({ timeout: 5_000 });
   await expect(guestPage.getByRole('button', { name: /1 pesan belum dibaca/ })).toBeVisible();
 
-  // Tapping the toast opens the chat panel and clears the unread state.
-  await guestPage.getByText('Pesan notif E2E').click();
+  // The unread chat button opens the panel and clears the badge.
+  await guestPage.getByRole('button', { name: /1 pesan belum dibaca/ }).click();
   await expect(guestPage.getByRole('button', { name: 'Sembunyikan chat' })).toBeVisible();
   await expect(guestPage.getByText('Pesan notif E2E')).toBeVisible();
 

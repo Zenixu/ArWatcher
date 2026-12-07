@@ -25,9 +25,11 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
+  await hostPage.getByLabel('Nama room').fill('Room E2E Sinkron');
+  await hostPage.getByRole('button', { name: 'Lanjut atur video' }).click();
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
   await hostPage.getByRole('checkbox').check();
-  await hostPage.getByRole('button', { name: /Buat Room/i }).click();
+  await hostPage.getByRole('button', { name: /Buat room/i }).click();
 
   await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomUrl = hostPage.url();
