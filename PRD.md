@@ -148,7 +148,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 3. Aplikasi Android/iOS native.
 4. Transcode video untuk codec yang tidak didukung browser.
 
-File upload bersifat **sementara per sesi**: disimpan di folder lokal server (`LOCAL_UPLOAD_DIR`), dihapus saat room ditutup, video/subtitle diganti, atau setelah 24 jam (sweep saat start dan tiap jam).
+File upload bersifat **sementara per sesi**: disimpan di folder lokal server (`LOCAL_UPLOAD_DIR`), dihapus saat room ditutup, video/subtitle diganti, atau setelah 3 jam (sweep saat start dan tiap jam).
 
 ---
 
@@ -555,7 +555,7 @@ Batasan upload lokal:
 | Ukuran video maks | 3 GiB per file |
 | Ukuran subtitle maks | 2 MiB |
 | Ruang disk minimum | 2 GiB |
-| Retensi | 24 jam; dihapus saat room ditutup atau media diganti |
+| Retensi | 3 jam; dihapus saat room ditutup atau media diganti |
 | Rate limit | 10 upload / 10 menit / user |
 
 Catatan deploy: box kecil (mis. 20 GiB disk) tetap perlu dihitung untuk batas 3 GiB per file; pindahkan file ke object storage sebelum deploy publik bila upload dipakai ramai-ramai.
@@ -603,7 +603,7 @@ Tanggal lomba: 15 Januari 2027 pengumuman finalis, 18 Januari technical meeting,
 | Guest macet setelah host seek | Seek paksa menembus state buffering; `canplay` membersihkan buffering; ada regression test E2E. |
 | Guest autoplay diblokir | Tombol "Mulai ikut nonton" sekali. |
 | Socket putus / token 300 detik habis | Callback `auth` mengambil token baru tiap reconnect; host putus memicu auto-pause 5 detik. |
-| Disk server penuh karena upload | Batas per file, cek ruang disk, sweep 24 jam, hapus saat room ditutup/media diganti. |
+| Disk server penuh karena upload | Batas per file, cek ruang disk, sweep tiap jam (retensi 3 jam), hapus saat room ditutup/media diganti. |
 | Box deploy kecil (20 GiB) | Turunkan batas upload atau pakai object storage sebelum deploy publik. |
 | Test integrasi bergantung room seed | Room `DEMK42` bisa tertutup karena dipakai manual; `pnpm db:seed` memulihkan. Kandidat perbaikan: test membuat room sendiri. |
 | Kode dianggap bukan orisinal | Source ditulis sendiri. Referensi arsitektur umum (OpenTogetherTube, stremio-watch-together) dicantumkan transparan di `README.md`. |
