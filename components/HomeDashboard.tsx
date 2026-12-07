@@ -215,15 +215,31 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
 
           {user ? (
             <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-glass)] bg-[var(--bg-raised)] text-xs font-semibold text-secondary"
+              >
+                {user.displayName.trim().charAt(0).toUpperCase() || '?'}
+              </span>
               <div className="hidden text-right sm:block">
                 <p className="text-sm font-medium text-white">{user.displayName}</p>
                 <p className="text-xs text-muted">{user.email}</p>
               </div>
-              <Link href="/settings" aria-label="Pengaturan akun" className="btn-base btn-secondary w-11 px-0">
-                <Settings className="h-4 w-4" aria-hidden="true" />
+              <Link
+                href="/settings"
+                aria-label="Pengaturan akun"
+                className="btn-base btn-secondary h-11 w-11 px-0"
+              >
+                <Settings className="h-5 w-5" aria-hidden="true" />
               </Link>
-              <button type="button" onClick={handleLogout} className="btn-base btn-secondary w-11 px-0" title="Keluar">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Keluar"
+                className="btn-base btn-secondary h-11 w-11 px-0"
+                title="Keluar"
+              >
+                <LogOut className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
           ) : (

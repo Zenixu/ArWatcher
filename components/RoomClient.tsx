@@ -12,6 +12,7 @@ import {
   Power,
   Radio,
   Settings,
+  UserRound,
   Users,
   Wifi,
   WifiOff,
@@ -698,17 +699,19 @@ export function RoomClient({
               href="/settings"
               className="btn-base btn-secondary hidden h-11 w-11 px-0 sm:inline-flex"
               title="Akun"
+              aria-label="Pengaturan akun"
             >
-              <Settings className="h-4 w-4" aria-hidden="true" />
+              <UserRound className="h-4 w-4" aria-hidden="true" />
             </Link>
             {isHost && !readOnly && (
               <button
                 type="button"
                 onClick={() => socketRef.current?.emit('room:close')}
-                className="btn-base btn-danger hidden px-3 sm:inline-flex"
+                aria-label="Tutup Room"
+                className="btn-base btn-danger h-11 w-11 px-0 sm:w-auto sm:px-3"
               >
                 <Power className="h-4 w-4" aria-hidden="true" />
-                Tutup Room
+                <span className="hidden sm:inline">Tutup Room</span>
               </button>
             )}
           </div>
