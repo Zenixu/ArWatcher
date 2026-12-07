@@ -434,10 +434,16 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           <video
             ref={videoRef}
             src={mediaType === 'mp4' ? mediaUrl : undefined}
-            controls={isHost}
+            controls={false}
             playsInline
             preload="metadata"
             className="h-full w-full object-contain"
+            onClick={() => {
+              if (isHost) handleHostPlayToggle();
+            }}
+            onTimeUpdate={(event) => {
+              if (isHost) setPlaybackTimeSec(event.currentTarget.currentTime || 0);
+            }}
             onPlay={handleNativePlay}
             onPause={handleNativePause}
             onSeeked={handleNativeSeeked}
@@ -475,9 +481,13 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             </select>
           </div>
         )}
-        {mediaType === 'youtube' && isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b] px-6 pt-10 text-center">
-            {mediaTitle && <p className="line-clamp-2 text-sm font-semibold text-white">{mediaTitle}</p>}
+        {isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#02050b]/90 px-6 pt-10 text-center backdrop-blur-sm">
+            {mediaTitle && (
+              <p className="line-clamp-2 hidden text-sm font-semibold text-white sm:block">
+                {mediaTitle}
+              </p>
+            )}
             <button
               type="button"
               onClick={handleHostPlayToggle}
@@ -486,22 +496,24 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               <Play className="h-4 w-4" aria-hidden="true" />
               Putar bareng
             </button>
-            <p className="text-xs text-muted">Kontrol play dan seek ada di bawah saat diputar.</p>
+            <p className="hidden text-xs text-muted sm:block">
+              Kontrol play dan seek ada di bawah saat diputar.
+            </p>
           </div>
         )}
 
-        {mediaType === 'youtube' && isHost && !readOnly && overlayControlsVisible && (
-          <>
-            <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 px-3 py-2 shadow-lg backdrop-blur-xl">
+        {isHost && !readOnly && overlayControlsVisible && (
+          <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-2 pt-10 pb-1 sm:px-3">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleHostPlayToggle}
                 aria-label={ytPlaying ? 'Jeda video' : 'Putar video'}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
               >
-                {ytPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                {ytPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
-              <span className="mono shrink-0 text-[11px] text-secondary">
+              <span className="mono shrink-0 text-[11px] font-medium text-white/90 tabular-nums">
                 {formatPlaybackTime(playbackTimeSec, durationSec)}
               </span>
               <input
@@ -510,20 +522,46 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 max={durationSec || 1}
                 step={0.1}
                 value={Math.min(playbackTimeSec, durationSec || playbackTimeSec || 1)}
-                aria-label="Posisi video YouTube"
+                aria-label="Posisi video"
                 onChange={handleHostSeek}
-                className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--moment)]"
+                className="mx-1 h-1 min-w-0 flex-1 cursor-pointer accent-[var(--moment)]"
+              />
+              <button
+                type="button"
+                onClick={() => setLocalMuted((muted) => !muted)}
+                aria-label={localMuted ? 'Nyalakan suara' : 'Matikan suara'}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                {localMuted || localVolume === 0 ? (
+                  <VolumeX className="h-5 w-5" />
+                ) : (
+                  <Volume2 className="h-5 w-5" />
+                )}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={localVolume}
+                aria-label="Volume"
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  setLocalVolume(next);
+                  setLocalMuted(next === 0);
+                }}
+                className="hidden h-1 w-20 cursor-pointer accent-white sm:block"
               />
               <button
                 type="button"
                 onClick={handleToggleFullscreen}
                 aria-label={isFullscreen ? 'Keluar dari fullscreen' : 'Masuk fullscreen'}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
               >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
               </button>
             </div>
-          </>
+          </div>
         )}
 
         {showStatusHud && (
@@ -539,7 +577,11 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         )}
 
         {showStatusHud && durationSec > 0 && visibleMoments.length > 0 && (
-          <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 h-1 rounded-full bg-white/15">
+          <div
+            className={`pointer-events-none absolute right-3 left-3 z-20 h-1 rounded-full bg-white/15 ${
+              overlayControlsVisible ? 'bottom-16' : 'bottom-3'
+            }`}
+          >
             {visibleMoments.map((position, index) => (
               <span
                 key={`${position}-${index}`}
