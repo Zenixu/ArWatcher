@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Nama produk | ArWatcher |
-| Versi dokumen | 0.6 — Sinkron dengan implementasi dashboard, antrean, upload, dan pengaturan |
+| Versi dokumen | 0.7 — Room v2: glassmorphism, sinkronisasi track CC YouTube dihapus |
 | Tanggal | 2026-12-07 |
 | Kategori lomba | Web/Mobile Apps |
 | Tema karya | Sosial / Kehidupan Sehari-hari |
@@ -123,7 +123,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 12 | Indikator koneksi, clock sync, dan status "Mengikuti host". | Selesai |
 | 13 | **Antrean Tonton**: request guest, keputusan host (`Putar sekarang`/`Berikutnya`/`Tolak`), auto-advance saat video selesai. | Selesai |
 | 14 | **Upload lokal**: `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, subtitle `.vtt`/`.srt`; MKV/MOV di-remux ke MP4 tanpa transcode video. | Selesai |
-| 15 | Guest: volume lokal, fullscreen, resync, dan sinkronisasi track CC YouTube dari host. | Selesai |
+| 15 | Guest: volume lokal, fullscreen, resync, dan HUD auto-hide. | Selesai |
 | 16 | **Pengaturan akun**: profil, ukuran teks, ukuran subtitle, kurangi animasi, ganti password, cabut semua sesi. | Selesai |
 | 17 | **Pengaturan room**: judul, izin request guest, perpanjang masa aktif 24 jam. | Selesai |
 | 18 | **Dashboard** (`/dashboard`): buat room (URL/upload), gabung lewat kode, riwayat room. | Selesai |
@@ -302,7 +302,6 @@ Client → server:
 | `queue:next` | `{ requestId }` | Hanya host; tandai item `accepted` tanpa memutar sekarang |
 | `queue:advance` | – | Hanya host; putar item `accepted` berikutnya (dipicu saat video selesai) |
 | `subtitle:set` | `{ subtitleUrl }` | Hanya host; URL upload `.vtt` |
-| `caption:set` | `{ languageCode }` | Host memilih track CC YouTube; guest mengikuti |
 | `room:update` | `{ title?, allowRequests? }` | Hanya host; judul 2–60 karakter |
 | `room:extend` | – | Hanya host; `expiresAt += 24 jam` |
 | `member:kick` | `{ targetUserId }` | Hanya host; target bukan host |
@@ -315,7 +314,7 @@ Server → client:
 | Event | Payload |
 |---|---|
 | `clock:pong` | `{ t0, serverTime }` |
-| `room:state` | `{ room, members, messages, bookmarks, hostOnline, serverTime }`; `room` memuat `title`, `allowRequests`, `mediaUrl`, `mediaType`, `subtitleUrl`, `captionLanguageCode`, `queue`, `positionSec`, `expiresAt` |
+| `room:state` | `{ room, members, messages, bookmarks, hostOnline, serverTime }`; `room` memuat `title`, `allowRequests`, `mediaUrl`, `mediaType`, `subtitleUrl`, `queue`, `positionSec`, `expiresAt` |
 | `sync:state` | `{ action: "play"\|"pause"\|"seek"\|"heartbeat", isPlaying, positionSec, serverTime, hostId }` |
 | `sync:ack` | `{ action, serverTime }` |
 | `chat:new` | `{ message }` |
@@ -328,7 +327,6 @@ Server → client:
 | `media:request:resolved` | `{ requestId, accepted }` |
 | `media:changed` | `{ mediaUrl, mediaType, by, removedMediaUrl }` |
 | `subtitle:changed` | `{ subtitleUrl, by }` |
-| `caption:changed` | `{ languageCode }` |
 | `room:settings` | `{ title, allowRequests }` |
 | `room:extended` | `{ expiresAt }` |
 | `room:host_status` | `{ online, autoPaused }` |
@@ -492,7 +490,7 @@ Versi aktual di `package.json` (7 Des 2026):
 Strategi pengujian:
 
 - Unit: Vitest untuk `lib/sync.ts` (NTP offset + drift) dan `lib/validation.ts`.
-- Integrasi socket: `socket.io-client` terhadap socket server lokal (auth, idempotensi join, otorisasi, broadcast, caption).
+- Integrasi socket: `socket.io-client` terhadap socket server lokal (auth, idempotensi join, otorisasi, broadcast).
 - E2E: Playwright memakai MP4 lokal (`/demo/sample.mp4`) agar deterministik tanpa internet, plus CDP network throttling. Tiga alur: sinkronisasi host/guest + chat + momen, upload dashboard → room, dan notifikasi chat saat panel tertutup.
 - Tidak memakai supertest untuk Route Handler Next.js.
 
@@ -634,3 +632,4 @@ Belum diverifikasi:
 |---|---|---|
 | 0.5 | 2026-11-29 | Revisi antrean tonton, pengaturan akun & room, upload lokal. |
 | 0.6 | 2026-12-07 | Sinkron dengan implementasi: dashboard, landing, rute media/membership/user, event socket lengkap, aturan buffering guest, notifikasi chat, batas upload, koreksi stack & cara menjalankan. |
+| 0.7 | 2026-12-07 | Room v2: token warna landing dipakai di room; sinkronisasi track CC YouTube dihapus (guest memakai subtitle upload). |
