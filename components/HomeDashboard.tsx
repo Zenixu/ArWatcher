@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   PlusCircle,
+  Search,
   Settings,
   Trash2,
   Upload,
@@ -106,12 +107,34 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [publicLoading, setPublicLoading] = useState(true);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [joiningCode, setJoiningCode] = useState<string | null>(null);
+  const [publicQuery, setPublicQuery] = useState('');
+  const [historyQuery, setHistoryQuery] = useState('');
 
-  const visibleRooms = useMemo(
-    () => (filter === 'all' ? rooms : rooms.filter((room) => room.status === filter)),
-    [filter, rooms],
-  );
-  const shownRooms = showAllHistory ? visibleRooms : visibleRooms.slice(0, HISTORY_PAGE_SIZE);
+  const visibleRooms = useMemo(() => {
+    const byStatus = filter === 'all' ? rooms : rooms.filter((room) => room.status === filter);
+    const needle = historyQuery.trim().toLowerCase();
+    if (!needle) return byStatus;
+    return byStatus.filter(
+      (room) =>
+        room.code.toLowerCase().includes(needle) ||
+        (room.title ?? '').toLowerCase().includes(needle) ||
+        room.hostName.toLowerCase().includes(needle),
+    );
+  }, [filter, historyQuery, rooms]);
+  const filteredPublicRooms = useMemo(() => {
+    const needle = publicQuery.trim().toLowerCase();
+    if (!needle) return publicRooms;
+    return publicRooms.filter(
+      (room) =>
+        room.code.toLowerCase().includes(needle) ||
+        (room.title ?? '').toLowerCase().includes(needle) ||
+        room.hostName.toLowerCase().includes(needle),
+    );
+  }, [publicQuery, publicRooms]);
+  const shownRooms =
+    showAllHistory || historyQuery.trim()
+      ? visibleRooms
+      : visibleRooms.slice(0, HISTORY_PAGE_SIZE);
   const activeHostedRoom = rooms.find((room) => room.role === 'host' && room.status === 'active');
 
   useEffect(() => {
@@ -631,13 +654,32 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           </section>
         </div>
 
-        <section id="room-publik" className="scroll-mt-20">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <section
+          id="room-publik"
+          className="panel-card scroll-mt-20 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Globe className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Room publik</h2>
-              <span className="text-xs text-[var(--text-muted)]">{publicRooms.length} room</span>
+              <span className="text-xs text-[var(--text-muted)]">
+                {filteredPublicRooms.length} room
+              </span>
             </div>
+          </div>
+          <div className="relative mt-3">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={publicQuery}
+              onChange={(event) => setPublicQuery(event.target.value)}
+              placeholder="Cari nama room, kode, atau host"
+              aria-label="Cari room publik"
+              className="field-base field-search"
+            />
           </div>
 
           {publicError && (
@@ -650,16 +692,18 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             <p className="border-y border-[var(--line-strong)] px-4 py-8 text-center text-sm text-[var(--text-muted)]">
               Memuat room publik…
             </p>
-          ) : publicRooms.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 border-y border-[var(--line-strong)] px-4 py-10 text-center">
+          ) : filteredPublicRooms.length === 0 ? (
+            <div className="surface-inset mt-3 flex flex-col items-center gap-2 rounded-xl px-4 py-8 text-center">
               <Globe className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
               <p className="text-sm text-[var(--text-secondary)]">
-                Belum ada room publik. Buat room dengan akses publik agar muncul di sini.
+                {publicQuery.trim()
+                  ? 'Tidak ada room publik yang cocok dengan pencarian.'
+                  : 'Belum ada room publik. Buat room dengan akses publik agar muncul di sini.'}
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-[var(--line-strong)] border-y border-[var(--line-strong)]">
-              {publicRooms.map((room) => (
+            <ul className="mt-3 max-h-80 divide-y divide-[var(--line-strong)] overflow-y-auto">
+              {filteredPublicRooms.map((room) => (
                 <li key={room.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -700,8 +744,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           )}
         </section>
 
-        <section>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <History className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Room terakhir</h2>
@@ -736,6 +780,23 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </div>
           </div>
 
+          <div className="relative mt-3">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={historyQuery}
+              onChange={(event) => {
+                setHistoryQuery(event.target.value);
+                setShowAllHistory(false);
+              }}
+              placeholder="Cari nama room, kode, atau host"
+              aria-label="Cari riwayat room"
+              className="field-base field-search"
+            />
+          </div>
           {historyError && (
             <div role="alert" className={`${errorBannerClass} mb-3`}>
               {historyError}
@@ -755,15 +816,17 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           )}
 
           {visibleRooms.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 border-y border-[var(--line-strong)] px-4 py-10 text-center">
+            <div className="surface-inset mt-3 flex flex-col items-center gap-2 rounded-xl px-4 py-8 text-center">
               <Film className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
               <p className="text-sm text-[var(--text-secondary)]">
-                Belum ada sesi di filter ini. Buat room untuk mulai nonton bersama.
+                {historyQuery.trim()
+                  ? 'Tidak ada room yang cocok dengan pencarian.'
+                  : 'Belum ada sesi di filter ini. Buat room untuk mulai nonton bersama.'}
               </p>
             </div>
           ) : (
             <>
-              <ul className="divide-y divide-[var(--line-strong)] border-y border-[var(--line-strong)]">
+              <ul className="mt-3 max-h-[520px] divide-y divide-[var(--line-strong)] overflow-y-auto">
                 {shownRooms.map((room) => {
                   const confirming = confirmDeleteCode === room.code;
                   const deleting = deletingCode === room.code;
@@ -791,8 +854,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                           </span>
                         </div>
                         <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                          {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·
-                          Host: {room.hostName} · {room.bookmarkCount} momen
+                          {room.role === 'host' ? 'Host' : 'Tamu'} · {room.mediaType.toUpperCase()} ·{' '}
+                          {room.hostName} · {room.bookmarkCount} momen
                           {room.status === 'active'
                             ? ` · berakhir ${new Date(room.expiresAt).toLocaleString('id-ID', {
                                 dateStyle: 'short',

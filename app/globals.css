@@ -275,6 +275,11 @@ input, select, textarea {
   font-size: 0.875rem;
 }
 
+/* Search fields need room for the leading icon; .field-base padding wins over pl-* utilities. */
+.field-search {
+  padding-left: 2.5rem;
+}
+
 .field-base::placeholder {
   color: var(--text-muted);
 }
