@@ -64,9 +64,11 @@ const monoStyle = {
   fontFamily: 'var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
 } as const;
 
+// Content stays visible before hydration; only a small offset animates in.
+// Fading from opacity 0 leaves the landing blank on slow/dev loads and with JS off.
 const reveal = {
-  initial: { opacity: 0, y: 12 },
-  whileInView: { opacity: 1, y: 0 },
+  initial: { y: 12 },
+  whileInView: { y: 0 },
   viewport: { once: true, amount: 0.3 },
   transition: { type: 'spring' as const, stiffness: 120, damping: 20 },
 };
