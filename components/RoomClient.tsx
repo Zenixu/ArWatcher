@@ -342,13 +342,18 @@ export function RoomClient({
       setSyncLabel(payload.accepted ? 'Request diterima host' : 'Request ditolak host');
     });
 
-    socket.on('media:changed', (payload: { mediaUrl: string; mediaType: 'youtube' | 'mp4' | 'hls'; by: string }) => {
+    socket.on('media:changed', (payload: { mediaUrl: string; mediaType: 'youtube' | 'mp4' | 'hls'; by: string; removedMediaUrl?: string | null }) => {
       setMediaUrl(payload.mediaUrl);
       setMediaType(payload.mediaType);
-      setLibrary((prev) => [
-        ...prev.filter((item) => item.url !== payload.mediaUrl),
-        { id: `media-${Date.now()}`, url: payload.mediaUrl, label: mediaLabel(payload.mediaUrl), type: payload.mediaType },
-      ]);
+      setLibrary((prev) => {
+        const kept = payload.removedMediaUrl
+          ? prev.filter((item) => item.url !== payload.removedMediaUrl)
+          : prev;
+        return [
+          ...kept.filter((item) => item.url !== payload.mediaUrl),
+          { id: `media-${Date.now()}`, url: payload.mediaUrl, label: mediaLabel(payload.mediaUrl), type: payload.mediaType },
+        ];
+      });
       setIsPlaying(false);
       playerRef.current?.pause();
       playerRef.current?.seekTo(0);
@@ -745,66 +750,6 @@ export function RoomClient({
           </div>
         )}
 
-        {settingsOpen && !readOnly && (
-          <section className="glass-panel rounded-[20px] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-white">Pengaturan Room</h2>
-              <p className="text-[11px] text-muted">
-                Berlaku sampai {new Date(expiresAt).toLocaleString('id-ID')}
-              </p>
-            </div>
-
-            {isHost ? (
-              <>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="text-xs font-medium text-secondary">Judul room</span>
-                    <input
-                      type="text"
-                      value={settingsTitle}
-                      maxLength={60}
-                      onChange={(event) => setSettingsTitle(event.target.value)}
-                      aria-label="Judul room"
-                      className="field-base mt-1"
-                    />
-                  </label>
-                  <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--line-subtle)] bg-[rgb(2_6_23_/_72%)] px-3 text-xs text-secondary">
-                    <input
-                      type="checkbox"
-                      checked={allowRequests}
-                      onChange={(event) => setAllowRequests(event.target.checked)}
-                      aria-label="Izinkan request guest"
-                      className="h-5 w-5 accent-[var(--moment)]"
-                    />
-                    Izinkan request tonton dari guest
-                  </label>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={saveRoomSettings}
-                    disabled={settingsTitle.trim().length < 2}
-                    className="btn-base btn-primary"
-                  >
-                    Simpan pengaturan
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => socketRef.current?.emit('room:extend')}
-                    className="btn-base btn-secondary"
-                  >
-                    Perpanjang 24 jam
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-2 text-xs text-secondary">
-                {roomTitle || 'Room tanpa judul'} · Request guest {allowRequests ? 'diizinkan' : 'dinonaktifkan'}.
-              </p>
-            )}
-          </section>
-        )}
-
         <div className="grid gap-4 pb-24 lg:grid-cols-3 lg:pb-0">
           <div className="space-y-4 lg:col-span-2">
             <VideoPlayer
@@ -958,6 +903,81 @@ export function RoomClient({
           );
         })}
       </nav>
+
+      {settingsOpen && !readOnly && (
+        <section
+          role="dialog"
+          aria-label="Pengaturan Room"
+          className="glass-float fixed inset-x-4 bottom-20 z-50 max-h-[70vh] overflow-y-auto rounded-[20px] p-4 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:max-h-[calc(100vh-8rem)] sm:w-[420px] sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Pengaturan Room</h2>
+              <p className="mt-0.5 text-[11px] text-muted">
+                Berlaku sampai {new Date(expiresAt).toLocaleString('id-ID')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              aria-label="Tutup pengaturan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line-glass)] text-secondary transition-colors hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {isHost ? (
+            <>
+              <div className="mt-4 space-y-3">
+                <label className="block">
+                  <span className="text-xs font-medium text-secondary">Judul room</span>
+                  <input
+                    type="text"
+                    value={settingsTitle}
+                    maxLength={60}
+                    onChange={(event) => setSettingsTitle(event.target.value)}
+                    aria-label="Judul room"
+                    className="field-base mt-1"
+                  />
+                </label>
+                <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--line-subtle)] bg-[rgb(2_6_23_/_72%)] px-3 text-xs text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={allowRequests}
+                    onChange={(event) => setAllowRequests(event.target.checked)}
+                    aria-label="Izinkan request guest"
+                    className="h-5 w-5 accent-[var(--moment)]"
+                  />
+                  Izinkan request tonton dari guest
+                </label>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={saveRoomSettings}
+                  disabled={settingsTitle.trim().length < 2}
+                  className="btn-base btn-primary"
+                >
+                  Simpan pengaturan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => socketRef.current?.emit('room:extend')}
+                  className="btn-base btn-secondary"
+                >
+                  Perpanjang 24 jam
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-secondary">
+              {roomTitle || 'Room tanpa judul'} · Request guest{' '}
+              {allowRequests ? 'diizinkan' : 'dinonaktifkan'}.
+            </p>
+          )}
+        </section>
+      )}
 
       {chatOpen && (
         <>

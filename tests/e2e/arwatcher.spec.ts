@@ -33,8 +33,9 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   const roomUrl = hostPage.url();
   const roomCode = roomUrl.split('/').pop()!;
 
-  // 2. Guest logs in and joins the created room.
-  await guestPage.goto('/login');
+  // 2. Guest logs in and joins the created room. Throttled network delays hydration,
+  // so wait for it before clicking or the demo-fill handler is not attached yet.
+  await guestPage.goto('/login', { waitUntil: 'networkidle' });
   await guestPage.getByRole('button', { name: 'Isi Guest Demo' }).click();
   await guestPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
   await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });

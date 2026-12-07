@@ -101,16 +101,25 @@ async function changeRoomMedia(
     },
   });
 
-  // Replaced uploads are session-scoped; keep only the file still in use.
-  if (previousMediaUrl !== room.mediaUrl) {
-    await deleteUploadsByUrl([previousMediaUrl]);
+  // Replaced uploads are session-scoped; drop the file and any queue/library entry pointing at it.
+  const removedUploadUrl =
+    previousMediaUrl !== room.mediaUrl && previousMediaUrl.startsWith('/api/media/')
+      ? previousMediaUrl
+      : null;
+  if (removedUploadUrl) {
+    await deleteUploadsByUrl([removedUploadUrl]);
+    room.queue = room.queue.filter((item) => item.mediaUrl !== removedUploadUrl);
   }
 
   io.to(room.code).emit('media:changed', {
     mediaUrl: room.mediaUrl,
     mediaType: room.mediaType,
     by: user.displayName,
+    removedMediaUrl: removedUploadUrl,
   });
+  if (removedUploadUrl) {
+    io.to(room.code).emit('queue:update', { queue: room.queue });
+  }
   io.to(room.code).emit('caption:changed', { languageCode: null });
   return true;
 }
