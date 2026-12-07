@@ -1,9 +1,41 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { Readable } from 'node:stream';
 import { resolveUploadPath } from '@/lib/local-media';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+/**
+ * Streams a file to the response without crashing when the client aborts.
+ *
+ * A video element aborts its request when the host swaps media or seeks away.
+ * The raw Node-to-Web adapter throws "Controller is already closed" in that case,
+ * so enqueue only while the consumer has not cancelled.
+ *
+ * @param filePath Absolute path of the file to serve.
+ * @param range Optional inclusive byte range for a partial (206) response.
+ * @returns Web stream that destroys the file stream on cancel.
+ */
+function toSafeWebStream(filePath: string, range?: { start: number; end: number }): ReadableStream {
+  const stream = createReadStream(filePath, range);
+  let cancelled = false;
+  return new ReadableStream({
+    start(controller) {
+      stream.on('data', (chunk) => {
+        if (!cancelled) controller.enqueue(chunk);
+      });
+      stream.on('end', () => {
+        if (!cancelled) controller.close();
+      });
+      stream.on('error', () => {
+        if (!cancelled) controller.error(new Error('Media stream failed'));
+      });
+    },
+    cancel() {
+      cancelled = true;
+      stream.destroy();
+    },
+  });
+}
 
 /**
  * Serves a locally uploaded file with byte-range support so video seeking works.
@@ -38,7 +70,7 @@ export async function GET(request: Request, context: RouteContext) {
 
   if (!range) {
     headers['Content-Length'] = String(fileStat.size);
-    return new Response(Readable.toWeb(createReadStream(filePath)) as ReadableStream, { headers });
+    return new Response(toSafeWebStream(filePath), { headers });
   }
 
   const match = range.match(/bytes=(\d*)-(\d*)/);
@@ -53,7 +85,5 @@ export async function GET(request: Request, context: RouteContext) {
   const safeEnd = Math.min(end, fileStat.size - 1);
   headers['Content-Range'] = `bytes ${start}-${safeEnd}/${fileStat.size}`;
   headers['Content-Length'] = String(safeEnd - start + 1);
-  const stream = createReadStream(filePath, { start, end: safeEnd });
-
-  return new Response(Readable.toWeb(stream) as ReadableStream, { status: 206, headers });
+  return new Response(toSafeWebStream(filePath, { start, end: safeEnd }), { status: 206, headers });
 }
