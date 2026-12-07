@@ -3,6 +3,7 @@ import {
   DB_PERSIST_DEBOUNCE_MS,
   HOST_DISCONNECT_GRACE_MS,
   MESSAGES_PAGE_SIZE,
+  ROOM_EXPIRY_HOURS,
 } from '../lib/constants';
 import { prisma } from '../lib/db';
 import { deleteUploadsByUrl } from '../lib/local-media';
@@ -196,6 +197,15 @@ export async function handleRoomJoin(
     return;
   }
 
+  // A room lives 24h after the last visit, not 24h after creation.
+  const renewedExpiry = new Date(Date.now() + ROOM_EXPIRY_HOURS * 60 * 60 * 1000);
+  if (renewedExpiry.getTime() > room.expiresAt.getTime()) {
+    room.expiresAt = renewedExpiry;
+    void prisma.room
+      .update({ where: { id: room.roomId }, data: { expiresAt: renewedExpiry } })
+      .catch(() => undefined);
+  }
+
   // Enforce single active tab per user inside a room: latest socket wins.
   const existing = room.onlineUsers.get(user.userId);
   if (existing && existing.socketId !== socket.id) {
@@ -359,6 +369,15 @@ export async function handleSocketLeave(io: Server, socket: Socket): Promise<voi
 
   room.onlineUsers.delete(user.userId);
   io.to(room.code).emit('presence:update', { members: serializeOnlineMembers(room) });
+
+  // Empty room keeps its 24h window so it can be reopened later the same day.
+  if (room.onlineUsers.size === 0 && room.status === 'active') {
+    const renewedExpiry = new Date(Date.now() + ROOM_EXPIRY_HOURS * 60 * 60 * 1000);
+    room.expiresAt = renewedExpiry;
+    void prisma.room
+      .update({ where: { id: room.roomId }, data: { expiresAt: renewedExpiry } })
+      .catch(() => undefined);
+  }
 
   if (user.userId === room.hostId && room.status === 'active') {
     room.hostOnline = false;

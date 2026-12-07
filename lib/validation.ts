@@ -64,7 +64,14 @@ export const roomSettingsSchema = z.object({
   allowRequests: z.boolean().optional(),
 });
 
+export const roomVisibilitySchema = z.enum(['private', 'public']);
 export const createRoomSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(2, 'Nama room minimal 2 karakter')
+    .max(60, 'Nama room maksimal 60 karakter'),
+  visibility: roomVisibilitySchema,
   mediaUrl: z.string().trim().min(1, 'URL video wajib diisi').max(2048),
   legalConfirmed: z.literal(true, {
     error: 'Konfirmasi legalitas sumber video wajib dicentang',

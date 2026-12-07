@@ -3,6 +3,8 @@ import { hashPassword } from '../lib/password';
 
 const DEMO_HOST_EMAIL = 'demo@arwatcher.local';
 const DEMO_GUEST_EMAIL = 'guest@arwatcher.local';
+// The demo room has its own host so demo@ stays free to create a room (one active room per host).
+const DEMO_ROOM_HOST_EMAIL = 'room@arwatcher.local';
 const DEMO_PASSWORD = 'ArWatcherDemo2026!';
 const DEMO_ROOM_CODE = 'DEMK42';
 const DEMO_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
@@ -21,6 +23,16 @@ async function main(): Promise<void> {
     },
   });
 
+  const roomHostUser = await prisma.user.upsert({
+    where: { email: DEMO_ROOM_HOST_EMAIL },
+    update: { displayName: 'Dimas (Room Demo)' },
+    create: {
+      email: DEMO_ROOM_HOST_EMAIL,
+      passwordHash,
+      displayName: 'Dimas (Room Demo)',
+    },
+  });
+
   const guestUser = await prisma.user.upsert({
     where: { email: DEMO_GUEST_EMAIL },
     update: { displayName: 'Rani (Guest)' },
@@ -35,6 +47,9 @@ async function main(): Promise<void> {
   const demoRoom = await prisma.room.upsert({
     where: { code: DEMO_ROOM_CODE },
     update: {
+      hostId: roomHostUser.id,
+      title: 'Room Demo Publik',
+      visibility: 'public',
       status: 'active',
       mediaUrl: demoMediaUrl,
       mediaType: 'mp4',
@@ -42,7 +57,9 @@ async function main(): Promise<void> {
     },
     create: {
       code: DEMO_ROOM_CODE,
-      hostId: hostUser.id,
+      hostId: roomHostUser.id,
+      title: 'Room Demo Publik',
+      visibility: 'public',
       mediaUrl: demoMediaUrl,
       mediaType: 'mp4',
       isPlaying: false,
@@ -52,10 +69,23 @@ async function main(): Promise<void> {
     },
   });
 
+  // demo@ is a sandbox host: close leftovers so the next demo or test can create a room.
+  await prisma.room.updateMany({
+    where: { hostId: hostUser.id, status: 'active' },
+    data: { status: 'closed', isPlaying: false },
+  });
+
+  await prisma.roomMember.upsert({
+    where: { roomId_userId: { roomId: demoRoom.id, userId: roomHostUser.id } },
+    update: { role: 'host', kickedAt: null, isMuted: false },
+    create: { roomId: demoRoom.id, userId: roomHostUser.id, role: 'host' },
+  });
+
+  // demo@ can still open the demo room as a guest while it hosts its own rooms.
   await prisma.roomMember.upsert({
     where: { roomId_userId: { roomId: demoRoom.id, userId: hostUser.id } },
-    update: { role: 'host', kickedAt: null, isMuted: false },
-    create: { roomId: demoRoom.id, userId: hostUser.id, role: 'host' },
+    update: { role: 'guest', kickedAt: null, isMuted: false },
+    create: { roomId: demoRoom.id, userId: hostUser.id, role: 'guest' },
   });
 
   await prisma.roomMember.upsert({
@@ -70,7 +100,7 @@ async function main(): Promise<void> {
       data: [
         {
           roomId: demoRoom.id,
-          userId: hostUser.id,
+          userId: roomHostUser.id,
           body: 'Selamat datang di room demo DEMK42! Gunakan Tandai Momen untuk mencatat detik penting.',
         },
         {
@@ -88,7 +118,7 @@ async function main(): Promise<void> {
       data: [
         {
           roomId: demoRoom.id,
-          userId: hostUser.id,
+          userId: roomHostUser.id,
           positionSec: 5,
           note: 'Pembukaan adegan Big Buck Bunny (CC-BY 3.0)',
         },
@@ -102,7 +132,9 @@ async function main(): Promise<void> {
     });
   }
 
-  console.info(`Seed complete: room ${DEMO_ROOM_CODE}, host ${DEMO_HOST_EMAIL}, guest ${DEMO_GUEST_EMAIL}`);
+  console.info(
+    `Seed complete: room ${DEMO_ROOM_CODE}, room host ${DEMO_ROOM_HOST_EMAIL}, demo ${DEMO_HOST_EMAIL}, guest ${DEMO_GUEST_EMAIL}`,
+  );
 }
 
 main()

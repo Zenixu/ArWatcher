@@ -18,6 +18,11 @@ enum RoomStatus {
   closed
 }
 
+enum RoomVisibility {
+  private
+  public
+}
+
 enum MemberRole {
   host
   guest
@@ -44,6 +49,7 @@ model Room {
   hostId            String
   host              User         @relation("HostedRooms", fields: [hostId], references: [id], onDelete: Cascade)
   title             String?
+  visibility        RoomVisibility @default(private)
   allowRequests     Boolean      @default(true)
   mediaUrl          String
   mediaType         MediaType
@@ -60,6 +66,7 @@ model Room {
 
   @@index([hostId])
   @@index([status, expiresAt])
+  @@index([visibility, status, expiresAt])
 }
 
 model RoomMember {

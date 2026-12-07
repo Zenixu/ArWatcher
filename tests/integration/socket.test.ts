@@ -49,7 +49,7 @@ describe('Socket.io room sync & authorization integration', () => {
   });
 
   it('syncs host actions to guest, rejects guest sync:action, and measures broadcast latency', async () => {
-    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
+    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'room@arwatcher.local' } });
     const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
 
     const [hostToken, guestToken] = await Promise.all([
@@ -104,7 +104,7 @@ describe('Socket.io room sync & authorization integration', () => {
   });
 
   it('queues guest requests, auto-advances accepted media, and blocks guest media:set', async () => {
-    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
+    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'room@arwatcher.local' } });
     const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
     const code = generateRoomCode();
     const room = await prisma.room.create({

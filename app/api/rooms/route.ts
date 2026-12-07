@@ -48,6 +48,8 @@ export async function GET() {
 
   const rooms = memberships.map((m) => ({
     code: m.room.code,
+    title: m.room.title,
+    visibility: m.room.visibility,
     mediaType: m.room.mediaType,
     status: m.room.status,
     role: m.role,
@@ -63,15 +65,28 @@ export async function GET() {
 }
 
 /**
- * Creates a new private room, deriving mediaType purely on the server and enrolling creator as host.
+ * Creates a room, deriving mediaType on the server and enrolling the creator as host.
+ * One host may own only one active room at a time.
  *
- * @param request HTTP POST request with `{ mediaUrl, legalConfirmed }`.
- * @returns 201 `{ code, mediaType, expiresAt }` or 401/422 JSON error.
+ * @param request HTTP POST request with `{ title, visibility, mediaUrl, legalConfirmed }`.
+ * @returns 201 `{ code, title, visibility, mediaType, expiresAt }` or 401/409/422 JSON error.
  */
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return apiError(401, 'UNAUTHENTICATED', 'Silakan login terlebih dahulu');
+  }
+
+  const activeHosted = await prisma.room.findFirst({
+    where: { hostId: user.userId, status: 'active', expiresAt: { gt: new Date() } },
+    select: { code: true },
+  });
+  if (activeHosted) {
+    return apiError(
+      409,
+      'ACTIVE_ROOM_EXISTS',
+      `Kamu masih punya room aktif (${activeHosted.code}). Tutup sesi itu dulu sebelum membuat room baru.`,
+    );
   }
 
   let body: unknown;
@@ -104,6 +119,8 @@ export async function POST(request: Request) {
       data: {
         code,
         hostId: user.userId,
+        title: parsed.data.title,
+        visibility: parsed.data.visibility,
         mediaUrl: mediaCheck.data.mediaUrl,
         mediaType: mediaCheck.data.mediaType,
         expiresAt,
@@ -114,12 +131,14 @@ export async function POST(request: Request) {
           },
         },
       },
-      select: { code: true, mediaType: true, expiresAt: true },
+      select: { code: true, title: true, visibility: true, mediaType: true, expiresAt: true },
     });
 
     return NextResponse.json(
       {
         code: room.code,
+        title: room.title,
+        visibility: room.visibility,
         mediaType: room.mediaType,
         expiresAt: room.expiresAt.toISOString(),
       },
