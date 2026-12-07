@@ -2,24 +2,20 @@
 
 :root {
   color-scheme: dark;
-  --bg-void: #060914;
-  --bg-canvas: #0a1020;
-  --bg-raised: #111a2d;
-  --glass: rgb(20 30 51 / 72%);
-  --glass-strong: rgb(17 26 45 / 88%);
-  --line-subtle: rgb(226 232 240 / 10%);
-  --line-glass: rgb(255 255 255 / 16%);
-  --text-primary: #f8fafc;
+  --bg-void: #0d1526;
+  --bg-canvas: #0d1526;
+  --bg-raised: #16233a;
+  --glass: rgb(22 35 58 / 72%);
+  --glass-strong: rgb(13 21 38 / 88%);
+  --line-subtle: rgb(244 246 248 / 10%);
+  --line-glass: rgb(244 246 248 / 14%);
+  --text-primary: #f4f6f8;
   --text-secondary: #b8c4d9;
-  --text-muted: #77839b;
-  --sync: #7dd3fc;
-  --moment: #fbbf24;
+  --text-muted: #94a3b8;
+  --sync: #bfd9e8;
+  --moment: #e5322d;
   --success: #6ee7b7;
   --danger: #fda4af;
-  --page-glow:
-    radial-gradient(52rem 32rem at -10% -12%, rgb(96 165 250 / 14%), transparent 62%),
-    radial-gradient(42rem 28rem at 110% 8%, rgb(167 139 250 / 12%), transparent 60%),
-    radial-gradient(34rem 24rem at 50% 108%, rgb(14 165 233 / 8%), transparent 70%);
 }
 
 * {
@@ -32,10 +28,9 @@ html {
 
 body {
   min-height: 100vh;
-  background: var(--page-glow), var(--bg-void);
-  background-attachment: fixed;
+  background: var(--bg-void);
   color: var(--text-primary);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -45,8 +40,8 @@ h1, h2, h3 {
 }
 
 ::selection {
-  background: rgb(251 191 36 / 30%);
-  color: #fff7d6;
+  background: rgb(229 50 45 / 30%);
+  color: #fff;
 }
 
 :focus-visible {
@@ -92,7 +87,7 @@ input, select, textarea {
 }
 
 .ambient-soft {
-  background: linear-gradient(180deg, rgb(96 165 250 / 5%), transparent 34%), var(--bg-void);
+  background: var(--bg-void);
 }
 
 .glass-panel {
@@ -115,7 +110,7 @@ input, select, textarea {
  */
 /* Floating panels stay readable without hiding the player behind an opaque card. */
 .glass-float {
-  background: rgb(17 26 45 / 88%);
+  background: rgb(13 21 38 / 88%);
   border: 1px solid var(--line-glass);
   box-shadow: 0 24px 60px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 10%);
   backdrop-filter: blur(30px) saturate(150%);
@@ -130,7 +125,7 @@ input, select, textarea {
 }
 
 .surface-inset {
-  background: rgb(2 6 23 / 72%);
+  background: rgb(13 21 38 / 72%);
   border: 1px solid var(--line-subtle);
 }
 
@@ -183,11 +178,11 @@ input, select, textarea {
 
 .btn-primary {
   background: var(--moment);
-  color: #07111f;
+  color: #fff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #fcd34d;
+  background: #c92a26;
 }
 
 .btn-sync {
@@ -196,17 +191,17 @@ input, select, textarea {
 }
 
 .btn-sync:hover:not(:disabled) {
-  background: #bae6fd;
+  background: #d6e6f2;
 }
 
 .btn-secondary {
-  background: rgb(20 30 51 / 72%);
+  background: rgb(22 35 58 / 72%);
   border: 1px solid var(--line-glass);
   color: var(--text-primary);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: rgb(251 191 36 / 60%);
+  border-color: rgb(244 246 248 / 40%);
 }
 
 .btn-danger {
@@ -223,7 +218,7 @@ input, select, textarea {
   width: 100%;
   min-height: 44px;
   border-radius: 12px;
-  background: rgb(2 6 23 / 72%);
+  background: rgb(13 21 38 / 72%);
   border: 1px solid var(--line-subtle);
   padding: 0.625rem 0.875rem;
   color: var(--text-primary);
@@ -237,7 +232,7 @@ input, select, textarea {
 .field-base:focus {
   border-color: var(--sync);
   outline: none;
-  box-shadow: 0 0 0 2px rgb(125 211 252 / 25%);
+  box-shadow: 0 0 0 2px rgb(191 217 232 / 25%);
 }
 
 .field-base:disabled {
@@ -252,7 +247,7 @@ input, select, textarea {
     gap: 0.375rem;
     border-radius: 999px;
     border: 1px solid var(--line-glass);
-    background: rgb(17 26 45 / 80%);
+    background: rgb(22 35 58 / 80%);
     padding: 0.125rem 0.625rem;
     font-size: 0.6875rem;
     font-weight: 600;
@@ -261,14 +256,14 @@ input, select, textarea {
 }
 
 .chip-amber {
-  border-color: rgb(251 191 36 / 30%);
-  background: rgb(251 191 36 / 12%);
-  color: #fde68a;
+  border-color: rgb(229 50 45 / 30%);
+  background: rgb(229 50 45 / 12%);
+  color: #fca5a5;
 }
 
 .chip-sync {
-  border-color: rgb(125 211 252 / 30%);
-  background: rgb(125 211 252 / 12%);
+  border-color: rgb(191 217 232 / 30%);
+  background: rgb(191 217 232 / 12%);
   color: var(--sync);
 }
 
@@ -290,16 +285,16 @@ input, select, textarea {
   gap: 0.625rem;
   border-radius: 12px;
   border: 1px solid var(--line-subtle);
-  background: rgb(17 26 45 / 90%);
+  background: rgb(22 35 58 / 90%);
   padding: 0.625rem 0.875rem;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
 .status-banner-amber {
-  border-color: rgb(251 191 36 / 35%);
-  background: rgb(251 191 36 / 10%);
-  color: #fde68a;
+  border-color: rgb(229 50 45 / 35%);
+  background: rgb(229 50 45 / 10%);
+  color: #fca5a5;
 }
 
 .status-banner-danger {
@@ -315,7 +310,7 @@ input, select, textarea {
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -324,7 +319,7 @@ input, select, textarea {
 }
 
 .timeline-marker {
-  box-shadow: 0 0 8px rgb(251 191 36 / 70%);
+  box-shadow: 0 0 8px rgb(229 50 45 / 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {

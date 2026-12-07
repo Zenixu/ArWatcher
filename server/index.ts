@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
 import { prisma } from '../lib/db';
-import { CAPTION_LANGUAGE_PATTERN, LOCAL_UPLOAD_SWEEP_INTERVAL_MS, LOCAL_UPLOAD_TTL_MS, ROOM_EXPIRY_HOURS } from '../lib/constants';
+import { LOCAL_UPLOAD_SWEEP_INTERVAL_MS, LOCAL_UPLOAD_TTL_MS, ROOM_EXPIRY_HOURS } from '../lib/constants';
 import { deleteUploadsByUrl, sweepOldUploads } from '../lib/local-media';
 import { checkRateLimit } from '../lib/rate-limit';
 import type { SessionPayload } from '../lib/session';
@@ -85,7 +85,6 @@ async function changeRoomMedia(
   const previousMediaUrl = room.mediaUrl;
   room.mediaUrl = classified.data.mediaUrl;
   room.mediaType = classified.data.mediaType;
-  room.captionLanguageCode = null;
   room.isPlaying = false;
   room.positionSec = 0;
   room.positionUpdatedAtMs = nowMs;
@@ -120,7 +119,6 @@ async function changeRoomMedia(
   if (removedUploadUrl) {
     io.to(room.code).emit('queue:update', { queue: room.queue });
   }
-  io.to(room.code).emit('caption:changed', { languageCode: null });
   return true;
 }
 
@@ -457,21 +455,6 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
       subtitleUrl: room.subtitleUrl,
       by: user.displayName,
     });
-  });
-
-  socket.on('caption:set', (payload: { languageCode?: unknown }) => {
-    const roomCode = socket.data.roomCode as string | undefined;
-    const user = socket.data.user as SessionPayload | undefined;
-    const languageCode = payload?.languageCode;
-    if (!roomCode || !user) return;
-    if (languageCode !== null &&
-      (typeof languageCode !== 'string' || !CAPTION_LANGUAGE_PATTERN.test(languageCode))) return;
-
-    const room = getActiveRoom(roomCode);
-    if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
-
-    room.captionLanguageCode = languageCode as string | null;
-    io.to(room.code).emit('caption:changed', { languageCode: room.captionLanguageCode });
   });
 
   socket.on('room:update', async (payload: { title?: unknown; allowRequests?: unknown }) => {

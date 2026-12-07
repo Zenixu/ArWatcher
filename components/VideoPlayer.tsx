@@ -1,7 +1,7 @@
 'use client';
 
 import Hls from 'hls.js';
-import { AlertTriangle, Captions, Film, Maximize2, Minimize2, Pause, Play, RefreshCw, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Film, Maximize2, Minimize2, Pause, Play, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
@@ -14,7 +14,6 @@ import ReactPlayer from 'react-player';
 import {
   OVERLAY_CONTROLS_VISIBLE_MS,
   SEEK_NOTICE_VISIBLE_MS,
-  YOUTUBE_CAPTION_POLL_MS,
   YOUTUBE_END_THRESHOLD_SEC,
   YOUTUBE_SEEK_POLL_MS,
 } from '@/lib/constants';
@@ -33,7 +32,6 @@ type VideoPlayerProps = {
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
-  captionLanguageCode: string | null;
   mediaTitle: string | null;
   momentPositions: number[];
   connectionLost: boolean;
@@ -42,7 +40,6 @@ type VideoPlayerProps = {
   readOnly: boolean;
   isPlaying: boolean;
   onHostAction: (action: 'play' | 'pause' | 'seek', positionSec: number) => void;
-  onCaptionChange?: (languageCode: string | null) => void;
   onBufferingChange: (buffering: boolean) => void;
   onResyncClick: () => void;
   onMediaEnded: () => void;
@@ -54,7 +51,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       mediaUrl,
       mediaType,
       subtitleUrl,
-      captionLanguageCode,
       mediaTitle,
       momentPositions,
       connectionLost,
@@ -63,7 +59,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       readOnly,
       isPlaying,
       onHostAction,
-      onCaptionChange,
       onBufferingChange,
       onResyncClick,
       onMediaEnded,
@@ -255,51 +250,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       return () => clearInterval(interval);
     }, [durationSec, isHost, mediaType, mediaUrl, onHostAction, onMediaEnded, readOnly]);
 
-    // Mirror the host's YouTube caption track: there is no YT API event for a CC toggle.
-    useEffect(() => {
-      if (!isHost || readOnly || mediaType !== 'youtube' || !onCaptionChange) return;
-      let lastLanguage: string | null = null;
-
-      const interval = setInterval(() => {
-        const tracks = videoRef.current?.textTracks;
-        if (!tracks || tracks.length === 0) return;
-        const active = Array.from(tracks).find((track) => track.mode === 'showing');
-        const language = active?.language ?? null;
-        if (language !== lastLanguage) {
-          lastLanguage = language;
-          onCaptionChange(language);
-        }
-      }, YOUTUBE_CAPTION_POLL_MS);
-
-      return () => clearInterval(interval);
-    }, [isHost, mediaType, onCaptionChange, readOnly]);
-
-    // Guests cannot reach the YouTube CC control, so apply the host's language directly.
-    useEffect(() => {
-      if (isHost || readOnly || mediaType !== 'youtube') return;
-
-      const applyCaption = () => {
-        const tracks = videoRef.current?.textTracks;
-        if (!tracks || tracks.length === 0) return false;
-        let matched = false;
-        for (const track of Array.from(tracks)) {
-          const shouldShow = captionLanguageCode !== null && track.language === captionLanguageCode;
-          if (shouldShow) matched = true;
-          const nextMode = shouldShow ? 'showing' : 'disabled';
-          if (track.mode !== nextMode) track.mode = nextMode;
-        }
-        return captionLanguageCode === null || matched;
-      };
-
-      if (applyCaption()) return;
-      let attempts = 0;
-      const interval = setInterval(() => {
-        attempts += 1;
-        if (applyCaption() || attempts >= 20) clearInterval(interval);
-      }, YOUTUBE_CAPTION_POLL_MS);
-      return () => clearInterval(interval);
-    }, [captionLanguageCode, isHost, mediaType, mediaUrl, readOnly]);
-
     function handleWaiting() {
       setBuffering(true);
       onBufferingChange(true);
@@ -335,17 +285,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       el.currentTime = next;
       setPlaybackTimeSec(next);
       onHostAction('seek', next);
-    }
-
-    function handleCaptionCycle() {
-      const tracks = Array.from(videoRef.current?.textTracks ?? []);
-      if (tracks.length === 0 || !onCaptionChange) return;
-      const activeIndex = tracks.findIndex((track) => track.mode === 'showing');
-      const nextIndex = (activeIndex + 1) % (tracks.length + 1);
-      tracks.forEach((track, index) => {
-        track.mode = index === nextIndex ? 'showing' : 'disabled';
-      });
-      onCaptionChange(nextIndex === tracks.length ? null : tracks[nextIndex]?.language ?? null);
     }
 
     function handleNativePlay() {
@@ -484,13 +423,12 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               <Play className="h-4 w-4" aria-hidden="true" />
               Putar bareng
             </button>
-            <p className="text-xs text-muted">Kontrol play, seek, dan subtitle ada di bawah saat diputar.</p>
+            <p className="text-xs text-muted">Kontrol play dan seek ada di bawah saat diputar.</p>
           </div>
         )}
 
         {mediaType === 'youtube' && isHost && !readOnly && overlayControlsVisible && (
           <>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-[#02050b] to-transparent" />
             <div className="absolute right-3 bottom-3 left-3 z-30 flex items-center gap-2 rounded-xl border border-[var(--line-glass)] bg-[#02050b]/90 px-3 py-2 shadow-lg backdrop-blur-xl">
               <button
                 type="button"
@@ -513,15 +451,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 onChange={handleHostSeek}
                 className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--moment)]"
               />
-              <button
-                type="button"
-                onClick={handleCaptionCycle}
-                aria-label="Ganti subtitle"
-                aria-pressed={captionLanguageCode !== null}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:text-moment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sync"
-              >
-                <Captions className="h-4 w-4" aria-hidden="true" />
-              </button>
               <button
                 type="button"
                 onClick={handleToggleFullscreen}

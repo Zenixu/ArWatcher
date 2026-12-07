@@ -19,7 +19,6 @@ export type ActiveRoom = {
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
-  captionLanguageCode: string | null;
   status: 'active' | 'closed';
   expiresAt: Date;
   queue: MediaRequestItem[];
@@ -133,7 +132,6 @@ export async function getOrLoadActiveRoom(
     mediaUrl: dbRoom.mediaUrl,
     mediaType: dbRoom.mediaType,
     subtitleUrl: null,
-    captionLanguageCode: null,
     status: dbRoom.status,
     expiresAt: dbRoom.expiresAt,
     queue: [],
@@ -256,7 +254,6 @@ export async function handleRoomJoin(
     mediaUrl: room.mediaUrl,
     mediaType: room.mediaType,
     subtitleUrl: room.subtitleUrl,
-    captionLanguageCode: room.captionLanguageCode,
     status: room.status,
     queue: room.queue,
     isPlaying: room.isPlaying,

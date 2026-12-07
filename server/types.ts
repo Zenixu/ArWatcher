@@ -14,7 +14,6 @@ export type RoomStateSnapshot = {
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
-  captionLanguageCode: string | null;
   queue: MediaRequestItem[];
   status: 'active' | 'closed';
   isPlaying: boolean;

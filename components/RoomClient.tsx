@@ -110,7 +110,6 @@ export function RoomClient({
   const [mediaType, setMediaType] = useState(initialRoom.mediaType);
   const [mediaRequests, setMediaRequests] = useState<MediaRequestItem[]>([]);
   const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null);
-  const [captionLanguageCode, setCaptionLanguageCode] = useState<string | null>(null);
   const [library, setLibrary] = useState<MediaLibraryItem[]>([
     {
       id: 'initial',
@@ -231,10 +230,6 @@ export function RoomClient({
     }
   }, []);
 
-  const handleCaptionChange = useCallback((languageCode: string | null) => {
-    socketRef.current?.emit('caption:set', { languageCode });
-  }, []);
-
   useEffect(() => {
     if (readOnly) return;
 
@@ -294,7 +289,6 @@ export function RoomClient({
           expiresAt: string;
           subtitleUrl: string | null;
           queue: MediaRequestItem[];
-          captionLanguageCode: string | null;
         };
         members: PresenceMember[];
         messages: ChatMessageItem[];
@@ -314,7 +308,6 @@ export function RoomClient({
         setMediaUrl(payload.room.mediaUrl);
         setMediaType(payload.room.mediaType);
         setSubtitleUrl(payload.room.subtitleUrl);
-        setCaptionLanguageCode(payload.room.captionLanguageCode);
         setMediaRequests(payload.room.queue);
 
         void applySyncSnapshot({
@@ -379,10 +372,6 @@ export function RoomClient({
     socket.on('subtitle:changed', (payload: { subtitleUrl: string | null; by: string }) => {
       setSubtitleUrl(payload.subtitleUrl);
       setSyncLabel(`${payload.by} memperbarui subtitle lokal`);
-    });
-
-    socket.on('caption:changed', (payload: { languageCode: string | null }) => {
-      setCaptionLanguageCode(payload.languageCode);
     });
 
     socket.on('room:settings', (payload: { title: string | null; allowRequests: boolean }) => {
@@ -792,12 +781,10 @@ export function RoomClient({
               mediaUrl={mediaUrl}
               mediaType={mediaType}
               subtitleUrl={subtitleUrl}
-              captionLanguageCode={captionLanguageCode}
               mediaTitle={library.find((item) => item.url === mediaUrl)?.label ?? null}
               momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
               connectionLost={!hostOnline && !isHost && !readOnly}
               seekNotice={seekNotice}
-              onCaptionChange={handleCaptionChange}
               isHost={isHost}
               readOnly={readOnly}
               isPlaying={isPlaying}

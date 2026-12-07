@@ -12,10 +12,8 @@ export const HOST_DISCONNECT_GRACE_MS = 5000;
 export const CLOCK_SYNC_SAMPLE_COUNT = 5;
 export const CLOCK_SYNC_REFRESH_MS = 30_000;
 export const YOUTUBE_SEEK_POLL_MS = 500;
-export const YOUTUBE_CAPTION_POLL_MS = 1200;
 export const OVERLAY_CONTROLS_VISIBLE_MS = 3000;
 export const SEEK_NOTICE_VISIBLE_MS = 2600;
-export const CAPTION_LANGUAGE_PATTERN = /^[a-zA-Z0-9-]{2,12}$/;
 export const YOUTUBE_SEEK_THRESHOLD_SEC = 1.5;
 export const YOUTUBE_END_THRESHOLD_SEC = 1;
 

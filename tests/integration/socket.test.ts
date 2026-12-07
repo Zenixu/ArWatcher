@@ -103,46 +103,6 @@ describe('Socket.io room sync & authorization integration', () => {
     }
   });
 
-  it('broadcasts YouTube captions from the host and ignores guest changes', async () => {
-    const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
-    const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
-    const [hostToken, guestToken] = await Promise.all([
-      signSocketToken({ userId: hostUser.id, email: hostUser.email, displayName: hostUser.displayName, sessionVersion: hostUser.sessionVersion }),
-      signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName, sessionVersion: guestUser.sessionVersion }),
-    ]);
-
-    const hostSocket = await connectWithToken(hostToken);
-    const guestSocket = await connectWithToken(guestToken);
-
-    try {
-      const joined = Promise.all([
-        new Promise((resolve) => hostSocket.once('room:state', resolve)),
-        new Promise((resolve) => guestSocket.once('room:state', resolve)),
-      ]);
-      hostSocket.emit('room:join', { code: 'DEMK42' });
-      guestSocket.emit('room:join', { code: 'DEMK42' });
-      await joined;
-
-      const changed = new Promise((resolve) => guestSocket.once('caption:changed', resolve));
-      hostSocket.emit('caption:set', { languageCode: 'ja' });
-      expect(await changed).toEqual({ languageCode: 'ja' });
-
-      const reset = new Promise((resolve) => guestSocket.once('caption:changed', resolve));
-      hostSocket.emit('caption:set', { languageCode: null });
-      expect(await reset).toEqual({ languageCode: null });
-      await new Promise((resolve) => setTimeout(resolve, 200));
-
-      const guestAttempts: unknown[] = [];
-      hostSocket.on('caption:changed', (payload) => guestAttempts.push(payload));
-      guestSocket.emit('caption:set', { languageCode: 'en' });
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(guestAttempts).toEqual([]);
-    } finally {
-      hostSocket.disconnect();
-      guestSocket.disconnect();
-    }
-  });
-
   it('queues guest requests, auto-advances accepted media, and blocks guest media:set', async () => {
     const hostUser = await prisma.user.findUniqueOrThrow({ where: { email: 'demo@arwatcher.local' } });
     const guestUser = await prisma.user.findUniqueOrThrow({ where: { email: 'guest@arwatcher.local' } });
