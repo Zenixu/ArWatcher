@@ -359,6 +359,15 @@ input, select, textarea {
   color: var(--success);
 }
 
+.logo-mark-dark {
+  display: none;
+}
+[data-theme='light'] .logo-mark-light {
+  display: none;
+}
+[data-theme='light'] .logo-mark-dark {
+  display: inline-block;
+}
 .mono {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;

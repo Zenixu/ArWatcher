@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
+import { Logo } from '@/components/Logo';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { SessionPayload } from '@/lib/session';
@@ -287,9 +288,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
     >
       <header className="sticky top-0 z-40 border-b border-[var(--line-strong)] bg-[var(--bg-void)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/dashboard" className="flex items-baseline gap-2">
-            <span className="text-sm font-extrabold text-[var(--moment)]">AW/</span>
-            <span className="text-base font-extrabold tracking-tight">ArWatcher</span>
+          <Link href="/dashboard" aria-label="ArWatcher" className="inline-flex">
+            <Logo />
           </Link>
 
           {user ? (

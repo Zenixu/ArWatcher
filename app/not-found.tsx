@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Logo } from '@/components/Logo';
 
 /**
  * Branded catch-all 404 for unmatched routes, so a typo lands on a useful screen
@@ -10,7 +11,9 @@ export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--bg-void)] px-4 py-10 text-[var(--text-primary)]">
       <div className="w-full max-w-md rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-6 text-center">
-        <p className="text-xs font-extrabold tracking-[0.18em] text-[var(--moment)] uppercase">ArWatcher</p>
+        <div className="flex justify-center">
+          <Logo markClassName="h-7" wordmarkClassName="text-sm" />
+        </div>
         <p className="mt-4 text-4xl font-extrabold tracking-tight">404</p>
         <h1 className="mt-2 text-xl font-extrabold tracking-tight">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">

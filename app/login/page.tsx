@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Bookmark, Loader2, LogIn, MessageSquare, Play, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
+import { Logo } from '@/components/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
 
@@ -81,9 +82,8 @@ function BrandPanel() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,var(--moment-soft),transparent_55%),radial-gradient(circle_at_85%_85%,rgb(37_99_235_/_16%),transparent_55%)]"
       />
       <div className="relative">
-        <Link href="/" className="inline-flex items-center gap-2 text-lg font-extrabold tracking-tight">
-          <span className="text-[var(--moment)]">AW/</span>
-          ArWatcher
+        <Link href="/" aria-label="ArWatcher" className="inline-flex">
+          <Logo markClassName="h-8" wordmarkClassName="text-lg" />
         </Link>
         <h2 className="mt-12 max-w-md text-4xl leading-[1.05] font-extrabold tracking-tight">
           Nonton bareng, tetap di detik yang sama.
