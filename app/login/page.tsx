@@ -35,23 +35,30 @@ function GoogleIcon() {
   );
 }
 
+/** Human-readable reasons the OAuth callback can redirect back with. */
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  google_not_configured: 'Login Google belum dikonfigurasi di server.',
+  google_state: 'Sesi login Google kedaluwarsa. Coba lagi.',
+  google_token: 'Gagal memverifikasi akun Google. Coba lagi.',
+  google_profile: 'Akun Google tidak mengirim email terverifikasi.',
+};
+
 /**
- * Disabled OAuth placeholder. Never claims working social login.
+ * OAuth entry button; a plain link so the browser follows the server redirect.
  *
  * @param label Provider name shown on the button.
  * @param icon Provider SVG mark.
+ * @param href Server route that starts the OAuth flow.
  */
-function SocialProviderButton({ label, icon }: { label: string; icon: ReactNode }) {
+function SocialProviderButton({ label, icon, href }: { label: string; icon: ReactNode; href: string }) {
   return (
-    <button
-      type="button"
-      disabled
-      title="Segera hadir"
-      className="btn-base w-full cursor-not-allowed border border-[var(--line-subtle)] bg-[var(--bg-raised)] text-muted"
+    <a
+      href={href}
+      className="btn-base w-full border border-[var(--line-subtle)] bg-[var(--bg-raised)] text-white transition-colors hover:border-[var(--moment)]"
     >
       {icon}
       {label}
-    </button>
+    </a>
   );
 }
 
@@ -71,7 +78,10 @@ function LoginFormContent() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const oauthError = searchParams.get('error');
+  const [error, setError] = useState<string | null>(
+    oauthError ? (OAUTH_ERROR_MESSAGES[oauthError] ?? 'Login Google gagal') : null,
+  );
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -168,8 +178,11 @@ function LoginFormContent() {
           </div>
 
           <div className="mt-5">
-            <SocialProviderButton label="Google" icon={<GoogleIcon />} />
-            <p className="mt-2 text-center text-xs text-muted">Login Google segera tersedia.</p>
+            <SocialProviderButton
+              label="Lanjutkan dengan Google"
+              icon={<GoogleIcon />}
+              href={`/api/auth/google?next=${encodeURIComponent(nextPath)}`}
+            />
           </div>
 
           <div className="my-5 flex items-center gap-3">

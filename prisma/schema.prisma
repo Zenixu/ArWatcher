@@ -31,7 +31,9 @@ enum MemberRole {
 model User {
   id             String       @id @default(cuid())
   email          String       @unique
-  passwordHash   String
+  // Google-only accounts have no password; email/password accounts have no googleId.
+  passwordHash   String?
+  googleId       String?      @unique
   displayName    String
   sessionVersion Int          @default(0)
   preferences    Json         @default("{}")

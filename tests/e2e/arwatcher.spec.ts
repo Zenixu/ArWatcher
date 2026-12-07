@@ -21,6 +21,10 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
 
   // 1. Host logs in and creates a fresh room using /demo/sample.mp4.
   await hostPage.goto('/login');
+  await expect(hostPage.getByRole('link', { name: /Lanjutkan dengan Google/ })).toHaveAttribute(
+    'href',
+    '/api/auth/google?next=%2Fdashboard',
+  );
   await hostPage.getByRole('button', { name: 'Isi Host Demo' }).click();
   await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });

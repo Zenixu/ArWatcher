@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     select: { id: true, email: true, displayName: true, passwordHash: true, sessionVersion: true },
   });
 
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     return apiError(401, 'INVALID_CREDENTIALS', 'Email atau password salah');
   }
 

@@ -32,7 +32,11 @@ export async function POST(request: Request) {
     where: { id: session.userId },
     select: { passwordHash: true, sessionVersion: true },
   });
-  if (!user || !(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) {
+  if (!user) return apiError(401, 'UNAUTHENTICATED', 'Silakan login terlebih dahulu');
+  if (!user.passwordHash) {
+    return apiError(409, 'PASSWORD_NOT_SET', 'Akun ini login lewat Google dan belum punya password');
+  }
+  if (!(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) {
     return apiError(401, 'INVALID_PASSWORD', 'Password lama salah');
   }
 
