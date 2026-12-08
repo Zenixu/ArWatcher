@@ -32,7 +32,7 @@ function cardTexture(): THREE.CanvasTexture {
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, 252, 156);
     // Play triangle
-    ctx.fillStyle = '#E5322D';
+    ctx.fillStyle = '#26344D';
     ctx.beginPath();
     ctx.moveTo(112, 52);
     ctx.lineTo(112, 96);
@@ -42,7 +42,7 @@ function cardTexture(): THREE.CanvasTexture {
     // Timeline with moment markers
     ctx.fillStyle = '#26344D';
     ctx.fillRect(24, 128, 208, 6);
-    ctx.fillStyle = '#E5322D';
+    ctx.fillStyle = '#7f2b28';
     ctx.fillRect(24, 128, 118, 6);
     [70, 142, 196].forEach((x) => ctx.fillRect(x, 122, 4, 18));
   }
@@ -69,6 +69,8 @@ export default function HeroScene() {
     camera.position.set(0, 0.2, 11);
 
     const group = new THREE.Group();
+    // Nudge the whole composition right so the headline column stays clean.
+    group.position.x = 0.9;
     scene.add(group);
 
     const disposables: Array<{ dispose: () => void }> = [];
@@ -78,9 +80,9 @@ export default function HeroScene() {
     };
 
     // Two viewer nodes
-    const nodeGeo = track(new THREE.SphereGeometry(0.42, 32, 32));
-    const nodeMatA = track(new THREE.MeshBasicMaterial({ color: SYNC }));
-    const nodeMatB = track(new THREE.MeshBasicMaterial({ color: PAPER }));
+    const nodeGeo = track(new THREE.SphereGeometry(0.3, 32, 32));
+    const nodeMatA = track(new THREE.MeshBasicMaterial({ color: SYNC, transparent: true, opacity: 0.55 }));
+    const nodeMatB = track(new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0.55 }));
     const nodeA = new THREE.Mesh(nodeGeo, nodeMatA);
     const nodeB = new THREE.Mesh(nodeGeo, nodeMatB);
     nodeA.position.set(-3.4, 0.9, 0);
@@ -105,32 +107,19 @@ export default function HeroScene() {
     const pulse = new THREE.Mesh(pulseGeo, pulseMat);
     group.add(pulse);
 
-    // Floating play triangle in the middle
-    const triShape = new THREE.Shape();
-    triShape.moveTo(-0.55, -0.7);
-    triShape.lineTo(-0.55, 0.7);
-    triShape.lineTo(0.85, 0);
-    triShape.closePath();
-    const triGeo = track(
-      new THREE.ExtrudeGeometry(triShape, { depth: 0.22, bevelEnabled: false }),
-    );
-    const triMat = track(new THREE.MeshBasicMaterial({ color: RED }));
-    const play = new THREE.Mesh(triGeo, triMat);
-    play.position.set(-0.1, -0.55, 0.4);
-    group.add(play);
 
     // Floating video cards at different depths
     const texture = track(cardTexture());
     const cardGeo = track(new THREE.PlaneGeometry(2.3, 1.44));
     const cardMat = track(
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92 }),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.38 }),
     );
     const cards: THREE.Mesh[] = [];
     const cardLayout: Array<[number, number, number, number]> = [
-      [-4.7, -1.9, -0.8, 0.28],
-      [4.75, -1.75, -1.1, -0.3],
-      [-4.55, 2.2, -1.6, 0.18],
-      [4.6, 2.3, -1.8, -0.2],
+      [-5.5, -1.9, -0.8, 0.28],
+      [5.6, -1.75, -1.1, -0.3],
+      [-5.4, 2.2, -1.6, 0.18],
+      [5.5, 2.3, -1.8, -0.2],
     ];
     cardLayout.forEach(([x, y, z, rotY], i) => {
       const card = new THREE.Mesh(cardGeo, cardMat);
@@ -197,8 +186,6 @@ export default function HeroScene() {
       nodeA.position.y = 0.9 + Math.sin(t * 1.3) * 0.08;
       nodeB.position.y = 0.9 + Math.sin(t * 1.3 + Math.PI) * 0.08;
 
-      play.position.y = -0.55 + Math.sin(t * 1.6) * 0.12;
-      play.rotation.y = Math.sin(t * 0.8) * 0.22;
 
       cards.forEach((card) => {
         card.position.y =
