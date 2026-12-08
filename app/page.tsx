@@ -198,7 +198,10 @@ export default function LandingPage() {
 
       <main>
         <section className="relative overflow-hidden">
-          <HeroScene />
+          {/* Scene stays on the right half so the headline keeps a clean backdrop. */}
+          <div className="pointer-events-none absolute inset-0 hidden opacity-40 [mask-image:linear-gradient(to_right,transparent_0%,black_40%)] lg:block">
+            <HeroScene />
+          </div>
           <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 pt-14 pb-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:pt-20">
             <motion.div {...reveal}>
               <h1 className="max-w-[16ch] text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-6xl">
