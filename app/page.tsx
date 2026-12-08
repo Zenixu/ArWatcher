@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -15,6 +16,10 @@ import {
   Play,
   Users,
 } from 'lucide-react';
+
+// Decorative Three.js hero background, lazy-loaded so three.js stays
+// out of the first-load bundle and never blocks the hero content.
+const HeroScene = dynamic(() => import('@/components/HeroScene'), { ssr: false });
 
 const TOTAL_SEC = 1448; // 24:08
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I
@@ -192,172 +197,175 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-14 pb-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:pt-20">
-          <motion.div {...reveal}>
-            <h1 className="max-w-[16ch] text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-6xl">
-              Nonton bareng, tetap di detik yang sama.
-            </h1>
-            <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-[var(--text-secondary)]">
-              ArWatcher adalah room privat berkode enam karakter untuk nonton bersama. Host mengatur
-              play, pause, dan seek. Peserta mengikuti timeline yang sama, berdiskusi, lalu menandai
-              detik yang ingin dibahas.
-            </p>
+        <section className="relative overflow-hidden">
+          <HeroScene />
+          <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 pt-14 pb-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:pt-20">
+            <motion.div {...reveal}>
+              <h1 className="max-w-[16ch] text-[2.5rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-6xl">
+                Nonton bareng, tetap di detik yang sama.
+              </h1>
+              <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-[var(--text-secondary)]">
+                ArWatcher adalah room privat berkode enam karakter untuk nonton bersama. Host mengatur
+                play, pause, dan seek. Peserta mengikuti timeline yang sama, berdiskusi, lalu menandai
+                detik yang ingin dibahas.
+              </p>
 
-            <form onSubmit={joinRoom} className="mt-8" aria-label="Gabung room">
-              <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-sm font-bold">Kode room</label>
-                  <span className="text-xs text-[var(--text-muted)]">Tanpa 0/O/1/I</span>
+              <form onSubmit={joinRoom} className="mt-8" aria-label="Gabung room">
+                <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-sm font-bold">Kode room</label>
+                    <span className="text-xs text-[var(--text-muted)]">Tanpa 0/O/1/I</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="flex gap-1.5">
+                      {code.map((ch, i) => (
+                        <input
+                          key={i}
+                          ref={(el) => {
+                            codeRefs.current[i] = el;
+                          }}
+                          value={ch}
+                          onChange={(e) => setCodeAt(i, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Backspace' && !code[i] && i > 0) {
+                              codeRefs.current[i - 1]?.focus();
+                            }
+                          }}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            handleCodePaste(i, e.clipboardData.getData('text'));
+                          }}
+                          inputMode="text"
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          maxLength={1}
+                          aria-label={`Kode room karakter ${i + 1}`}
+                          className="h-11 w-10 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] text-center text-base font-bold text-[var(--text-primary)] uppercase focus:border-[var(--text-primary)] focus:outline-none"
+                          style={monoStyle}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--moment)] px-5 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
+                    >
+                      Gabung room
+                    </button>
+                  </div>
+                  {codeError ? (
+                    <p role="alert" className="mt-3 rounded-lg border border-[var(--moment)]/40 bg-[var(--moment-soft)] px-3 py-2 text-sm font-semibold">
+                      {codeError}
+                    </p>
+                  ) : null}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <div className="flex gap-1.5">
-                    {code.map((ch, i) => (
-                      <input
-                        key={i}
-                        ref={(el) => {
-                          codeRefs.current[i] = el;
-                        }}
-                        value={ch}
-                        onChange={(e) => setCodeAt(i, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Backspace' && !code[i] && i > 0) {
-                            codeRefs.current[i - 1]?.focus();
-                          }
-                        }}
-                        onPaste={(e) => {
-                          e.preventDefault();
-                          handleCodePaste(i, e.clipboardData.getData('text'));
-                        }}
-                        inputMode="text"
-                        autoCapitalize="characters"
-                        autoComplete="off"
-                        maxLength={1}
-                        aria-label={`Kode room karakter ${i + 1}`}
-                        className="h-11 w-10 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-void)] text-center text-base font-bold text-[var(--text-primary)] uppercase focus:border-[var(--text-primary)] focus:outline-none"
-                        style={monoStyle}
-                      />
-                    ))}
+              </form>
+
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 text-sm font-bold hover:border-[var(--line-strong)]"
+                >
+                  Buat room pertama
+                </Link>
+                <Link
+                  href="/login?next=/room/DEMK42"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Coba room demo
+                </Link>
+              </div>
+            </motion.div>
+
+            <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
+              <div className="overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)]">
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="text-xs font-bold text-[var(--text-secondary)]" style={monoStyle}>
+                    Room DEMK42
+                  </span>
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
+                    Sinkron
+                    <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" /> 6 peserta
+                    </span>
+                  </span>
+                </div>
+
+                <div className="relative aspect-video bg-[var(--bg-surface)]">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                    <Clapperboard className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+                    <p className="text-xl font-extrabold tracking-tight">Big Buck Bunny</p>
+                    <p className="text-sm text-[var(--text-muted)]">Klip demo · diputar di dalam room</p>
                   </div>
                   <button
-                    type="submit"
-                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--moment)] px-5 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
+                    type="button"
+                    onClick={() => setPlaying((v) => !v)}
+                    aria-label={playing ? 'Jeda video' : 'Putar video'}
+                    className="absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--moment)] text-white hover:bg-[var(--moment-strong)]"
                   >
-                    Gabung room
+                    {playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5 pl-0.5" aria-hidden="true" />}
                   </button>
                 </div>
-                {codeError ? (
-                  <p role="alert" className="mt-3 rounded-lg border border-[var(--moment)]/40 bg-[var(--moment-soft)] px-3 py-2 text-sm font-semibold">
-                    {codeError}
-                  </p>
-                ) : null}
-              </div>
-            </form>
 
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                href="/login"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 text-sm font-bold hover:border-[var(--line-strong)]"
-              >
-                Buat room pertama
-              </Link>
-              <Link
-                href="/login?next=/room/DEMK42"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                Coba room demo
-              </Link>
-            </div>
-          </motion.div>
-
-          <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
-            <div className="overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)]">
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-xs font-bold text-[var(--text-secondary)]" style={monoStyle}>
-                  Room DEMK42
-                </span>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sync)]" aria-hidden="true" />
-                  Sinkron
-                  <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" /> 6 peserta
-                  </span>
-                </span>
-              </div>
-
-              <div className="relative aspect-video bg-[var(--bg-surface)]">
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-                  <Clapperboard className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
-                  <p className="text-xl font-extrabold tracking-tight">Big Buck Bunny</p>
-                  <p className="text-sm text-[var(--text-muted)]">Klip demo · diputar di dalam room</p>
+                <div className="border-t border-[var(--line-strong)] bg-[var(--bg-void)] px-4 py-3">
+                  <p className="text-sm font-semibold">“{currentMoment.note}”</p>
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">Rani · {currentMoment.time}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPlaying((v) => !v)}
-                  aria-label={playing ? 'Jeda video' : 'Putar video'}
-                  className="absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--moment)] text-white hover:bg-[var(--moment-strong)]"
-                >
-                  {playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5 pl-0.5" aria-hidden="true" />}
-                </button>
-              </div>
 
-              <div className="border-t border-[var(--line-strong)] bg-[var(--bg-void)] px-4 py-3">
-                <p className="text-sm font-semibold">“{currentMoment.note}”</p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Rani · {currentMoment.time}</p>
-              </div>
-
-              <div className="px-4 pt-3 pb-4">
-                <div
-                  ref={timelineRef}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label="Posisi video"
-                  aria-valuemin={0}
-                  aria-valuemax={TOTAL_SEC}
-                  aria-valuenow={position}
-                  aria-valuetext={`${formatTime(position)} dari ${formatTime(TOTAL_SEC)}`}
-                  onClick={(e) => seekFromClientX(e.clientX)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowLeft') setPosition((p) => Math.max(0, p - 10));
-                    if (e.key === 'ArrowRight') setPosition((p) => Math.min(TOTAL_SEC, p + 10));
-                  }}
-                  className="relative h-6 cursor-pointer"
-                >
-                  <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-[var(--line-strong)]" />
+                <div className="px-4 pt-3 pb-4">
                   <div
-                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                  {MOMENTS.map((m) => (
-                    <button
-                      key={m.sec}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPosition(m.sec);
-                      }}
-                      aria-label={`Tandai momen ${m.time}`}
-                      className="absolute top-1/2 z-10 h-4 w-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
-                      style={{ left: `${(m.sec / TOTAL_SEC) * 100}%` }}
+                    ref={timelineRef}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Posisi video"
+                    aria-valuemin={0}
+                    aria-valuemax={TOTAL_SEC}
+                    aria-valuenow={position}
+                    aria-valuetext={`${formatTime(position)} dari ${formatTime(TOTAL_SEC)}`}
+                    onClick={(e) => seekFromClientX(e.clientX)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowLeft') setPosition((p) => Math.max(0, p - 10));
+                      if (e.key === 'ArrowRight') setPosition((p) => Math.min(TOTAL_SEC, p + 10));
+                    }}
+                    className="relative h-6 cursor-pointer"
+                  >
+                    <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-[var(--line-strong)]" />
+                    <div
+                      className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
+                      style={{ width: `${progressPct}%` }}
                     />
-                  ))}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 z-[5] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--text-primary)]"
-                    style={{ left: `${progressPct}%` }}
-                  />
-                </div>
-                <div className="mt-1 flex justify-between text-xs text-[var(--text-muted)]" style={monoStyle}>
-                  <span>
-                    {formatTime(position)} · Tandai Momen
-                  </span>
-                  <span>{formatTime(TOTAL_SEC)}</span>
+                    {MOMENTS.map((m) => (
+                      <button
+                        key={m.sec}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPosition(m.sec);
+                        }}
+                        aria-label={`Tandai momen ${m.time}`}
+                        className="absolute top-1/2 z-10 h-4 w-1 -translate-y-1/2 rounded-full bg-[var(--moment)]"
+                        style={{ left: `${(m.sec / TOTAL_SEC) * 100}%` }}
+                      />
+                    ))}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 z-[5] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--text-primary)]"
+                      style={{ left: `${progressPct}%` }}
+                    />
+                  </div>
+                  <div className="mt-1 flex justify-between text-xs text-[var(--text-muted)]" style={monoStyle}>
+                    <span>
+                      {formatTime(position)} · Tandai Momen
+                    </span>
+                    <span>{formatTime(TOTAL_SEC)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <p className="mt-3 text-xs text-[var(--text-muted)]">
-              Ilustrasi timeline bersama. Video asli diputar di dalam room, bukan di halaman ini.
-            </p>
-          </motion.div>
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                Ilustrasi timeline bersama. Video asli diputar di dalam room, bukan di halaman ini.
+              </p>
+            </motion.div>
+          </div>
         </section>
 
         <section aria-label="Film dan room" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
