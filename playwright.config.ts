@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
   },
   projects: [
@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev:web & pnpm dev:socket & wait',
-    url: 'http://127.0.0.1:3000',
+    url: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000',
     reuseExistingServer: true,
     timeout: 60_000,
   },
