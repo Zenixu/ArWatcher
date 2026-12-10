@@ -4,13 +4,13 @@ import Hls from 'hls.js';
 import { AlertTriangle, Film, Maximize2, Minimize2, Pause, Play, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
   type ChangeEvent,
 } from 'react';
-import ReactPlayer from 'react-player';
 import {
   OVERLAY_CONTROLS_VISIBLE_MS,
   SEEK_NOTICE_VISIBLE_MS,
@@ -19,7 +19,8 @@ import {
 } from '@/lib/shared/constants';
 import { formatPlaybackTime } from '@/lib/shared/format';
 import { detectSeekJump } from '@/lib/room/sync';
-import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/media/youtube-captions';
+import { YOUTUBE_CAPTION_LANGUAGES } from '@/lib/media/youtube-captions';
+import { YouTubeStage, type YouTubeStageHandle } from './YouTubeStage';
 import { FloatingReactions, type FloatingReaction } from './FloatingReactions';
 
 export type VideoPlayerHandle = {
@@ -73,6 +74,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     ref,
   ) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
+    const youtubeRef = useRef<YouTubeStageHandle | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const overlayControlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastSeekNoticeIdRef = useRef(0);
@@ -96,7 +98,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [overlayControlsVisible, setOverlayControlsVisible] = useState(false);
     const [seekToast, setSeekToast] = useState<string | null>(null);
     const [captionLang, setCaptionLang] = useState('');
-    const pendingCaptionSeekRef = useRef<number | null>(null);
+    const [youtubeFit, setYoutubeFit] = useState<'contain' | 'cover'>('contain');
 
     useEffect(() => {
       const onChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
@@ -105,59 +107,69 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }, []);
 
     // Player overlays appear after a touch and disappear after a short idle.
-    /** Reads the current time from either the ReactPlayer instance or a native video element. */
-    function readPlayerTime(): number {
-      const player = videoRef.current as unknown as {
-        getCurrentTime?: () => number;
-        currentTime?: number;
-      };
-      if (typeof player?.getCurrentTime === 'function') return player.getCurrentTime();
-      return player?.currentTime ?? playbackTimeSec;
-    }
-    /** Seeks whichever player implementation the ref currently points at. */
-    function seekPlayer(seconds: number) {
-      const player = videoRef.current as unknown as {
-        seekTo?: (value: number, unit?: string) => void;
-        currentTime?: number;
-      };
-      if (typeof player?.seekTo === 'function') {
-        player.seekTo(seconds, 'seconds');
+    // Media helpers route to the native element or the YouTube stage so the
+    // sync contract (host-only control, heartbeat, buffering) stays identical.
+    // They are stable callbacks reading refs so polling effects do not reset
+    // on every render.
+    const mediaTypeRef = useRef(mediaType);
+    mediaTypeRef.current = mediaType;
+    const playbackTimeRef = useRef(playbackTimeSec);
+    playbackTimeRef.current = playbackTimeSec;
+    const mediaTime = useCallback((): number => {
+      if (mediaTypeRef.current === 'youtube') {
+        return youtubeRef.current?.getCurrentTime() ?? playbackTimeRef.current;
+      }
+      return videoRef.current?.currentTime ?? playbackTimeRef.current;
+    }, []);
+    const mediaDuration = useCallback((): number => {
+      if (mediaTypeRef.current === 'youtube') return youtubeRef.current?.getDuration() ?? 0;
+      return Number(videoRef.current?.duration || 0);
+    }, []);
+    const mediaPaused = useCallback((): boolean => {
+      if (mediaTypeRef.current === 'youtube') return youtubeRef.current?.isPaused() ?? true;
+      return videoRef.current?.paused ?? true;
+    }, []);
+    const seekMedia = useCallback((seconds: number) => {
+      if (mediaTypeRef.current === 'youtube') {
+        youtubeRef.current?.seekTo(seconds);
         return;
       }
-      if (typeof player?.currentTime === 'number') player.currentTime = seconds;
-    }
+      const el = videoRef.current;
+      if (el) el.currentTime = Math.max(0, seconds);
+    }, []);
+    const playMedia = useCallback(async (): Promise<boolean> => {
+      if (mediaTypeRef.current === 'youtube') {
+        const started = (await youtubeRef.current?.play()) ?? false;
+        if (started) setAutoplayBlocked(false);
+        else setAutoplayBlocked(true);
+        return started;
+      }
+      const el = videoRef.current;
+      if (!el) return false;
+      try {
+        await el.play();
+        setAutoplayBlocked(false);
+        return true;
+      } catch (error) {
+        // A seek can abort an in-flight play(); that is not a user-facing autoplay block.
+        if (error instanceof DOMException && error.name === 'AbortError') return false;
+        setAutoplayBlocked(true);
+        return false;
+      }
+    }, []);
+    const pauseMedia = useCallback(() => {
+      if (mediaTypeRef.current === 'youtube') {
+        youtubeRef.current?.pause();
+        return;
+      }
+      videoRef.current?.pause();
+    }, []);
     /**
-     * Remounts the YouTube iframe with new caption vars, then restores the same position.
-     * Caption choice is local to this browser; it is not part of the shared sync state.
+     * Caption choice is local to this browser and applied to the live
+     * YouTube player (no iframe remount); it is not shared sync state.
      */
     function handleCaptionChange(event: ChangeEvent<HTMLSelectElement>) {
-      pendingCaptionSeekRef.current = readPlayerTime();
       setCaptionLang(event.target.value);
-    }
-    /**
-     * Applies the local caption choice through the YouTube IFrame API.
-     *
-     * `cc_load_policy=0` only means "do not force captions on"; YouTube then keeps the
-     * viewer's own preference, so the track has to be cleared explicitly.
-     *
-     * @param language Caption language code, or an empty string for off.
-     */
-    function applyYouTubeCaptions(language: string) {
-      const element = containerRef.current?.querySelector('youtube-video') as
-        | {
-            api?: {
-              setOption?: (module: string, option: string, value: unknown) => void;
-            };
-          }
-        | null;
-      element?.api?.setOption?.('captions', 'track', language ? { languageCode: language } : {});
-    }
-    /** Seeks the freshly mounted iframe back to where the viewer was before the language change. */
-    function handleYouTubeReady() {
-      const seek = pendingCaptionSeekRef.current;
-      if (seek == null) return;
-      pendingCaptionSeekRef.current = null;
-      seekPlayer(seek);
     }
     function revealOverlayControls() {
       if (readOnly) return;
@@ -183,15 +195,6 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       return () => clearTimeout(timer);
     }, [durationSec, readOnly, seekNotice]);
 
-    // The player element mounts lazily and its API object appears only once the YouTube
-    // iframe is ready, so the track is applied on a short retry schedule after mount.
-    useEffect(() => {
-      if (mediaType !== 'youtube') return;
-      const timers = [400, 1200, 2500, 5000].map((delay) =>
-        setTimeout(() => applyYouTubeCaptions(captionLang), delay),
-      );
-      return () => timers.forEach((timer) => clearTimeout(timer));
-    }, [captionLang, mediaType]);
     useEffect(() => {
       setYtPlaying(isPlaying && !readOnly);
     }, [isPlaying, readOnly]);
@@ -199,14 +202,17 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     // Closed rooms are read-only archives: stop playback even if the socket disconnected before the close event.
     useEffect(() => {
       if (!readOnly) return;
-      const el = videoRef.current;
-      if (el && typeof el.pause === 'function') el.pause();
+      pauseMedia();
       setYtPlaying(false);
-    }, [readOnly]);
+    }, [pauseMedia, readOnly]);
 
     // Guest volume is local only; it never changes host playback or the synced position.
     useEffect(() => {
-      if (mediaType === 'youtube') return;
+      if (mediaType === 'youtube') {
+        youtubeRef.current?.setVolume(localVolume);
+        youtubeRef.current?.setMuted(localMuted);
+        return;
+      }
       const el = videoRef.current;
       if (!el) return;
       el.volume = localVolume;
@@ -215,39 +221,27 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
     useImperativeHandle(ref, () => ({
       getCurrentTime() {
-        return videoRef.current?.currentTime ?? 0;
+        return mediaTime();
       },
       seekTo(seconds: number) {
-        const el = videoRef.current;
-        if (!el) return;
         suppressEmitUntilRef.current = Date.now() + 350;
-        el.currentTime = Math.max(0, seconds);
+        seekMedia(seconds);
       },
       async play() {
-        const el = videoRef.current;
-        if (!el) return false;
         suppressEmitUntilRef.current = Date.now() + 350;
-        try {
-          await el.play();
-          setAutoplayBlocked(false);
-          return true;
-        } catch (error) {
-          // A seek can abort an in-flight play(); that is not a user-facing autoplay block.
-          if (error instanceof DOMException && error.name === 'AbortError') return false;
-          setAutoplayBlocked(true);
-          return false;
-        }
+        return playMedia();
       },
       pause() {
-        const el = videoRef.current;
-        if (!el) return;
         suppressEmitUntilRef.current = Date.now() + 350;
-        el.pause();
+        pauseMedia();
       },
       setPlaybackRate(rate: number) {
+        if (mediaType === 'youtube') {
+          youtubeRef.current?.setPlaybackRate(rate);
+          return;
+        }
         const el = videoRef.current;
-        if (!el) return;
-        el.playbackRate = rate;
+        if (el) el.playbackRate = rate;
       },
     }));
 
@@ -287,12 +281,11 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       if (!isHost || readOnly || mediaType !== 'youtube') return;
 
       const interval = setInterval(() => {
-        const el = videoRef.current;
-        if (!el) return;
-        const actual = el.currentTime || 0;
+        if (!youtubeRef.current) return;
+        const actual = mediaTime() || 0;
         const now = Date.now();
         const elapsedSec = (now - lastPollRef.current.wallMs) / 1000;
-        const wasPlaying = !el.paused;
+        const wasPlaying = !mediaPaused();
 
         if (
           now > suppressEmitUntilRef.current &&
@@ -303,7 +296,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
         lastPollRef.current = { timeSec: actual, wallMs: now, playing: wasPlaying };
         setPlaybackTimeSec(actual);
-        const duration = Number(el.duration || 0);
+        const duration = mediaDuration();
         if (Number.isFinite(duration) && Math.abs(duration - durationSec) > 0.5) setDurationSec(duration);
         if (autoAdvanceStateRef.current.mediaUrl !== mediaUrl) {
           autoAdvanceStateRef.current = { mediaUrl, done: false };
@@ -320,7 +313,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       }, YOUTUBE_SEEK_POLL_MS);
 
       return () => clearInterval(interval);
-    }, [durationSec, isHost, mediaType, mediaUrl, onHostAction, onMediaEnded, readOnly]);
+    }, [durationSec, isHost, mediaDuration, mediaPaused, mediaTime, mediaType, mediaUrl, onHostAction, onMediaEnded, readOnly]);
 
     function handleWaiting() {
       setBuffering(true);
@@ -343,18 +336,14 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }
 
     function handleHostPlayToggle() {
-      const el = videoRef.current;
-      if (!el) return;
-      if (ytPlaying) el.pause();
-      else void el.play().catch(() => setAutoplayBlocked(true));
+      if (ytPlaying) pauseMedia();
+      else void playMedia();
     }
 
     function handleHostSeek(event: ChangeEvent<HTMLInputElement>) {
-      const el = videoRef.current;
-      if (!el) return;
       const next = Number(event.target.value);
       suppressEmitUntilRef.current = Date.now() + 350;
-      el.currentTime = next;
+      seekMedia(next);
       setPlaybackTimeSec(next);
       onHostAction('seek', next);
     }
@@ -363,18 +352,18 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       if (isHost) setYtPlaying(true);
       onBufferingChange(false);
       if (!isHost || readOnly || Date.now() < suppressEmitUntilRef.current) return;
-      onHostAction('play', videoRef.current?.currentTime ?? 0);
+      onHostAction('play', mediaTime());
     }
 
     function handleNativePause() {
       if (isHost) setYtPlaying(false);
       if (!isHost || readOnly || Date.now() < suppressEmitUntilRef.current) return;
-      onHostAction('pause', videoRef.current?.currentTime ?? 0);
+      onHostAction('pause', mediaTime());
     }
 
     function handleNativeSeeked() {
       if (!isHost || readOnly || Date.now() < suppressEmitUntilRef.current) return;
-      onHostAction('seek', videoRef.current?.currentTime ?? 0);
+      onHostAction('seek', mediaTime());
     }
 
     async function handleToggleFullscreen() {
@@ -392,19 +381,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }
 
     async function handleUnlockAutoplay() {
-      const el = videoRef.current;
-      if (!el) return;
-      try {
-        await el.play();
-        setAutoplayBlocked(false);
-        onResyncClick();
-      } catch {
+      const started = await playMedia();
+      if (!started) {
         setLocalMuted(true);
-        el.muted = true;
-        await el.play().catch(() => undefined);
-        setAutoplayBlocked(false);
-        onResyncClick();
+        if (mediaType === 'youtube') youtubeRef.current?.setMuted(true);
+        else if (videoRef.current) videoRef.current.muted = true;
+        await playMedia();
       }
+      setAutoplayBlocked(false);
+      onResyncClick();
     }
 
     const statusLabel = readOnly
@@ -440,20 +425,14 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             </p>
           </div>
         ) : mediaType === 'youtube' ? (
-          // YouTube end-screen cards navigate away on click, so the iframe never receives pointer events.
-          <ReactPlayer
-            key={`youtube-${captionLang}`}
-            ref={videoRef}
-            src={mediaUrl}
-            config={{ youtube: buildYouTubeCaptionVars(captionLang) }}
-            onReady={handleYouTubeReady}
+          <YouTubeStage
+            ref={youtubeRef}
+            mediaUrl={mediaUrl}
             playing={ytPlaying}
             volume={localVolume}
             muted={localMuted}
-            controls={false}
-            style={{ pointerEvents: 'none' }}
-            width="100%"
-            height="100%"
+            captionLang={captionLang}
+            fit={youtubeFit}
             onPlay={handleNativePlay}
             onPause={handleNativePause}
             onWaiting={handleWaiting}
@@ -499,7 +478,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
         <FloatingReactions items={floatingReactions} />
         {mediaType === 'youtube' && !readOnly && (
-          <div className="absolute top-3 left-3 z-30">
+          <div className="absolute top-3 left-3 z-30 flex items-center gap-2">
             <select
               value={captionLang}
               onChange={handleCaptionChange}
@@ -513,6 +492,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setYoutubeFit((fit) => (fit === 'cover' ? 'contain' : 'cover'))}
+              aria-pressed={youtubeFit === 'cover'}
+              aria-label="Isi layar untuk video non-16:9"
+              className="h-11 rounded-full border border-[var(--line-glass)] bg-[#02050b]/80 px-3 text-[11px] font-semibold text-white backdrop-blur-md focus-visible:ring-2 focus-visible:ring-sync focus-visible:outline-none"
+            >
+              {youtubeFit === 'cover' ? 'Pas layar' : 'Isi layar'}
+            </button>
           </div>
         )}
         {isHost && !readOnly && !ytPlaying && playbackTimeSec < 1 && (

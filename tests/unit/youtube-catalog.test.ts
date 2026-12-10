@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildYouTubeWatchUrl,
+  extractYouTubeVideoId,
   filterYouTubeCatalog,
   YOUTUBE_CATALOG,
   youTubeThumbnailUrl,
@@ -24,5 +25,15 @@ describe('youtube catalog helpers', () => {
     expect(youTubeThumbnailUrl('aqz-KE-bpKQ')).toBe(
       'https://i.ytimg.com/vi/aqz-KE-bpKQ/mqdefault.jpg',
     );
+  });
+
+  it('extracts the video id from every accepted YouTube URL form', () => {
+    expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=aqz-KE-bpKQ')).toBe('aqz-KE-bpKQ');
+    expect(extractYouTubeVideoId('https://youtu.be/aqz-KE-bpKQ?t=42')).toBe('aqz-KE-bpKQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/embed/aqz-KE-bpKQ')).toBe('aqz-KE-bpKQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/shorts/aqz-KE-bpKQ')).toBe('aqz-KE-bpKQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/live/aqz-KE-bpKQ')).toBe('aqz-KE-bpKQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/watch')).toBeNull();
+    expect(extractYouTubeVideoId('bukan-url')).toBeNull();
   });
 });
