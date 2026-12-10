@@ -16,9 +16,9 @@ import * as THREE from 'three';
 
 const RED = 0xe5322d;
 const SYNC = 0xbfd9e8;
-const PAPER = 0xf4f6f8;
-const LINE = 0x26344d;
-const PARTICLE = 0x475569;
+const PAPER = 0xf5f3ee;
+const LINE = 0x2b2f36;
+const PARTICLE = 0x6b7078;
 
 function cardTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -26,13 +26,13 @@ function cardTexture(): THREE.CanvasTexture {
   canvas.height = 160;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#16233A';
+    ctx.fillStyle = '#15171B';
     ctx.fillRect(0, 0, 256, 160);
-    ctx.strokeStyle = '#26344D';
+    ctx.strokeStyle = '#2B2F36';
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, 252, 156);
     // Play triangle
-    ctx.fillStyle = '#26344D';
+    ctx.fillStyle = '#2B2F36';
     ctx.beginPath();
     ctx.moveTo(112, 52);
     ctx.lineTo(112, 96);
@@ -40,7 +40,7 @@ function cardTexture(): THREE.CanvasTexture {
     ctx.closePath();
     ctx.fill();
     // Timeline with moment markers
-    ctx.fillStyle = '#26344D';
+    ctx.fillStyle = '#2B2F36';
     ctx.fillRect(24, 128, 208, 6);
     ctx.fillStyle = '#7f2b28';
     ctx.fillRect(24, 128, 118, 6);
@@ -70,7 +70,7 @@ export default function HeroScene() {
 
     const group = new THREE.Group();
     // Nudge the whole composition right so the headline column stays clean.
-    group.position.x = 2.4;
+    group.position.x = 2.8;
     scene.add(group);
 
     const disposables: Array<{ dispose: () => void }> = [];

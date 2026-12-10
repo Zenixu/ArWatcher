@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import { MotionConfig } from 'motion/react';
 import type { CSSProperties } from 'react';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const instrumentSans = Instrument_Sans({
   subsets: ['latin'],
   variable: '--font-jakarta',
+  weight: ['400', '500', '600', '700'],
+});
+const bricolageGrotesque = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-display',
   weight: ['400', '500', '600', '700', '800'],
 });
 
@@ -29,7 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="id"
       data-theme="dark"
       data-reduce-motion="false"
-      className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
+      className={`${instrumentSans.variable} ${bricolageGrotesque.variable} ${jetBrainsMono.variable}`}
       style={{ fontSize: '100%', '--subtitle-size': '18px' } as CSSProperties}
       suppressHydrationWarning
     >

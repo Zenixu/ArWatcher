@@ -202,7 +202,7 @@ export default function LandingPage() {
 
       <main>
         <section className="relative overflow-hidden border-b border-[var(--line-strong)]">
-          <div className="pointer-events-none absolute inset-0 hidden lg:block">
+          <div className="hero-scene pointer-events-none absolute inset-0 hidden lg:block">
             <HeroScene />
           </div>
           <div className="relative z-10 mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24">
@@ -336,7 +336,7 @@ export default function LandingPage() {
                       ))}
                     </span>
                   </div>
-                  <div className="relative aspect-video overflow-hidden rounded-xl bg-[var(--bg-void)]">
+                  <div className="relative aspect-video overflow-hidden rounded-xl bg-[#0c0d10]">
                     <div className="absolute inset-0 flex items-center justify-center">
                       <button
                         type="button"
@@ -351,7 +351,7 @@ export default function LandingPage() {
                         )}
                       </button>
                     </div>
-                    <p className="absolute bottom-3 left-3 text-xs font-semibold text-[var(--text-muted)]">
+                    <p className="absolute bottom-3 left-3 text-xs font-semibold text-white/60">
                       Room DEMK42 · Big Buck Bunny
                     </p>
                   </div>
