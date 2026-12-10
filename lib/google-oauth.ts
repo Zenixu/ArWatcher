@@ -40,6 +40,20 @@ export function getGoogleConfig(origin: string): GoogleConfig | null {
 }
 
 /**
+ * Resolves the public origin used for absolute redirects.
+ *
+ * Behind a tunnel or reverse proxy the request origin can be the internal address
+ * (for example `http://localhost:3000`), so the configured public URL wins when set.
+ *
+ * @param fallback Origin derived from the incoming request.
+ * @returns Origin without a trailing slash.
+ */
+export function resolveAppOrigin(fallback: string): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  return (configured || fallback).replace(/\/+$/, '');
+}
+
+/**
  * Keeps post-login redirects on this site.
  *
  * @param next Raw `next` query value.

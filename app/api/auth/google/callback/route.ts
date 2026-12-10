@@ -7,6 +7,7 @@ import {
   fetchGoogleProfile,
   getGoogleConfig,
   OAUTH_STATE_COOKIE,
+  resolveAppOrigin,
   verifyOAuthState,
 } from '@/lib/google-oauth';
 import { getSessionCookieOptions, signSessionToken } from '@/lib/session';
@@ -20,9 +21,11 @@ import { getSessionCookieOptions, signSessionToken } from '@/lib/session';
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const fail = (reason: string) => NextResponse.redirect(`${url.origin}/login?error=${reason}`);
+  // Behind the tunnel the request origin is localhost, so build redirects from the public URL.
+  const origin = resolveAppOrigin(url.origin);
+  const fail = (reason: string) => NextResponse.redirect(`${origin}/login?error=${reason}`);
 
-  const config = getGoogleConfig(url.origin);
+  const config = getGoogleConfig(origin);
   if (!config) return fail('google_not_configured');
 
   const code = url.searchParams.get('code');
@@ -70,7 +73,7 @@ export async function GET(request: Request) {
     sessionVersion: user.sessionVersion,
   });
 
-  const response = NextResponse.redirect(`${url.origin}${verified.next}`);
+  const response = NextResponse.redirect(`${origin}${verified.next}`);
   response.cookies.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
   response.cookies.delete({ name: OAUTH_STATE_COOKIE, path: '/api/auth/google' });
   return response;

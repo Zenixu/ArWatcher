@@ -3,6 +3,7 @@ import {
   buildGoogleAuthUrl,
   fetchGoogleProfile,
   getGoogleConfig,
+  resolveAppOrigin,
   safeNextPath,
   signOAuthState,
   verifyOAuthState,
@@ -71,6 +72,12 @@ describe('google oauth helpers', () => {
     expect(await verifyOAuthState(`${state}x`)).toBeNull();
   });
 
+  it('prefers the configured public origin over a proxied localhost origin', () => {
+    process.env.NEXT_PUBLIC_APP_URL = 'https://arwatcher.example.test/';
+    expect(resolveAppOrigin('http://localhost:3000')).toBe('https://arwatcher.example.test');
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    expect(resolveAppOrigin('http://localhost:3000')).toBe('http://localhost:3000');
+  });
   it('rejects Google profiles without a verified email', async () => {
     vi.stubGlobal(
       'fetch',

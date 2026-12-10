@@ -3,6 +3,7 @@ import {
   buildGoogleAuthUrl,
   getGoogleConfig,
   OAUTH_STATE_COOKIE,
+  resolveAppOrigin,
   safeNextPath,
   signOAuthState,
 } from '@/lib/google-oauth';
@@ -17,9 +18,11 @@ const OAUTH_STATE_MAX_AGE = 600;
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const config = getGoogleConfig(url.origin);
+  // Public origin, not the proxied request origin, so the callback URI never falls back to localhost.
+  const origin = resolveAppOrigin(url.origin);
+  const config = getGoogleConfig(origin);
   if (!config) {
-    return NextResponse.redirect(`${url.origin}/login?error=google_not_configured`);
+    return NextResponse.redirect(`${origin}/login?error=google_not_configured`);
   }
 
   const next = safeNextPath(url.searchParams.get('next'));
