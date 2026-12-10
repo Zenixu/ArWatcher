@@ -503,7 +503,15 @@ export default function LandingPage() {
       <footer className="border-t border-[var(--line-strong)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>ArWatcher · Watch &amp; Discuss</span>
-          <span>Gunakan sumber video yang legal dan memiliki izin penayangan.</span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/privasi" className="font-semibold hover:text-[var(--text-primary)] hover:underline">
+              Kebijakan Privasi
+            </Link>
+            <Link href="/syarat" className="font-semibold hover:text-[var(--text-primary)] hover:underline">
+              Syarat Layanan
+            </Link>
+            <span>Gunakan sumber video yang legal dan memiliki izin penayangan.</span>
+          </span>
         </div>
       </footer>
     </div>

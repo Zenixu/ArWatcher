@@ -1,0 +1,23 @@
+[Unit]
+Description=ArWatcher web + socket (Next.js 3000, Socket.io 3001)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# GANTI path ini dengan lokasi repo di laptop:
+WorkingDirectory=%h/Projects/Lomba/ArWatcher
+EnvironmentFile=%h/Projects/Lomba/ArWatcher/.env
+# pnpm harus ada di PATH user service; sesuaikan bila pnpm terpasang di
+# lokasi lain (mis. %h/.local/share/pnpm). Cek dengan: which pnpm
+Environment=PATH=%h/.local/bin:%h/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env pnpm start
+Restart=always
+RestartSec=5
+# `pnpm start` menjalankan dua proses lewat concurrently; pastikan
+# keduanya ikut mati saat service dihentikan/di-restart.
+KillMode=control-group
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

@@ -126,7 +126,7 @@ function BrandPanel() {
 }
 
 /**
- * Focused login and registration form with local demo shortcuts.
+ * Focused login and registration form.
  *
  * @returns Rendered authentication screen.
  */
@@ -177,12 +177,6 @@ function LoginFormContent() {
     }
   }
 
-  function fillDemoAccount(role: 'host' | 'guest') {
-    setMode('login');
-    setError(null);
-    setEmail(role === 'host' ? 'demo@arwatcher.local' : 'guest@arwatcher.local');
-    setPassword('ArWatcherDemo2026!');
-  }
 
   return (
     <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[1.05fr_1fr] lg:overflow-hidden">
@@ -323,30 +317,22 @@ function LoginFormContent() {
             </button>
           </form>
 
-          <div className="mt-4 border-t border-[var(--line-subtle)] pt-3">
-            <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">Akun demo lokal</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => fillDemoAccount('host')}
-                className="btn-base btn-secondary"
-              >
-                Isi Host Demo
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemoAccount('guest')}
-                className="btn-base btn-secondary"
-              >
-                Isi Guest Demo
-              </button>
-            </div>
-            <p className="mono mt-2 text-xs text-muted">Kata sandi: ArWatcherDemo2026!</p>
-          </div>
 
           <p className="mt-4 flex items-center gap-2 text-xs text-muted">
             <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
             Sesi disimpan dalam cookie httpOnly.
+          </p>
+
+          <p className="mt-3 text-xs text-muted">
+            Dengan masuk, kamu menyetujui{' '}
+            <Link href="/syarat" className="font-semibold text-[var(--moment-text)] hover:underline">
+              Syarat Layanan
+            </Link>{' '}
+            dan{' '}
+            <Link href="/privasi" className="font-semibold text-[var(--moment-text)] hover:underline">
+              Kebijakan Privasi
+            </Link>{' '}
+            ArWatcher.
           </p>
         </section>
         </div>

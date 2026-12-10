@@ -11,7 +11,7 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await hostPage.goto('/login?mode=register');
   await hostPage.getByLabel('Nama tampilan').fill('Notifier');
   await hostPage.getByLabel('Email').fill(email);
-  await hostPage.getByLabel('Password').fill('ArWatcherDemo2026!');
+  await hostPage.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
   await hostPage.getByLabel('Nama room').fill('Room Notif E2E');

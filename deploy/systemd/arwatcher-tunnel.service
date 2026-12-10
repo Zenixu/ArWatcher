@@ -1,0 +1,15 @@
+[Unit]
+Description=Cloudflare Tunnel arwatcher
+After=network-online.target arwatcher-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Nama tunnel dan config mengikuti ~/.cloudflared/config.yml.
+# Sesuaikan path cloudflared bila tidak ada di PATH (cek: which cloudflared).
+ExecStart=/usr/bin/env cloudflared tunnel run arwatcher
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
