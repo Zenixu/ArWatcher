@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TEST_PASSWORD } from './credentials';
 
 test('closed chat shows a floating notification and unread badge', async ({ browser }) => {
   const hostContext = await browser.newContext();
@@ -11,7 +12,7 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await hostPage.goto('/login?mode=register');
   await hostPage.getByLabel('Nama tampilan').fill('Notifier');
   await hostPage.getByLabel('Email').fill(email);
-  await hostPage.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
+  await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
   await hostPage.getByLabel('Nama room').fill('Room Notif E2E');
@@ -21,9 +22,11 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomCode = hostPage.url().split('/').pop()!;
 
-  await guestPage.goto('/login', { waitUntil: 'networkidle' });
-  await guestPage.getByRole('button', { name: 'Isi Guest Demo' }).click();
-  await guestPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
+  await guestPage.goto('/login?mode=register', { waitUntil: 'networkidle' });
+  await guestPage.getByLabel('Nama tampilan').fill('Rani (Guest)');
+  await guestPage.getByLabel('Email').fill(`guest-${Date.now()}@example.test`);
+  await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
+  await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();

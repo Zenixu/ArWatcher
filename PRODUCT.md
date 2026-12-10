@@ -16,7 +16,7 @@ Rani (siswa) dan Dimas (host). Digunakan oleh kelompok belajar, teman, dan kelua
 
 ## Product Purpose
 
-Aplikasi web nonton bareng privat berkode 6 karakter dengan kontrol playback terpusat oleh host. Menjaga sinkronisasi tanpa drift, memfasilitasi diskusi real-time, dan menyimpan penanda momen penting (Tandai Momen) yang dapat diekspor sebagai catatan belajar (Markdown/JSON).
+Aplikasi web nonton bareng privat berkode 6 karakter dengan kontrol playback terpusat oleh host. Menjaga sinkronisasi tanpa drift, memfasilitasi diskusi real-time, dan menyimpan penanda momen penting (Tandai Momen) sebagai catatan belajar yang menempel di room.
 
 ## Positioning
 

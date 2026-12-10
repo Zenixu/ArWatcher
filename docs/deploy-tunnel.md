@@ -121,7 +121,9 @@ Unit siap pakai ada di `deploy/systemd/`: `arwatcher-web.service`
 (web + socket, `Restart=always`), `arwatcher-tunnel.service`, dan
 `arwatcher-backup.service` + `arwatcher-backup.timer` (backup harian).
 Sesuaikan `WorkingDirectory`/`EnvironmentFile` di unit web dan backup
-dengan lokasi repo di laptop, lalu:
+dengan lokasi repo di laptop. Unit web memuat `.env` dari repo, lalu
+`~/.config/arwatcher/env` bila ada (berkas `KEY=VALUE`, awalan `-` membuatnya
+opsional) supaya secret produksi bisa tinggal di luar repo, lalu:
 
 ```bash
 mkdir -p ~/.config/systemd/user

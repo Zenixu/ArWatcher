@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=simple
 # Nama tunnel dan config mengikuti ~/.cloudflared/config.yml.
 # Sesuaikan path cloudflared bila tidak ada di PATH (cek: which cloudflared).
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/bin/env cloudflared tunnel run arwatcher
 Restart=always
 RestartSec=5

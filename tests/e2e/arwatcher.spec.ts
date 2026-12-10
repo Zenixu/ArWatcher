@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TEST_PASSWORD } from './credentials';
 
 test('host and guest sync local MP4 under CDP network throttling, chat, and Tandai Momen', async ({
   browser,
@@ -25,8 +26,11 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
     'href',
     '/api/auth/google?next=%2Fdashboard',
   );
-  await hostPage.getByRole('button', { name: 'Isi Host Demo' }).click();
-  await hostPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
+  await hostPage.getByRole('button', { name: 'Daftar' }).click();
+  await hostPage.getByLabel('Nama tampilan').fill('Host Sinkron');
+  await hostPage.getByLabel('Email').fill(`sync-host-${Date.now()}@example.test`);
+  await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
+  await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
   // Recover if a previous failed run left the demo host with an active room.
@@ -54,11 +58,13 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.getByRole('button', { name: 'Tutup pemilih video' }).click();
   await hostPage.getByRole('button', { name: 'Tutup antrean' }).click();
 
-  // 2. Guest logs in and joins the created room. Throttled network delays hydration,
-  // so wait for it before clicking or the demo-fill handler is not attached yet.
-  await guestPage.goto('/login', { waitUntil: 'networkidle' });
-  await guestPage.getByRole('button', { name: 'Isi Guest Demo' }).click();
-  await guestPage.getByRole('button', { name: 'Masuk ke Akun' }).click();
+  // 2. Guest registers and joins the created room. Throttled network delays hydration,
+  // so wait for the form before filling it.
+  await guestPage.goto('/login?mode=register', { waitUntil: 'networkidle' });
+  await guestPage.getByLabel('Nama tampilan').fill('Rani (Guest)');
+  await guestPage.getByLabel('Email').fill(`sync-guest-${Date.now()}@example.test`);
+  await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
+  await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);

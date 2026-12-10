@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TEST_PASSWORD } from './credentials';
 
 test('public room appears on other dashboards and blocks a second room for its host', async ({
   browser,
@@ -11,7 +12,7 @@ test('public room appears on other dashboards and blocks a second room for its h
   await hostPage.goto('/login?mode=register');
   await hostPage.getByLabel('Nama tampilan').fill('Host Publik');
   await hostPage.getByLabel('Email').fill(`public-host-${Date.now()}@example.test`);
-  await hostPage.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
+  await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
 
@@ -30,7 +31,7 @@ test('public room appears on other dashboards and blocks a second room for its h
   await guestPage.goto('/login?mode=register');
   await guestPage.getByLabel('Nama tampilan').fill('Tamu Publik');
   await guestPage.getByLabel('Email').fill(`public-guest-${Date.now()}@example.test`);
-  await guestPage.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
+  await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
   await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
 

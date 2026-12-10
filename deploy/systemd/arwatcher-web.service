@@ -7,7 +7,10 @@ Wants=network-online.target
 Type=simple
 # GANTI path ini dengan lokasi repo di laptop:
 WorkingDirectory=%h/Projects/Lomba/ArWatcher
+# Nilai dasar dari repo; berkas di ~/.config/arwatcher/env menimpanya
+# (opsional, awalan '-' supaya service tetap jalan bila belum ada).
 EnvironmentFile=%h/Projects/Lomba/ArWatcher/.env
+EnvironmentFile=-%h/.config/arwatcher/env
 # pnpm harus ada di PATH user service; sesuaikan bila pnpm terpasang di
 # lokasi lain (mis. %h/.local/share/pnpm). Cek dengan: which pnpm
 Environment=PATH=%h/.local/bin:%h/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
