@@ -134,7 +134,7 @@ export function RoomHeader({
         type="button"
         onClick={onOpenQueue}
         aria-label="Antrean Tonton"
-        className="btn-base btn-secondary relative h-11 w-11 px-0 sm:w-auto sm:px-3"
+        className="btn-base btn-secondary relative hidden h-11 w-11 px-0 md:inline-flex md:w-auto md:px-3"
       >
         <ListVideo className="h-4 w-4 text-moment" aria-hidden="true" />
         <span className="hidden sm:inline">Antrean</span>
@@ -155,7 +155,7 @@ export function RoomHeader({
               ? 'Sembunyikan chat'
               : 'Buka chat'
         }
-        className="btn-base btn-secondary relative h-11 w-11 px-0 sm:w-auto sm:px-3"
+        className="btn-base btn-secondary relative hidden h-11 w-11 px-0 md:inline-flex md:w-auto md:px-3"
       >
         <MessageSquare className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Chat</span>

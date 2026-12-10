@@ -522,6 +522,14 @@ export function RoomClient({
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               {tab.label}
+              {tab.id === 'queue' && pendingCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-[calc(50%-1.35rem)] flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[9px] font-extrabold text-white"
+                >
+                  {pendingCount}
+                </span>
+              )}
               {tab.id === 'chat' && unreadChat > 0 && !chatOpen && (
                 <span
                   aria-hidden="true"
