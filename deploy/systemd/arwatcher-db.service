@@ -1,0 +1,16 @@
+[Unit]
+Description=ArWatcher PostgreSQL (Podman container arwatcher-db)
+# Podman rootless: socket user harus siap sebelum container disentuh.
+After=podman.socket network-online.target
+Wants=podman.socket network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# `podman start` idempoten: container yang sudah jalan tidak diubah.
+ExecStart=/usr/bin/podman start arwatcher-db
+ExecStop=/usr/bin/podman stop arwatcher-db
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

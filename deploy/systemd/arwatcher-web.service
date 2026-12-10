@@ -1,7 +1,8 @@
 [Unit]
 Description=ArWatcher web + socket (Next.js 3000, Socket.io 3001)
-After=network-online.target docker.service
-Wants=network-online.target
+# Database dinyalakan unit arwatcher-db lebih dulu.
+After=network-online.target arwatcher-db.service
+Wants=network-online.target arwatcher-db.service
 
 [Service]
 Type=simple
@@ -14,6 +15,9 @@ EnvironmentFile=-%h/.config/arwatcher/env
 # pnpm harus ada di PATH user service; sesuaikan bila pnpm terpasang di
 # lokasi lain (mis. %h/.local/share/pnpm). Cek dengan: which pnpm
 Environment=PATH=%h/.local/bin:%h/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
+# Tunggu database siap (maks 120 detik) sebelum Next.js dan socket start,
+# supaya boot tidak balapan dengan container PostgreSQL.
+ExecStartPre=/usr/bin/bash -c 'for i in $(seq 1 60); do docker exec arwatcher-db pg_isready -U arwatcher -d arwatcher >/dev/null 2>&1 && exit 0; sleep 2; done; echo "database tidak siap" >&2; exit 1'
 ExecStart=/usr/bin/env pnpm start
 Restart=always
 RestartSec=5

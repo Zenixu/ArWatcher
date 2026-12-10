@@ -129,7 +129,8 @@ opsional) supaya secret produksi bisa tinggal di luar repo, lalu:
 mkdir -p ~/.config/systemd/user
 cp deploy/systemd/arwatcher-*.service deploy/systemd/arwatcher-*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now arwatcher-web.service arwatcher-tunnel.service arwatcher-backup.timer
+systemctl --user enable --now arwatcher-db.service arwatcher-web.service \
+  arwatcher-tunnel.service arwatcher-backup.timer
 loginctl enable-linger "$USER"   # service tetap jalan tanpa login GUI
 ```
 
@@ -140,6 +141,13 @@ systemctl --user status arwatcher-web arwatcher-tunnel
 journalctl --user -u arwatcher-web -f
 curl -s https://app.domainmu.id/api/health
 ```
+
+Database berjalan sebagai container Podman rootless, jadi unit
+`arwatcher-db.service` menyalakannya saat boot (`podman start arwatcher-db`),
+dan unit web menunggu `pg_isready` sampai 120 detik sebelum start. Urutannya:
+`arwatcher-db` → `arwatcher-web` → `arwatcher-tunnel`. `podman-restart.service`
+boleh ikut di-enable, tetapi tidak cukup: container yang pernah dihentikan manual
+tidak dianggap "should-start-on-boot" oleh Podman.
 
 Catatan: unit web menjalankan `pnpm start` (hasil `pnpm build` terakhir).
 Setelah `git pull` dan perubahan `NEXT_PUBLIC_*`, build ulang dulu, baru
