@@ -103,7 +103,7 @@ export function MomentMarker({
           Belum ada momen tersimpan. Tandai bagian yang ingin dibahas lagi.
         </p>
       ) : (
-        <ol className="relative max-h-80 space-y-3 overflow-y-auto border-l border-[var(--moment)]/25 pl-4 pr-1">
+        <ol className="relative max-h-96 space-y-3 overflow-y-auto border-l border-[var(--moment)]/25 pl-4 pr-1">
           {bookmarks.map((item) => {
             const canModify = !readOnly && (isHost || item.userId === currentUserId);
             const isSelected = selectedId === item.id;
@@ -130,7 +130,7 @@ export function MomentMarker({
                       onClick={() => selectBookmark(item)}
                       className="flex min-h-11 min-w-0 flex-1 items-start gap-2 text-left"
                     >
-                      <span className="mono shrink-0 rounded-md bg-[var(--moment)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-moment">
+                      <span className="mono shrink-0 rounded-md bg-[var(--moment)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--moment-text)]">
                         {formatTimestampSec(item.positionSec)}
                       </span>
                       <span className="min-w-0 flex-1">

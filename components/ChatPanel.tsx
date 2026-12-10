@@ -86,7 +86,7 @@ export function ChatPanel({
           messages.map((msg) => (
             <div key={msg.id} className="surface-inset rounded-xl px-3 py-2">
               <div className="mb-0.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-moment">{msg.displayName}</span>
+                <span className="text-xs font-semibold text-[var(--moment-text)]">{msg.displayName}</span>
                 <span className="mono text-[11px] text-muted">
                   {new Date(msg.createdAt).toLocaleTimeString('id-ID', {
                     hour: '2-digit',

@@ -70,7 +70,7 @@ export default function HeroScene() {
 
     const group = new THREE.Group();
     // Nudge the whole composition right so the headline column stays clean.
-    group.position.x = 0.9;
+    group.position.x = 1.6;
     scene.add(group);
 
     const disposables: Array<{ dispose: () => void }> = [];
@@ -81,12 +81,12 @@ export default function HeroScene() {
 
     // Two viewer nodes
     const nodeGeo = track(new THREE.SphereGeometry(0.3, 32, 32));
-    const nodeMatA = track(new THREE.MeshBasicMaterial({ color: SYNC, transparent: true, opacity: 0.55 }));
-    const nodeMatB = track(new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0.55 }));
+    const nodeMatA = track(new THREE.MeshBasicMaterial({ color: SYNC, transparent: true, opacity: 0.4 }));
+    const nodeMatB = track(new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0.4 }));
     const nodeA = new THREE.Mesh(nodeGeo, nodeMatA);
     const nodeB = new THREE.Mesh(nodeGeo, nodeMatB);
-    nodeA.position.set(-3.4, 0.9, 0);
-    nodeB.position.set(3.4, 0.9, 0);
+    nodeA.position.set(-2.2, 0.9, 0);
+    nodeB.position.set(2.2, 0.9, 0);
     group.add(nodeA, nodeB);
 
     // Sync beam between the nodes (slight arc)
@@ -112,7 +112,7 @@ export default function HeroScene() {
     const texture = track(cardTexture());
     const cardGeo = track(new THREE.PlaneGeometry(2.3, 1.44));
     const cardMat = track(
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.38 }),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.25 }),
     );
     const cards: THREE.Mesh[] = [];
     const cardLayout: Array<[number, number, number, number]> = [

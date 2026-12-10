@@ -186,7 +186,7 @@ export function SettingsClient() {
             }}
             aria-current={tab === id ? 'page' : undefined}
             className={`btn-base min-h-11 shrink-0 px-3 ${
-              tab === id ? 'bg-[var(--moment)]/15 text-moment' : 'btn-secondary'
+              tab === id ? 'bg-[var(--moment)]/15 text-[var(--moment-text)]' : 'btn-secondary'
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -219,6 +219,9 @@ export function SettingsClient() {
               <span className="text-sm font-medium text-[var(--text-primary)]">Email</span>
               <p className="surface-inset mt-1.5 min-h-11 rounded-xl px-3 py-3 text-sm text-muted">
                 {profile?.user.email ?? 'Memuat…'}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Email dipakai untuk masuk dan tidak bisa diubah.
               </p>
             </div>
             <button

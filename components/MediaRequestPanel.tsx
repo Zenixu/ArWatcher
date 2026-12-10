@@ -111,7 +111,7 @@ export function MediaRequestPanel({
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-white">{mediaLabel(request.mediaUrl)}</p>
           <p className="text-[11px] text-muted">
-            {request.displayName} · <span className="text-moment">{STATUS_LABEL[request.status]}</span>
+            {request.displayName} · <span className="text-[var(--moment-text)]">{STATUS_LABEL[request.status]}</span>
           </p>
         </div>
         {isHost && request.status !== 'rejected' && (
@@ -334,7 +334,7 @@ export function MediaRequestPanel({
         <div className="mt-3" aria-live="polite">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="truncate text-secondary">{uploadState.fileName}</span>
-            <span className="shrink-0 font-medium text-moment">
+            <span className="shrink-0 font-medium text-[var(--moment-text)]">
               {uploadState.phase === 'processing' ? 'Memproses video…' : `${uploadState.percent}%`}
             </span>
           </div>

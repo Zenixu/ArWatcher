@@ -566,7 +566,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
         {showStatusHud && (
           <div className="pointer-events-none absolute top-3 left-3 z-20 max-w-[70%]">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[#02050b]/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-moment uppercase backdrop-blur-md">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[#02050b]/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-[var(--moment-text)] uppercase backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-moment" aria-hidden="true" />
               {statusLabel}
             </div>
@@ -596,7 +596,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         {seekToast && (
           <div
             role="status"
-            className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--moment)]/40 bg-[#02050b]/90 px-3 py-1.5 text-xs font-medium text-moment shadow-lg backdrop-blur-md"
+            className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--moment)]/40 bg-[#02050b]/90 px-3 py-1.5 text-xs font-medium text-[var(--moment-text)] shadow-lg backdrop-blur-md"
           >
             Loncat ke {seekToast}
           </div>

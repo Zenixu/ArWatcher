@@ -171,10 +171,10 @@ export default function LandingPage() {
           </Link>
           <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
             <a
-              href="#cara-kerja"
+              href="#fitur"
               className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Cara Kerja
+              Fitur
             </a>
             <Link
               href="/dashboard#room-publik"
@@ -430,9 +430,9 @@ export default function LandingPage() {
           </motion.div>
         </section>
 
-        <section id="cara-kerja" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-6">
+        <section id="fitur" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-6">
           <motion.div {...reveal}>
-            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Cara kerjanya</h2>
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Fitur utama</h2>
             <div className="mt-8 border-t border-[var(--line-strong)]">
               {RUNDOWN.map((item, i) => (
                 <motion.div

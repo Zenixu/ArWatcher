@@ -26,6 +26,7 @@
   --moment: #e5322d;
   --moment-strong: #c92a26;
   --moment-soft: rgb(229 50 45 / 10%);
+  --moment-text: #ff8f8a;
   --success: #6ee7b7;
   --danger: #fda4af;
 }
@@ -50,11 +51,12 @@ html[data-theme='light'] {
   --amber-text: #b91c1c;
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-muted: #5a6b80;
   --sync: #2563eb;
   --moment: #e5322d;
   --moment-strong: #c92a26;
   --moment-soft: rgb(229 50 45 / 10%);
+  --moment-text: #b91c1c;
   --success: #047857;
   --danger: #dc2626;
 }
@@ -73,6 +75,11 @@ html[data-theme='light'] .glass-float {
 
 html {
   scroll-behavior: smooth;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 body {

@@ -708,7 +708,7 @@ export function RoomClient({
                   {isHost ? 'Host' : 'Guest'}
                 </span>
                 {roomTitle && (
-                  <span className="hidden max-w-64 truncate text-xs text-secondary lg:inline">
+                  <span className="max-w-40 truncate text-xs text-secondary sm:max-w-64">
                     {roomTitle}
                   </span>
                 )}
@@ -958,7 +958,7 @@ export function RoomClient({
                   : undefined
               }
               className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors ${
-                active ? 'text-moment' : 'text-secondary hover:text-white'
+                active ? 'text-[var(--moment-text)]' : 'text-secondary hover:text-white'
               }`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />

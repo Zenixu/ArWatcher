@@ -347,7 +347,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           ) : (
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-[var(--moment-strong)]"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Masuk / Daftar
@@ -359,14 +359,44 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
       <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
         <section>
           <h1 className="max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Nonton bersama. Tetap sinkron.
+            {user ? 'Nonton bersama. Tetap sinkron.' : 'Masuk untuk mulai nonton bareng.'}
           </h1>
           <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-            Momen penting tidak lewat. Buat room, bagikan kode, lalu mulai sesi belajar bersama.
+            {user
+              ? 'Momen penting tidak lewat. Buat room, bagikan kode, lalu mulai sesi belajar bersama.'
+              : 'Room publik, kode undangan, dan riwayat sesi tersedia setelah kamu masuk. Cukup satu akun.'}
           </p>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {!user ? (
+            <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
+              <div className="flex items-center gap-2.5">
+                <PlusCircle className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
+                <h2 className="text-lg font-extrabold">Buat room baru</h2>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Masuk dulu untuk membuat room, memilih video, dan membagikan kode enam karakter ke
+                peserta.
+              </p>
+              <Link
+                href="/login?next=/dashboard"
+                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Masuk untuk membuat room
+              </Link>
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                Belum punya akun?{' '}
+                <Link
+                  href="/login?mode=register"
+                  className="font-bold text-[var(--text-primary)] underline underline-offset-2"
+                >
+                  Daftar gratis
+                </Link>
+              </p>
+            </section>
+          ) : (
           <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
               <PlusCircle className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
@@ -542,7 +572,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                       File siap: {uploadedName}
                     </span>
                   )}
-                  <span className="text-[11px] text-[var(--text-muted)]">MP4/M4V/MOV/MKV/WebM · maks 8 GB</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">MP4/M4V/MOV/MKV/WebM · maks 3 GB</span>
                 </div>
 
                 {uploadProgress && (
@@ -597,6 +627,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             )}
           </section>
 
+          )}
           <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
               <Users className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
@@ -662,11 +693,27 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             <div className="flex items-center gap-2.5">
               <Globe className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Room publik</h2>
-              <span className="text-xs text-[var(--text-muted)]">
-                {filteredPublicRooms.length} room
-              </span>
+              {user && (
+                <span className="text-xs text-[var(--text-muted)]">
+                  {filteredPublicRooms.length} room
+                </span>
+              )}
             </div>
           </div>
+          {!user ? (
+            <div className="surface-inset mt-3 flex flex-col items-start gap-3 rounded-xl px-4 py-5">
+              <p className="text-sm text-[var(--text-secondary)]">
+                Masuk untuk melihat room publik yang sedang aktif.
+              </p>
+              <Link
+                href="/login?next=/dashboard%23room-publik"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-4 text-sm font-bold hover:border-[var(--moment)]"
+              >
+                Masuk
+              </Link>
+            </div>
+          ) : (
+            <>
           <div className="relative mt-3">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
@@ -744,8 +791,11 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               ))}
             </ul>
           )}
+            </>
+          )}
         </section>
 
+        {user && (
         <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -949,6 +999,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </>
           )}
         </section>
+        )}
       </main>
     </div>
   );
