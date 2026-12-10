@@ -70,7 +70,7 @@ export default function HeroScene() {
 
     const group = new THREE.Group();
     // Nudge the whole composition right so the headline column stays clean.
-    group.position.x = 1.6;
+    group.position.x = 2.4;
     scene.add(group);
 
     const disposables: Array<{ dispose: () => void }> = [];

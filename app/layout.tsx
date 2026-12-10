@@ -18,7 +18,7 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'ArWatcher — Nonton Bareng & Tandai Momen',
+  title: 'ArWatcher',
   description:
     'Aplikasi nonton bareng privat berbasis room dengan sinkronisasi host, chat, reaksi, dan penanda momen bertimestamp.',
 };

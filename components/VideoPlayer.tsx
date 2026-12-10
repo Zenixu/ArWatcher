@@ -37,6 +37,8 @@ type VideoPlayerProps = {
   momentPositions: number[];
   connectionLost: boolean;
   seekNotice: { id: number; positionSec: number } | null;
+  /** Transient chat/moment notice shown while the player owns the screen. */
+  fullscreenNotice?: { id: number; text: string } | null;
   isHost: boolean;
   readOnly: boolean;
   isPlaying: boolean;
@@ -56,6 +58,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       momentPositions,
       connectionLost,
       seekNotice,
+      fullscreenNotice = null,
       isHost,
       readOnly,
       isPlaying,
@@ -593,6 +596,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </div>
         )}
 
+        {isFullscreen && fullscreenNotice && (
+          <div
+            key={fullscreenNotice.id}
+            role="status"
+            className="notice-pop absolute top-4 left-1/2 z-50 max-w-[85%] -translate-x-1/2 truncate rounded-full border border-[var(--line-glass)] bg-[#02050b]/90 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md"
+          >
+            {fullscreenNotice.text}
+          </div>
+        )}
         {seekToast && (
           <div
             role="status"

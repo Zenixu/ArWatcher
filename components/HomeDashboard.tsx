@@ -753,7 +753,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               {filteredPublicRooms.map((room) => (
                 <li
                   key={room.code}
-                  className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3"
+                  className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-sm font-bold tracking-wider" style={monoStyle}>
@@ -885,7 +885,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   return (
                     <li
                       key={room.code}
-                      className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3"
+                      className="flex flex-col gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-surface)] p-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-sm font-bold tracking-wider" style={monoStyle}>

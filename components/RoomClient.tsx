@@ -28,7 +28,7 @@ import {
   HEARTBEAT_INTERVAL_MS,
   type AllowedEmoji,
 } from '@/lib/constants';
-import { mediaLabel } from '@/lib/format';
+import { formatTimestampSec, mediaLabel } from '@/lib/format';
 import {
   computeExpectedPositionSec,
   computeNtpSample,
@@ -137,8 +137,13 @@ export function RoomClient({
   const chatOpenRef = useRef(false);
   const chatToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [joinNotice, setJoinNotice] = useState<string | null>(null);
+  const [fullscreenNotice, setFullscreenNotice] = useState<{ id: number; text: string } | null>(
+    null,
+  );
   const knownMembersRef = useRef<Set<string>>(new Set());
   const joinNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fullscreenNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fullscreenNoticeIdRef = useRef(0);
   const [mobilePanel, setMobilePanel] = useState<'moments' | 'participants' | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [queueNotice, setQueueNotice] = useState<string | null>(null);
@@ -257,6 +262,13 @@ export function RoomClient({
       },
     });
     socketRef.current = socket;
+    /** Queues a short banner that stays visible inside fullscreen playback. */
+    const showFullscreenNotice = (text: string) => {
+      fullscreenNoticeIdRef.current += 1;
+      setFullscreenNotice({ id: fullscreenNoticeIdRef.current, text });
+      if (fullscreenNoticeTimerRef.current) clearTimeout(fullscreenNoticeTimerRef.current);
+      fullscreenNoticeTimerRef.current = setTimeout(() => setFullscreenNotice(null), 4000);
+    };
 
     socket.on('connect', () => {
       setConnected(true);
@@ -407,12 +419,16 @@ export function RoomClient({
       if (!isHost || readOnly || arrived.length === 0) return;
       setJoinNotice(`${arrived.map((member) => member.displayName).join(', ')} masuk ke room`);
       if (joinNoticeTimerRef.current) clearTimeout(joinNoticeTimerRef.current);
+      if (fullscreenNoticeTimerRef.current) clearTimeout(fullscreenNoticeTimerRef.current);
       joinNoticeTimerRef.current = setTimeout(() => setJoinNotice(null), 4000);
     });
 
     socket.on('chat:new', (payload: { message: ChatMessageItem }) => {
       setMessages((prev) => [...prev, payload.message]);
       const fromOther = payload.message.userId !== currentUser.userId;
+      if (fromOther) {
+        showFullscreenNotice(`${payload.message.displayName}: ${payload.message.body.slice(0, 80)}`);
+      }
       if (!fromOther || chatOpenRef.current) return;
       setUnreadChat((count) => count + 1);
       setChatToast(payload.message);
@@ -433,6 +449,11 @@ export function RoomClient({
       setBookmarks((prev) =>
         [...prev, payload.bookmark].sort((a, b) => a.positionSec - b.positionSec),
       );
+      if (payload.bookmark.userId !== currentUser.userId) {
+        showFullscreenNotice(
+          `${payload.bookmark.displayName} menandai ${formatTimestampSec(payload.bookmark.positionSec)}`,
+        );
+      }
     });
 
     socket.on('mark:updated', (payload: { bookmark: BookmarkItem }) => {
@@ -484,6 +505,7 @@ export function RoomClient({
       clearInterval(clockRefreshTimer);
       if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current);
       if (joinNoticeTimerRef.current) clearTimeout(joinNoticeTimerRef.current);
+      if (fullscreenNoticeTimerRef.current) clearTimeout(fullscreenNoticeTimerRef.current);
       socket.emit('room:leave');
       socket.disconnect();
       socketRef.current = null;
@@ -832,6 +854,7 @@ export function RoomClient({
               momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
               connectionLost={!hostOnline && !isHost && !readOnly}
               seekNotice={seekNotice}
+              fullscreenNotice={fullscreenNotice}
               isHost={isHost}
               readOnly={readOnly}
               isPlaying={isPlaying}

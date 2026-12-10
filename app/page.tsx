@@ -32,23 +32,23 @@ const POSTERS = [
 const RUNDOWN = [
   {
     icon: Users,
-    title: 'Sinkron tanpa drift',
-    body: 'Host mengatur play, pause, dan seek. Semua peserta mengikuti posisi yang sama, tanpa perlu menekan apa pun.',
+    title: 'Selalu di detik yang sama',
+    body: 'Host mengatur play, pause, dan lompat. Semua peserta ikut otomatis, tanpa perlu menekan apa pun.',
   },
   {
     icon: Bookmark,
     title: 'Tandai Momen',
-    body: 'Tandai detiknya, tulis catatan singkat, lalu ekspor catatan sesi ke Markdown atau JSON.',
+    body: 'Tandai detik penting, tulis catatan singkat, lalu unduh catatan sesi sebagai Markdown atau JSON.',
   },
   {
     icon: MessageCircle,
     title: 'Chat dan reaksi',
-    body: 'Diskusi berjalan di samping layar, tanpa menutupi video yang sedang diputar.',
+    body: 'Ngobrol di samping video tanpa menutupi layar, dan kirim reaksi cepat tanpa menggeser tampilan.',
   },
   {
     icon: ListVideo,
-    title: 'Antrean tonton',
-    body: 'Kirim URL atau upload film lokal. Host yang mengatur urutan putarnya.',
+    title: 'Daftar tonton',
+    body: 'Kirim link atau unggah film dari perangkat. Host mengatur urutan pemutarannya.',
   },
 ];
 
@@ -212,15 +212,15 @@ export default function LandingPage() {
                 Nonton bareng, tanpa ribet
               </span>
               <h1 className="mt-6 text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.035em] sm:text-6xl lg:text-7xl">
-                Satu video.
+                Bikin room.
                 <br />
-                Banyak penonton.
+                Bagikan kode.
                 <br />
-                <span className="text-[var(--moment)]">Tetap sinkron.</span>
+                <span className="text-[var(--moment)]">Nonton bareng.</span>
               </h1>
               <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
-                Buat room, bagikan kode, dan tonton bareng teman dari mana saja. Play, pause, dan
-                lompat adegan berlaku ke semua orang di room — di detik yang sama.
+                Buat room, bagikan kode enam karakter, lalu tonton video yang sama bersama teman.
+                Saat kamu jeda atau lompat ke bagian lain, semua orang ikut di detik yang sama.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
@@ -299,15 +299,15 @@ export default function LandingPage() {
               <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-[var(--line-strong)] pt-6">
                 <div>
                   <dt className="text-lg font-extrabold">3 GiB</dt>
-                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">maks. upload per file</dd>
+                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">ukuran file maksimal</dd>
                 </div>
                 <div>
                   <dt className="text-lg font-extrabold">&lt; 100 ms</dt>
-                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">target sinkronisasi</dd>
+                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">jeda antar penonton</dd>
                 </div>
                 <div>
                   <dt className="text-lg font-extrabold">24 jam</dt>
-                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">masa aktif room</dd>
+                  <dd className="mt-0.5 text-xs text-[var(--text-muted)]">room tetap aktif</dd>
                 </div>
               </dl>
             </motion.div>
@@ -419,7 +419,10 @@ export default function LandingPage() {
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Mulai dari yang sedang ditonton</h2>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {POSTERS.map((poster) => (
-                <article key={poster.title} className="rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3">
+                <article
+                  key={poster.title}
+                  className="rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
                   <div className="flex aspect-[3/4] items-end rounded-md bg-[var(--bg-surface)] p-3">
                     <p className="text-sm leading-snug font-extrabold">{poster.title}</p>
                   </div>
@@ -439,7 +442,7 @@ export default function LandingPage() {
                   key={item.title}
                   {...reveal}
                   transition={{ ...reveal.transition, delay: i * 0.05 }}
-                  className="grid gap-2 border-b border-[var(--line-strong)] py-6 sm:grid-cols-[2.5rem_1fr]"
+                  className="grid gap-2 border-b border-[var(--line-strong)] py-6 transition-colors hover:border-[var(--moment)]/50 sm:grid-cols-[2.5rem_1fr]"
                 >
                   <item.icon className="h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
                   <div>

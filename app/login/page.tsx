@@ -64,7 +64,7 @@ function SocialProviderButton({ label, icon, href }: { label: string; icon: Reac
 }
 
 const BRAND_FEATURES = [
-  { icon: Play, title: 'Sinkronisasi host', body: 'Play, pause, dan seek sama untuk semua peserta.' },
+  { icon: Play, title: 'Ikut host otomatis', body: 'Semua peserta nonton di detik yang sama.' },
   { icon: MessageSquare, title: 'Chat & reaksi', body: 'Diskusi menempel di room, bukan di grup lain.' },
   { icon: Bookmark, title: 'Tandai momen', body: 'Catat detik penting dan ekspor sebagai catatan.' },
 ];
