@@ -911,7 +911,7 @@ export function RoomClient({
         )}
 
         <div
-          className={`grid gap-3 pb-24 lg:items-start lg:pb-0 ${
+          className={`grid gap-3 pb-24 lg:pb-0 ${
             isDesktop ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
           }`}
         >
@@ -945,13 +945,18 @@ export function RoomClient({
               <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight text-white sm:text-xl">
                 {videoTitle ?? (mediaType === 'youtube' ? 'Video YouTube' : 'Video di room ini')}
               </h2>
-              <span className="shrink-0 text-xs text-muted">
-                {initialRoom.mediaUrl.startsWith('/demo/')
-                  ? 'Big Buck Bunny — Blender Foundation (CC-BY 3.0)'
-                  : mediaType === 'youtube'
-                    ? 'YouTube'
-                    : 'Video room'}
-              </span>
+              {initialRoom.mediaUrl.startsWith('/demo/') ? (
+                <span className="shrink-0 text-xs text-muted">
+                  Big Buck Bunny — Blender Foundation (CC-BY 3.0)
+                </span>
+              ) : (
+                // Only label the source when a real title is shown, otherwise it repeats the fallback.
+                videoTitle && (
+                  <span className="shrink-0 text-xs text-muted">
+                    {mediaType === 'youtube' ? 'YouTube' : 'Video room'}
+                  </span>
+                )
+              )}
             </div>
             <ReactionOverlay
               reactions={reactions}
@@ -977,7 +982,7 @@ export function RoomClient({
             </button>
           </div>
           {isDesktop && !chatOpen && (
-            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:h-[calc(100dvh-9rem)]">
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1">
               {renderSidePanels(true)}
             </div>
           )}

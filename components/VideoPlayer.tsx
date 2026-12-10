@@ -399,7 +399,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         onPointerMove={revealOverlayControls}
         onPointerDown={revealOverlayControls}
         onFocusCapture={revealOverlayControls}
-        className="relative mx-auto aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--line-glass)] bg-[#02050b] shadow-2xl lg:max-w-[calc((100dvh-15rem)*16/9)]"
+        className="relative aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--line-glass)] bg-[#02050b] shadow-2xl"
       >
         {readOnly ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#02050b] px-6 text-center">
