@@ -36,7 +36,7 @@ const RUNDOWN = [
   },
   {
     title: 'Tandai Momen',
-    body: 'Tandai detik penting, tulis catatan singkat, lalu unduh catatan sesi sebagai Markdown atau JSON.',
+    body: 'Tandai detik penting dan tulis catatan singkat, lalu buka lagi kapan saja dari riwayat.',
   },
   {
     title: 'Chat dan reaksi',

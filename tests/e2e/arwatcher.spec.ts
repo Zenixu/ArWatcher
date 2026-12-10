@@ -146,11 +146,6 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.getByRole('button', { name: 'Tandai' }).click();
   await expect(hostPage.getByText('Momen E2E dari Rani')).toBeVisible();
 
-  // Export notes endpoint returns Markdown containing the bookmark.
-  const exportRes = await guestPage.request.get(`/api/rooms/${roomCode}/export?format=md`);
-  expect(exportRes.ok()).toBe(true);
-  expect(await exportRes.text()).toContain('Momen E2E dari Rani');
-
   // 5. Guest can request a video and the host can start it for everyone.
   await guestPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   await guestPage.getByLabel('URL request tonton').fill('/demo/sample.mp4');

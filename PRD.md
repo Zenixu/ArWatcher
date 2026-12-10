@@ -16,11 +16,11 @@
 
 ArWatcher adalah aplikasi web nonton bareng berbasis room privat berkode. Satu user menjadi host dan mengontrol playback. User lain bergabung lewat kode room 6 karakter, lalu posisi video mereka mengikuti host secara real-time.
 
-Aplikasi menyediakan chat mengambang, notifikasi pesan saat chat tertutup, daftar peserta, reaksi emoji, penanda momen bertimestamp, antrean tonton, unggah film/subtitle lokal, serta riwayat dan ekspor catatan sesi.
+Aplikasi menyediakan chat mengambang, notifikasi pesan saat chat tertutup, daftar peserta, reaksi emoji, penanda momen bertimestamp, antrean tonton, unggah film/subtitle lokal, serta riwayat room yang bisa dibuka lagi.
 
 Nilai utama: menghilangkan jarak saat menonton bersama. Digunakan untuk teman, keluarga, dan kelompok belajar.
 
-Pembeda dibanding produk sejenis: **Tandai Momen** yang terintegrasi dengan **riwayat room dan ekspor catatan**. Peserta menandai detik tertentu disertai catatan singkat, host melompat ke momen itu untuk semua orang, lalu room dapat dibuka kembali dalam mode baca-saja dan catatannya diekspor sebagai Markdown/JSON.
+Pembeda dibanding produk sejenis: **Tandai Momen** yang terintegrasi dengan **riwayat room**. Peserta menandai detik tertentu disertai catatan singkat, host melompat ke momen itu untuk semua orang, lalu room dapat dibuka kembali dalam mode baca-saja untuk membaca ulang catatannya.
 
 Sumber video: YouTube, klip demo lokal (`/demo/*`), MP4/WebM hasil unggahan, dan HLS (`m3u8`) eksternal HTTPS yang dinyatakan legal oleh pembuat room.
 
@@ -36,7 +36,7 @@ Skenario yang ingin diselesaikan (asumsi kebutuhan pengguna, belum diukur lewat 
 - Momen penting sulit ditandai, dibahas ulang, dan dirangkum setelah sesi belajar selesai.
 - Film yang ingin ditonton tersebar di banyak tautan; tidak ada antrean bersama.
 
-Solusinya: satu room privat, satu sumber video, satu host, antrean tonton, penanda momen bersama, dan catatan sesi yang dapat diekspor.
+Solusinya: satu room privat, satu sumber video, satu host, antrean tonton, dan penanda momen bersama.
 
 ---
 
@@ -49,7 +49,7 @@ Perbandingan posisi produk terhadap aplikasi nonton bareng sejenis (berdasarkan 
 | Butuh ekstensi browser | Tidak | Ya (Chrome/Edge) | Tidak | Tidak |
 | Kontrol playback terpusat | Bebas/opsional | Bebas/opsional | Virtual browser bersama | **Host-only strict** + auto-pause saat host putus |
 | Penanda momen bertimestamp | Tidak ada | Tidak ada | Tidak ada | **Ada (Tandai Momen)** tersinkron dengan `expectedPositionSec` |
-| Arsip & ekspor catatan belajar | Tidak ada | Tidak ada | Tidak ada | **Ada** (riwayat room + ekspor Markdown/JSON) |
+| Riwayat & catatan belajar | Tidak ada | Tidak ada | Tidak ada | **Ada** (riwayat room + Tandai Momen) |
 | Antrean tonton bersama | Terbatas | Tidak ada | Tidak ada | **Ada** (request guest, keputusan host, auto-advance) |
 | Fokus penggunaan | Nonton santai | Streaming OTT berbayar | Browsing bersama | **Nonton bareng & belajar diskursif** |
 | Demo lokal tanpa internet | Tidak | Tidak | Tidak | **Ya** (klip MP4 lokal + PostgreSQL lokal) |
@@ -64,7 +64,7 @@ Keunggulan utama ArWatcher untuk skenario edukasi dan diskusi adalah kombinasi k
 |---|---|
 | Sinkronisasi playback | Drift kembali <0,3 detik dalam 3 detik setelah event host (Playwright + CDP network throttling). |
 | Kemudahan masuk room | Login sekali, lalu gabung dengan kode 6 karakter. |
-| Keterlibatan & nilai belajar | Tiap room punya chat, notifikasi chat, daftar peserta, reaksi, Tandai Momen, antrean tonton, serta riwayat + ekspor catatan. |
+| Keterlibatan & nilai belajar | Tiap room punya chat, notifikasi chat, daftar peserta, reaksi, Tandai Momen, antrean tonton, serta riwayat room. |
 | Demonstrasi lomba | `pnpm dev` menyalakan database, migrasi, seed idempoten, Next.js, dan socket server. |
 | Upload tanpa transcode | Film MKV/MOV di-remux ke MP4 dengan `ffmpeg -c copy`; hanya audio yang tidak kompatibel yang di-encode. |
 
@@ -86,7 +86,7 @@ Ketentuan guidebook: peserta individu, satu bidang lomba, karya orisinal belum p
 | User Interface | 15 | Landing, dashboard, player, peserta, chat mengambang, penanda momen, reaksi, moderasi, riwayat, mode baca-saja. |
 | Keamanan Aplikasi | 10 | bcrypt, cookie httpOnly, socket token 300 detik, proteksi SSRF, validasi upload, keanggotaan room. |
 | Easy Development | 10 | `pnpm dev` satu perintah, `.env.example`, seed idempoten (host + guest + room demo). |
-| Kreativitas Ide | 10 | Sosial + pendidikan lewat Tandai Momen, antrean tonton, dan ekspor catatan diskusi. |
+| Kreativitas Ide | 10 | Sosial + pendidikan lewat Tandai Momen dan antrean tonton. |
 | **Total** | **100** | |
 
 ---
@@ -95,7 +95,7 @@ Ketentuan guidebook: peserta individu, satu bidang lomba, karya orisinal belum p
 
 ### Rani — siswa kelas 12
 
-Belajar bareng lewat video edukasi YouTube. Punya laptop dan koneksi rumahan yang kadang lambat. Setelah login, ia masuk room dengan kode 6 karakter, menandai bagian yang membingungkan, mengirim film tambahan ke antrean, dan mengekspor catatan setelah belajar.
+Belajar bareng lewat video edukasi YouTube. Punya laptop dan koneksi rumahan yang kadang lambat. Setelah login, ia masuk room dengan kode 6 karakter, menandai bagian yang membingungkan, dan mengirim film tambahan ke antrean. Catatannya bisa dibuka lagi dari riwayat.
 
 ### Dimas — host room
 
@@ -117,7 +117,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | 6 | Heartbeat host in-memory (persist DB di-debounce 10 detik). | Selesai |
 | 7 | Chat teks tersimpan di database dengan paginasi cursor. | Selesai |
 | 8 | Reaksi emoji dari whitelist, mengambang tanpa menggeser layout. | Selesai |
-| 9 | **Tandai Momen**: tambah, edit/hapus (pembuat atau host), ekspor Markdown/JSON. | Selesai |
+| 9 | **Tandai Momen**: tambah, edit/hapus (pembuat atau host). | Selesai |
 | 10 | **Riwayat room milik user**: daftar room yang pernah diikuti, hapus dari riwayat, buka room tertutup mode baca-saja. Daftar dan room publik tampil sebagai grid kartu dengan kotak pencarian (nama, kode, host); tinggi grid dibatasi dua baris dengan scroll sendiri. | Selesai |
 | 11 | Moderasi host: kick, mute chat, tutup room. | Selesai |
 | 12 | Indikator koneksi, clock sync, dan status "Mengikuti host". | Selesai |
@@ -168,7 +168,7 @@ Keputusan:
 - Socket.io berjalan sebagai proses Node terpisah (`server/index.ts`), bukan di Route Handler Next.js.
 - REST session memakai cookie `httpOnly`. Socket memakai token berumur 300 detik dari `POST /api/socket-token`, diambil ulang otomatis lewat callback `auth` setiap connect/reconnect.
 - `room:join` hanya membawa `code`; identitas user diambil dari token handshake.
-- Aksi real-time dalam room (sync, chat, reaksi, CRUD bookmark, antrean, moderasi, pengaturan room) lewat Socket.io agar broadcast langsung tanpa IPC/Redis. REST dipakai untuk auth, manajemen room/join, riwayat, paginasi chat lama, upload, pengaturan akun, dan ekspor catatan.
+- Aksi real-time dalam room (sync, chat, reaksi, CRUD bookmark, antrean, moderasi, pengaturan room) lewat Socket.io agar broadcast langsung tanpa IPC/Redis. REST dipakai untuk auth, manajemen room/join, riwayat, paginasi chat lama, upload, dan pengaturan akun.
 - State room aktif adalah **in-memory** di socket server; PostgreSQL menjadi fallback cold-start dan arsip.
 - `scripts/dev-db.mjs` memakai PostgreSQL yang sudah berjalan di `DATABASE_URL`, dan baru menyalakan Docker/Podman Compose bila port database belum terbuka.
 
@@ -411,7 +411,7 @@ Rute:
 Ruang nonton punya dua mode:
 
 - **Aktif (`status = active`)**: player sinkron, kontrol host-only, kode room + salin link, banner status host/koneksi, daftar peserta (kick/mute khusus host), chat real-time + muat pesan lama, panel Tandai Momen, antrean tonton, area reaksi melayang, tombol tutup room (host).
-- **Baca-saja (`status = closed`)**: dibuka dari riwayat untuk membaca arsip chat, meninjau penanda momen, dan mengunduh ekspor catatan tanpa sync aktif.
+- **Baca-saja (`status = closed`)**: dibuka dari riwayat untuk membaca arsip chat dan meninjau penanda momen tanpa sync aktif.
 
 Aturan interaksi:
 

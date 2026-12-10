@@ -406,7 +406,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             <Film className="h-8 w-8 text-moment" aria-hidden="true" />
             <p className="text-sm font-semibold text-white">Room ditutup — pemutaran dihentikan.</p>
             <p className="max-w-sm text-sm text-muted">
-              Chat, penanda momen, dan ekspor catatan tetap bisa dibaca.
+              Chat dan penanda momen tetap bisa dibaca.
             </p>
           </div>
         ) : mediaType === 'youtube' ? (

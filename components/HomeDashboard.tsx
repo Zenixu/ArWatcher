@@ -2,7 +2,6 @@
 
 import {
   ArrowLeft,
-  Download,
   Film,
   Globe,
   History,
@@ -961,14 +960,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                           >
                             {room.status === 'active' ? 'Buka Room' : 'Lihat Catatan'}
                           </Link>
-                          <a
-                            href={`/api/rooms/${room.code}/export?format=md`}
-                            aria-label={`Ekspor catatan ${room.code} sebagai Markdown`}
-                            title="Ekspor catatan Markdown"
-                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-                          >
-                            <Download className="h-4 w-4" aria-hidden="true" />
-                          </a>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteCode(room.code)}
