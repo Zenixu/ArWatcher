@@ -53,3 +53,30 @@ export function filterYouTubeCatalog(query: string): YouTubePick[] {
 export function youTubeThumbnailUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 }
+
+const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{6,20}$/;
+
+/**
+ * Extracts the video id from a validated YouTube URL (watch, youtu.be,
+ * embed, shorts, or live form), mirroring the server-side validation.
+ *
+ * @param mediaUrl YouTube URL stored on the room.
+ * @returns Video id for the IFrame API, or null when the URL has none.
+ */
+export function extractYouTubeVideoId(mediaUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(mediaUrl);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'youtu.be') {
+    const segment = parsed.pathname.split('/').filter(Boolean)[0];
+    return segment && YOUTUBE_ID_PATTERN.test(segment) ? segment : null;
+  }
+  const vParam = parsed.searchParams.get('v');
+  if (vParam && YOUTUBE_ID_PATTERN.test(vParam)) return vParam;
+  const pathMatch = parsed.pathname.match(/^\/(embed|shorts|live)\/([a-zA-Z0-9_-]{6,20})/);
+  return pathMatch?.[2] ?? null;
+}
