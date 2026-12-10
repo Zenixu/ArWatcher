@@ -710,7 +710,7 @@ export function RoomClient({
    * Renders the participants and moments panels.
    * The caller decides where they dock: right rail on desktop, below the video on mobile.
    */
-  function renderSidePanels() {
+  function renderSidePanels(fill = false) {
     return (
       <>
         <div className={panelClass('participants')}>
@@ -728,7 +728,7 @@ export function RoomClient({
             onRestore={(targetUserId) => socketRef.current?.emit('member:unkick', { targetUserId })}
           />
         </div>
-        <div className={panelClass('moments')}>
+        <div className={`${panelClass('moments')} ${fill ? 'lg:flex lg:min-h-0 lg:flex-1' : ''}`}>
           {sheetHeader('Tandai Momen')}
           <MomentMarker
             bookmarks={bookmarks}
@@ -744,6 +744,7 @@ export function RoomClient({
               socketRef.current?.emit('mark:delete', { bookmarkId })
             }
             onHostSeekBookmark={handleHostSeekBookmark}
+            className={fill ? 'lg:min-h-0 lg:flex-1' : ''}
           />
         </div>
       </>
@@ -976,7 +977,9 @@ export function RoomClient({
             </button>
           </div>
           {isDesktop && !chatOpen && (
-            <div className="space-y-3 lg:col-start-2 lg:row-start-1">{renderSidePanels()}</div>
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:h-[calc(100dvh-9rem)]">
+              {renderSidePanels(true)}
+            </div>
           )}
           {chatOpen && isDesktop && (
             <aside className="sticky top-20 hidden h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] lg:flex">

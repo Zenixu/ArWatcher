@@ -16,6 +16,8 @@ type MomentMarkerProps = {
   onUpdateBookmark: (bookmarkId: string, note: string) => void;
   onDeleteBookmark: (bookmarkId: string) => void;
   onHostSeekBookmark: (positionSec: number) => void;
+  /** Extra classes for the card, used to stretch it inside the desktop rail. */
+  className?: string;
 };
 
 /** Session notes pinned to the shared playback timeline. */
@@ -29,6 +31,7 @@ export function MomentMarker({
   onUpdateBookmark,
   onDeleteBookmark,
   onHostSeekBookmark,
+  className = '',
 }: MomentMarkerProps) {
   const [note, setNote] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,7 +68,9 @@ export function MomentMarker({
   }
 
   return (
-    <section className="rounded-[20px] border border-[var(--line-glass)] bg-[var(--glass)] p-4 backdrop-blur-xl">
+    <section
+      className={`flex flex-col rounded-[20px] border border-[var(--line-glass)] bg-[var(--glass)] p-4 backdrop-blur-xl ${className}`}
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Bookmark className="h-4 w-4 text-moment" aria-hidden="true" />
