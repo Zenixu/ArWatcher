@@ -169,9 +169,9 @@ export default function HeroScene() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       targetZ = narrow ? 14.5 : 11;
-      targetScale = narrow ? 0.95 : 1;
+      targetScale = narrow ? 0.9 : 1;
       targetX = narrow ? 0 : 2.8;
-      targetY = narrow ? -0.15 : 0;
+      targetY = narrow ? -2.4 : 0;
       particleMat.size = narrow ? 0.075 : 0.045;
       // The mobile band sits on near-black, so the same opacities disappear.
       cardMat.opacity = narrow ? 0.55 : 0.25;

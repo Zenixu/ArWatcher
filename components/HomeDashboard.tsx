@@ -232,6 +232,12 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
     const code = joinCode.trim().toUpperCase();
     if (!code) return;
 
+    // Guests sign in first; the room page adds them as a member on arrival.
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/room/${code}`)}`);
+      return;
+    }
+
     setJoinLoading(true);
     setJoinError(null);
 

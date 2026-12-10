@@ -198,7 +198,7 @@ export default function LandingPage() {
 
       <main>
         <section className="relative overflow-hidden border-b border-[var(--line-strong)]">
-          <div className="hero-scene pointer-events-none absolute inset-0 hidden [mask-image:linear-gradient(to_right,transparent,black_38%)] lg:block">
+          <div className="hero-scene pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,black_40%)] lg:[mask-image:linear-gradient(to_right,transparent,black_38%)]">
             <HeroScene />
           </div>
           <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:pt-12 lg:pb-16">
@@ -403,9 +403,6 @@ export default function LandingPage() {
                 </p>
               </div>
             </motion.div>
-          </div>
-          <div className="hero-scene relative h-56 w-full border-t border-[var(--line-strong)] bg-[radial-gradient(circle_at_50%_55%,var(--moment-soft),transparent_70%)] sm:h-64 lg:hidden">
-            <HeroScene />
           </div>
         </section>
         <section aria-label="Film dan room" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
