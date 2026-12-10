@@ -6,7 +6,7 @@ test('dashboard upload fills create-room form and starts room with local file', 
   await page.goto('/login?mode=register');
   await page.getByLabel('Nama tampilan').fill('Uploader');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('ArWatcherDemo2026!');
+  await page.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
   await page.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(page).toHaveURL('/dashboard');
   await page.getByLabel('Nama room').fill('Room Upload E2E');

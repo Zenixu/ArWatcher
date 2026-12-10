@@ -540,9 +540,9 @@ YOUTUBE_API_KEY=
 
 Seed demo (idempoten):
 
-- Host demo: `demo@arwatcher.local` / `ArWatcherDemo2026!` (bebas membuat room)
-- Host room demo: `room@arwatcher.local` / `ArWatcherDemo2026!` (pemilik `DEMK42`)
-- Guest: `guest@arwatcher.local` / `ArWatcherDemo2026!` (sudah terdaftar di room demo)
+- Host demo: `demo@arwatcher.local` (password dari env `DEMO_ACCOUNT_PASSWORD`, tidak disimpan di repo) (bebas membuat room)
+- Host room demo: `room@arwatcher.local` (password dari env `DEMO_ACCOUNT_PASSWORD`, tidak disimpan di repo) (pemilik `DEMK42`)
+- Guest: `guest@arwatcher.local` (password dari env `DEMO_ACCOUNT_PASSWORD`, tidak disimpan di repo) (sudah terdaftar di room demo)
 - Room demo: `DEMK42`, `mediaUrl = /demo/sample.mp4`, berisi 2 pesan chat dan 2 bookmark.
 - `public/demo/sample.mp4`: klip pendek Big Buck Bunny (CC-BY 3.0), ≤15 MB.
 

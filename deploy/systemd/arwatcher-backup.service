@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup PostgreSQL ArWatcher (pg_dump via docker exec)
+After=docker.service
+
+[Service]
+Type=oneshot
+# GANTI path ini dengan lokasi repo di laptop:
+WorkingDirectory=%h/Projects/Lomba/ArWatcher
+ExecStart=/usr/bin/env bash %h/Projects/Lomba/ArWatcher/scripts/backup-db.sh

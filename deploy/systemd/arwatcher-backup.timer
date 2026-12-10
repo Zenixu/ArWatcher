@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup harian PostgreSQL ArWatcher
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# Jalankan backup yang terlewat (laptop mati jam 03:30) saat berikutnya hidup.
+Persistent=true
+Unit=arwatcher-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -5,17 +5,28 @@ const DEMO_HOST_EMAIL = 'demo@arwatcher.local';
 const DEMO_GUEST_EMAIL = 'guest@arwatcher.local';
 // The demo room has its own host so demo@ stays free to create a room (one active room per host).
 const DEMO_ROOM_HOST_EMAIL = 'room@arwatcher.local';
-const DEMO_PASSWORD = 'ArWatcherDemo2026!';
+// Demo account password comes from the environment, never from source.
+// Set DEMO_ACCOUNT_PASSWORD in .env, then run `pnpm db:seed`: existing demo
+// accounts get their password rotated to the new value. When the variable is
+// unset or empty, demo seeding is skipped entirely (safe default for public
+// deploys). Never commit a real value.
+const DEMO_PASSWORD = process.env.DEMO_ACCOUNT_PASSWORD?.trim() || '';
 const DEMO_ROOM_CODE = 'DEMK42';
 const DEMO_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function main(): Promise<void> {
+  if (!DEMO_PASSWORD) {
+    console.info(
+      'Seed skipped: DEMO_ACCOUNT_PASSWORD is not set, so no demo accounts were created or rotated.',
+    );
+    return;
+  }
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const demoMediaUrl = process.env.DEMO_VIDEO_URL?.trim() || '/demo/sample.mp4';
 
   const hostUser = await prisma.user.upsert({
     where: { email: DEMO_HOST_EMAIL },
-    update: { displayName: 'Dimas (Host)' },
+    update: { displayName: 'Dimas (Host)', passwordHash },
     create: {
       email: DEMO_HOST_EMAIL,
       passwordHash,
@@ -25,7 +36,7 @@ async function main(): Promise<void> {
 
   const roomHostUser = await prisma.user.upsert({
     where: { email: DEMO_ROOM_HOST_EMAIL },
-    update: { displayName: 'Dimas (Room Demo)' },
+    update: { displayName: 'Dimas (Room Demo)', passwordHash },
     create: {
       email: DEMO_ROOM_HOST_EMAIL,
       passwordHash,
@@ -35,7 +46,7 @@ async function main(): Promise<void> {
 
   const guestUser = await prisma.user.upsert({
     where: { email: DEMO_GUEST_EMAIL },
-    update: { displayName: 'Rani (Guest)' },
+    update: { displayName: 'Rani (Guest)', passwordHash },
     create: {
       email: DEMO_GUEST_EMAIL,
       passwordHash,

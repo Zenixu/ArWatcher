@@ -9,7 +9,7 @@ test('kicked guest returns to the dashboard and the host can restore them', asyn
   await hostPage.goto('/login?mode=register');
   await hostPage.getByLabel('Nama tampilan').fill('Host Kick');
   await hostPage.getByLabel('Email').fill(`kick-${Date.now()}@example.test`);
-  await hostPage.getByLabel('Password').fill('ArWatcherDemo2026!');
+  await hostPage.getByLabel('Password').fill(process.env.DEMO_ACCOUNT_PASSWORD ?? '');
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
   await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
   await hostPage.getByLabel('Nama room').fill('Room Kick E2E');

@@ -27,7 +27,7 @@ cp .env.example .env && pnpm dev
 
 `LOCAL_UPLOAD_DIR` di `.env` menentukan folder upload sementara; kosongkan untuk memakai `./uploads`.
 Saat dijalankan di instabox, arahkan ke path di box tersebut, misalnya `LOCAL_UPLOAD_DIR=/var/lib/arwatcher/uploads`.
-File upload dihapus saat room ditutup, video/subtitle diganti, atau setelah 24 jam (sweep saat server start dan tiap jam). Data tidak disimpan permanen, jadi tidak perlu Google Drive.
+File upload dihapus saat room ditutup, video/subtitle diganti, atau setelah 3 jam (sweep saat server start dan tiap jam). Data tidak disimpan permanen, jadi tidak perlu Google Drive.
 
 Halaman awal `/` adalah landing publik. Dashboard setelah login ada di `/dashboard`; autentikasi tetap di `/login`.
 
@@ -39,10 +39,19 @@ Script `pnpm dev` akan menjalankan:
 
 ### Akun & Room Demo Bawaan
 
-- **Host**: `demo@arwatcher.local` / `ArWatcherDemo2026!` (bebas membuat room)
-- **Host room demo**: `room@arwatcher.local` / `ArWatcherDemo2026!` (pemilik room `DEMK42`)
-- **Guest**: `guest@arwatcher.local` / `ArWatcherDemo2026!`
+Akun demo hanya dibuat bila `DEMO_ACCOUNT_PASSWORD` diisi di `.env` (lihat
+`.env.example`); password-nya tidak disimpan di repo. Kosongkan variabel itu
+di deploy publik agar seed demo dilewati. Untuk merotasi password demo, ganti
+nilai `DEMO_ACCOUNT_PASSWORD` lalu jalankan `pnpm db:seed` — akun demo yang
+sudah ada akan diperbarui password-nya.
+
+- **Host**: `demo@arwatcher.local` (bebas membuat room)
+- **Host room demo**: `room@arwatcher.local` (pemilik room `DEMK42`)
+- **Guest**: `guest@arwatcher.local`
 - **Kode Room Demo**: `DEMK42` (memakai klip lokal `/demo/sample.mp4`)
+
+Deploy publik via Cloudflare Tunnel, systemd user service, backup otomatis,
+dan rotasi akun demo: lihat `docs/deploy-tunnel.md`.
 
 ## Pengujian
 
