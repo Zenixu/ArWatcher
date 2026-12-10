@@ -361,18 +361,21 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           <h1 className="mt-2 max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
             {user ? `Halo, ${user.displayName.split(' ')[0]}.` : 'Masuk untuk mulai nonton bareng.'}
           </h1>
-          <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-            {user
-              ? activeHostedRoom
+          {user && (
+            <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+              {activeHostedRoom
                 ? `Room ${activeHostedRoom.code} masih aktif. Tutup dulu sebelum membuat room baru.`
-                : 'Kamu belum punya room. Buat room baru, atau gabung ke room publik di bawah.'
-              : 'Room publik, kode undangan, dan riwayat sesi tersedia setelah kamu masuk. Cukup satu akun.'}
-          </p>
+                : 'Kamu belum punya room. Buat room baru, atau gabung ke room publik di bawah.'}
+            </p>
+          )}
         </section>
 
-        <div className="rise grid items-start gap-4 lg:grid-cols-2" style={{ animationDelay: '60ms' }}>
+        <div
+          className={`rise grid gap-4 lg:grid-cols-2 ${user ? 'items-start' : 'items-stretch'}`}
+          style={{ animationDelay: '60ms' }}
+        >
           {!user ? (
-            <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
+            <section className="panel-card flex flex-col rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
               <div className="flex items-center gap-2.5">
                 <PlusCircle className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
                 <h2 className="text-lg font-extrabold">Buat room baru</h2>
@@ -381,22 +384,24 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 Masuk dulu untuk membuat room, memilih video, dan membagikan kode enam karakter ke
                 peserta.
               </p>
-              <Link
-                href="/login?next=/dashboard"
-                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                Masuk untuk membuat room
-              </Link>
-              <p className="mt-3 text-xs text-[var(--text-muted)]">
-                Belum punya akun?{' '}
+              <div className="mt-auto pt-5">
                 <Link
-                  href="/login?mode=register"
-                  className="font-bold text-[var(--text-primary)] underline underline-offset-2"
+                  href="/login?next=/dashboard"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)]"
                 >
-                  Daftar gratis
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Masuk untuk membuat room
                 </Link>
-              </p>
+                <p className="mt-3 text-xs text-[var(--text-muted)]">
+                  Belum punya akun?{' '}
+                  <Link
+                    href="/login?mode=register"
+                    className="font-bold text-[var(--text-primary)] underline underline-offset-2"
+                  >
+                    Daftar gratis
+                  </Link>
+                </p>
+              </div>
             </section>
           ) : (
           <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
@@ -672,21 +677,10 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               </button>
             </form>
 
-            <p className="mt-5 border-t border-[var(--line-strong)] pt-4 text-xs text-[var(--text-secondary)]">
-              Ingin langsung mencoba? Isi kode demo{' '}
-              <button
-                type="button"
-                onClick={() => setJoinCode('DEMK42')}
-                className="font-bold text-[var(--sync)] underline underline-offset-2 hover:text-[var(--text-primary)]"
-                style={monoStyle}
-              >
-                DEMK42
-              </button>{' '}
-              yang sudah terisi contoh klip lokal dan penanda momen.
-            </p>
           </section>
         </div>
 
+        {user && (
         <section
           id="room-publik"
           className="rise panel-card scroll-mt-20 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5"
@@ -703,20 +697,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               )}
             </div>
           </div>
-          {!user ? (
-            <div className="surface-inset mt-3 flex flex-col items-start gap-3 rounded-xl px-4 py-5">
-              <p className="text-sm text-[var(--text-secondary)]">
-                Masuk untuk melihat room publik yang sedang aktif.
-              </p>
-              <Link
-                href="/login?next=/dashboard%23room-publik"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-4 text-sm font-bold hover:border-[var(--moment)]"
-              >
-                Masuk
-              </Link>
-            </div>
-          ) : (
-            <>
           <div className="relative mt-3">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
@@ -794,9 +774,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               ))}
             </ul>
           )}
-            </>
-          )}
         </section>
+        )}
 
         {user && (
         <section

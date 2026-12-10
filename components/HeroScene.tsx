@@ -63,6 +63,13 @@ export default function HeroScene() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     mount.appendChild(renderer.domElement);
+    if (!reducedMotion) {
+      renderer.domElement.style.opacity = '0';
+      renderer.domElement.style.transition = 'opacity 600ms ease-out';
+      window.requestAnimationFrame(() => {
+        renderer.domElement.style.opacity = '1';
+      });
+    }
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
@@ -147,14 +154,34 @@ export default function HeroScene() {
     const particles = new THREE.Points(particleGeo, particleMat);
     group.add(particles);
 
-    // Sizing
+    // Sizing. Narrow mounts keep the same scene but pull it back into frame.
+    // Targets are eased in the render loop so a resize never snaps.
+    let targetScale = 1;
+    let targetX = 2.8;
+    let targetY = 0;
+    let targetZ = 11;
     const resize = () => {
       const width = mount.clientWidth;
       const height = mount.clientHeight;
       if (width === 0 || height === 0) return;
+      const narrow = width < 768;
       renderer.setSize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      targetZ = narrow ? 14.5 : 11;
+      targetScale = narrow ? 0.95 : 1;
+      targetX = narrow ? 0 : 2.8;
+      targetY = narrow ? -0.15 : 0;
+      particleMat.size = narrow ? 0.075 : 0.045;
+      // The mobile band sits on near-black, so the same opacities disappear.
+      cardMat.opacity = narrow ? 0.55 : 0.25;
+      nodeMatA.opacity = narrow ? 0.85 : 0.4;
+      nodeMatB.opacity = narrow ? 0.85 : 0.4;
+      if (reducedMotion) {
+        group.scale.setScalar(targetScale);
+        group.position.set(targetX, targetY, 0);
+        camera.position.z = targetZ;
+      }
     };
     resize();
     const resizeObserver = new ResizeObserver(resize);
@@ -177,6 +204,12 @@ export default function HeroScene() {
 
     const renderFrame = () => {
       const t = clock.getElapsedTime();
+
+      // Ease toward the responsive layout instead of jumping between breakpoints.
+      group.scale.setScalar(group.scale.x + (targetScale - group.scale.x) * 0.08);
+      group.position.x += (targetX - group.position.x) * 0.08;
+      group.position.y += (targetY - group.position.y) * 0.08;
+      camera.position.z += (targetZ - camera.position.z) * 0.08;
 
       const pulseT = (Math.sin(t * 0.9) + 1) / 2;
       pulse.position.copy(beamCurve.getPoint(pulseT));
@@ -209,7 +242,6 @@ export default function HeroScene() {
     const start = () => {
       if (running || reducedMotion) return;
       running = true;
-      clock.start();
       loop();
     };
     const stop = () => {
@@ -217,11 +249,10 @@ export default function HeroScene() {
       window.cancelAnimationFrame(raf);
     };
 
-    if (reducedMotion) {
-      renderFrame();
-    } else {
-      start();
-    }
+    // Paint once even when the mount starts below the fold, so the first
+    // scroll reveals a finished frame instead of an empty canvas.
+    renderFrame();
+    if (!reducedMotion) start();
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {

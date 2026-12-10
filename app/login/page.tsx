@@ -85,14 +85,14 @@ function BrandPanel() {
         <Link href="/" aria-label="ArWatcher" className="inline-flex">
           <Logo markClassName="h-8" wordmarkClassName="text-lg" />
         </Link>
-        <h2 className="mt-12 max-w-md text-4xl leading-[1.05] font-extrabold tracking-tight">
+        <h2 className="mt-8 max-w-md text-4xl leading-[1.05] font-extrabold tracking-tight">
           Nonton bareng, tetap di detik yang sama.
         </h2>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-secondary">
           Satu host mengatur playback. Semua peserta mengikuti, berdiskusi, dan menandai momen
           penting tanpa pindah aplikasi.
         </p>
-        <ul className="mt-8 space-y-4">
+        <ul className="mt-6 space-y-3">
           {BRAND_FEATURES.map((feature) => (
             <li key={feature.title} className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--moment-soft)] text-[var(--moment)]">
@@ -106,7 +106,7 @@ function BrandPanel() {
           ))}
         </ul>
       </div>
-      <div className="relative mt-10 rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 shadow-[0_6px_0_var(--line-strong)]">
+      <div className="relative mt-8 rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 shadow-[0_6px_0_var(--line-strong)]">
         <div className="flex items-center justify-between gap-3 text-xs font-semibold">
           <span className="mono tracking-[0.18em]">DEMK42</span>
           <span className="inline-flex items-center gap-1.5 text-muted">
@@ -185,9 +185,9 @@ function LoginFormContent() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[1.05fr_1fr] lg:overflow-hidden">
       <BrandPanel />
-      <section className="flex items-center justify-center px-4 py-10">
+      <section className="flex items-center justify-center px-4 py-6 lg:h-dvh lg:overflow-y-auto">
         <div className="w-full max-w-[440px]">
         <Link
           href="/"
@@ -197,16 +197,13 @@ function LoginFormContent() {
           Beranda
         </Link>
 
-        <header className="mt-6">
+        <header className="mt-4">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             {mode === 'login' ? 'Masuk ke ArWatcher' : 'Daftar ArWatcher'}
           </h1>
-          <p className="mt-2 text-sm text-secondary">
-            Akun dipakai untuk membuat room atau bergabung dengan kode enam karakter.
-          </p>
         </header>
 
-        <section className="glass-strong mt-6 rounded-[20px] p-5 sm:p-6">
+        <section className="glass-strong mt-4 rounded-[20px] p-4 sm:p-5">
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-void)] p-1" aria-label="Mode autentikasi">
             <button
               type="button"
@@ -250,13 +247,13 @@ function LoginFormContent() {
             />
           </div>
 
-          <div className="my-5 flex items-center gap-3">
+          <div className="my-4 flex items-center gap-3">
             <span className="h-px flex-1 bg-[var(--line-subtle)]" />
             <span className="text-[11px] font-medium tracking-widest text-muted uppercase">Atau email</span>
             <span className="h-px flex-1 bg-[var(--line-subtle)]" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3">
             {mode === 'register' && (
               <div>
                 <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
@@ -326,7 +323,7 @@ function LoginFormContent() {
             </button>
           </form>
 
-          <div className="mt-5 border-t border-[var(--line-subtle)] pt-4">
+          <div className="mt-4 border-t border-[var(--line-subtle)] pt-3">
             <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">Akun demo lokal</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button
@@ -347,7 +344,7 @@ function LoginFormContent() {
             <p className="mono mt-2 text-xs text-muted">Kata sandi: ArWatcherDemo2026!</p>
           </div>
 
-          <p className="mt-5 flex items-center gap-2 text-xs text-muted">
+          <p className="mt-4 flex items-center gap-2 text-xs text-muted">
             <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
             Sesi disimpan dalam cookie httpOnly.
           </p>

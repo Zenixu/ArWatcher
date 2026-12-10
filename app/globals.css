@@ -281,6 +281,7 @@ input, select, textarea {
     gap: 0.5rem;
     border-radius: 12px;
     padding: 0.625rem 1rem;
+    white-space: nowrap;
     font-size: 0.8125rem;
     font-weight: 700;
     transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 160ms ease-out;

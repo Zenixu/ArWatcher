@@ -23,10 +23,10 @@ const MOMENTS = [
 ];
 
 const POSTERS = [
-  { title: 'Big Buck Bunny', meta: 'Klip demo · 24:08' },
-  { title: 'Movie Night', meta: 'Room · 6 peserta' },
-  { title: 'Review Ujian', meta: 'Kelompok belajar' },
-  { title: 'Diskusi Film', meta: 'Room · Arsip' },
+  { title: 'Big Buck Bunny', meta: 'Klip demo · 24:08', image: '/thumbs/bunny-1.webp', video: '/thumbs/bunny-loop.mp4' },
+  { title: 'Movie Night', meta: 'Room · 6 peserta', image: '/thumbs/bunny-2.webp' },
+  { title: 'Review Ujian', meta: 'Kelompok belajar', image: '/thumbs/bunny-3.webp' },
+  { title: 'Diskusi Film', meta: 'Room · Arsip', image: '/thumbs/bunny-4.webp' },
 ];
 
 const RUNDOWN = [
@@ -198,10 +198,10 @@ export default function LandingPage() {
 
       <main>
         <section className="relative overflow-hidden border-b border-[var(--line-strong)]">
-          <div className="hero-scene pointer-events-none absolute inset-0 hidden lg:block">
+          <div className="hero-scene pointer-events-none absolute inset-0 hidden [mask-image:linear-gradient(to_right,transparent,black_38%)] lg:block">
             <HeroScene />
           </div>
-          <div className="relative z-10 mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24">
+          <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:pt-12 lg:pb-16">
             <motion.div {...reveal}>
               <p className="mono text-[11px] font-semibold tracking-[0.28em] text-[var(--text-muted)] uppercase">
                 Room nonton bersama
@@ -404,6 +404,9 @@ export default function LandingPage() {
               </div>
             </motion.div>
           </div>
+          <div className="hero-scene relative h-56 w-full border-t border-[var(--line-strong)] bg-[radial-gradient(circle_at_50%_55%,var(--moment-soft),transparent_70%)] sm:h-64 lg:hidden">
+            <HeroScene />
+          </div>
         </section>
         <section aria-label="Film dan room" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           <motion.div {...reveal}>
@@ -412,12 +415,41 @@ export default function LandingPage() {
               {POSTERS.map((poster) => (
                 <article
                   key={poster.title}
-                  className="rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="group rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-2 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
-                  <div className="flex aspect-[16/10] items-end rounded-md bg-[var(--bg-surface)] p-3">
-                    <p className="text-sm leading-snug font-extrabold">{poster.title}</p>
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-[var(--bg-surface)]">
+                    {poster.video ? (
+                      <video
+                        src={poster.video}
+                        poster={poster.image}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        aria-hidden="true"
+                        className="h-full w-full object-cover opacity-85 transition-opacity duration-200 group-hover:opacity-100 motion-reduce:opacity-100"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- local 40 KB still, no loader needed
+                      <img
+                        src={poster.image}
+                        alt=""
+                        loading="lazy"
+                        width={640}
+                        height={400}
+                        className="h-full w-full object-cover opacity-85 transition-opacity duration-200 group-hover:opacity-100"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+                    />
+                    <p className="absolute inset-x-2.5 bottom-2 text-sm leading-snug font-extrabold text-white">
+                      {poster.title}
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-xs text-[var(--text-muted)]">{poster.meta}</p>
+                  <p className="px-1 pt-2 pb-1 text-xs text-[var(--text-muted)]">{poster.meta}</p>
                 </article>
               ))}
             </div>
