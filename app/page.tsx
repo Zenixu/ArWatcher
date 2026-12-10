@@ -207,8 +207,7 @@ export default function LandingPage() {
                 Room nonton bersama
               </p>
               <h1 className="mt-4 max-w-[15ch] text-[2.4rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
-                Bikin room, bagikan kode,{' '}
-                <span className="text-[var(--moment)]">nonton bareng.</span>
+                Bikin room, bagikan kode, nonton bareng.
               </h1>
               <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
                 Buat room, bagikan kode enam karakter, lalu tonton video yang sama bersama teman.
