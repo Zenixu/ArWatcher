@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canAutoSeek,
   computeExpectedPositionSec,
   computeNtpSample,
   detectSeekJump,
@@ -65,5 +66,13 @@ describe('lib/sync', () => {
     expect(detectSeekJump(10.0, 10.5, 0.5, true)).toBe(false);
     expect(detectSeekJump(10.0, 22.0, 0.5, true)).toBe(true);
     expect(detectSeekJump(10.0, 14.0, 0.5, false)).toBe(true);
+  });
+});
+
+describe('canAutoSeek', () => {
+  it('blocks seeks while the player is stalled or inside the cooldown', () => {
+    expect(canAutoSeek(true, 10_000)).toBe(false);
+    expect(canAutoSeek(false, 1_000)).toBe(false);
+    expect(canAutoSeek(false, 5_000)).toBe(true);
   });
 });

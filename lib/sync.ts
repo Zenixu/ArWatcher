@@ -101,6 +101,23 @@ export function evaluateDriftCorrection(
   return { driftSec, action: 'rate', playbackRate };
 }
 
+/** Minimum gap between automatic resync seeks, so a slow client does not seek on every tick. */
+export const AUTO_SEEK_COOLDOWN_MS = 5_000;
+
+/**
+ * Decides whether an automatic resync seek may run now.
+ *
+ * Seeking restarts buffering, so a client that is already stalled would fall further
+ * behind if it seeked on every sync tick.
+ *
+ * @param buffering True while the player is stalled.
+ * @param msSinceLastSeek Milliseconds since the previous automatic seek.
+ * @returns True when the seek is allowed.
+ */
+export function canAutoSeek(buffering: boolean, msSinceLastSeek: number): boolean {
+  return !buffering && msSinceLastSeek >= AUTO_SEEK_COOLDOWN_MS;
+}
+
 /**
  * Detects whether a host player jumped via manual seek (used for YouTube polling where no native seek event exists).
  *

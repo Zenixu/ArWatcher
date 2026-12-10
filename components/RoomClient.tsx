@@ -31,6 +31,7 @@ import {
 } from '@/lib/constants';
 import { formatTimestampSec, mediaLabel } from '@/lib/format';
 import {
+  canAutoSeek,
   computeExpectedPositionSec,
   computeNtpSample,
   evaluateDriftCorrection,
@@ -85,6 +86,7 @@ export function RoomClient({
   const playerRef = useRef<VideoPlayerHandle | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const isBufferingRef = useRef(false);
+  const lastAutoSeekAtRef = useRef(0);
   const ntpSamplesRef = useRef<NtpSample[]>([]);
   const clockOffsetMsRef = useRef(0);
   const syncAnchorRef = useRef<{ positionSec: number; serverTime: number; isPlaying: boolean }>({
@@ -229,9 +231,19 @@ export function RoomClient({
       const correction = evaluateDriftCorrection(current, expected, mediaType);
 
       if (snapshot.forceSeek || correction.action === 'seek') {
-        player.setPlaybackRate(1);
-        player.seekTo(expected);
-        setSyncLabel(`Resync (${correction.driftSec.toFixed(2)}s)`);
+        // A stalled guest that seeks on every tick never finishes buffering, so automatic
+        // seeks are spaced out; an explicit resync from the user still runs immediately.
+        if (
+          snapshot.forceSeek ||
+          canAutoSeek(isBufferingRef.current, Date.now() - lastAutoSeekAtRef.current)
+        ) {
+          lastAutoSeekAtRef.current = Date.now();
+          player.setPlaybackRate(1);
+          player.seekTo(expected);
+          setSyncLabel(`Resync (${correction.driftSec.toFixed(2)}s)`);
+        } else {
+          setSyncLabel('Menunggu video stabil');
+        }
       } else if (correction.action === 'rate') {
         player.setPlaybackRate(correction.playbackRate);
         setSyncLabel(`Menyesuaikan laju (${correction.playbackRate}x)`);
