@@ -164,6 +164,10 @@ export function RoomClient({
   const seekNoticeIdRef = useRef(0);
 
   const readOnly = roomStatus === 'closed';
+  // Title of the video currently on screen, shown under the player like a cinema card.
+  // Generic generated labels (for example "YouTube dQw4w9WgXcQ") are dropped in favour of a plain fallback.
+  const libraryLabel = library.find((item) => item.url === mediaUrl)?.label ?? null;
+  const videoTitle = libraryLabel && !/^YouTube \S+$/.test(libraryLabel) ? libraryLabel : null;
 
   // Reading the open state in socket handlers needs a ref; the socket effect never re-subscribes.
   useEffect(() => {
@@ -702,6 +706,50 @@ export function RoomClient({
     ].join(' ');
   }
 
+  /**
+   * Renders the participants and moments panels.
+   * The caller decides where they dock: right rail on desktop, below the video on mobile.
+   */
+  function renderSidePanels() {
+    return (
+      <>
+        <div className={panelClass('participants')}>
+          {sheetHeader('Sekarang di Room')}
+          <ParticipantList
+            members={members}
+            kicked={kickedMembers}
+            currentUserId={currentUser.userId}
+            isHost={isHost}
+            readOnly={readOnly}
+            onToggleMute={(targetUserId, muted) =>
+              socketRef.current?.emit('member:mute', { targetUserId, muted })
+            }
+            onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
+            onRestore={(targetUserId) => socketRef.current?.emit('member:unkick', { targetUserId })}
+          />
+        </div>
+        <div className={panelClass('moments')}>
+          {sheetHeader('Tandai Momen')}
+          <MomentMarker
+            bookmarks={bookmarks}
+            currentUserId={currentUser.userId}
+            isHost={isHost}
+            isMuted={isMuted}
+            readOnly={readOnly}
+            onAddBookmark={handleAddBookmark}
+            onUpdateBookmark={(bookmarkId, note) =>
+              socketRef.current?.emit('mark:update', { bookmarkId, note })
+            }
+            onDeleteBookmark={(bookmarkId) =>
+              socketRef.current?.emit('mark:delete', { bookmarkId })
+            }
+            onHostSeekBookmark={handleHostSeekBookmark}
+          />
+        </div>
+      </>
+    );
+  }
+
   /** Renders the mobile-only header for an open bottom sheet. */
   function sheetHeader(title: string) {
     return (
@@ -863,16 +911,16 @@ export function RoomClient({
 
         <div
           className={`grid gap-3 pb-24 lg:items-start lg:pb-0 ${
-            chatOpen ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
+            isDesktop ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
           }`}
         >
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
             <VideoPlayer
               ref={playerRef}
               mediaUrl={mediaUrl}
               mediaType={mediaType}
               subtitleUrl={subtitleUrl}
-              mediaTitle={library.find((item) => item.url === mediaUrl)?.label ?? null}
+              mediaTitle={videoTitle}
               momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
               connectionLost={!hostOnline && !isHost && !readOnly}
               seekNotice={seekNotice}
@@ -892,57 +940,27 @@ export function RoomClient({
               }}
               onMediaEnded={() => socketRef.current?.emit('queue:advance')}
             />
-
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight text-white sm:text-xl">
+                {videoTitle ?? (mediaType === 'youtube' ? 'Video YouTube' : 'Video di room ini')}
+              </h2>
+              <span className="shrink-0 text-xs text-muted">
+                {initialRoom.mediaUrl.startsWith('/demo/')
+                  ? 'Big Buck Bunny — Blender Foundation (CC-BY 3.0)'
+                  : mediaType === 'youtube'
+                    ? 'YouTube'
+                    : 'Video room'}
+              </span>
+            </div>
             <ReactionOverlay
               reactions={reactions}
               disabled={readOnly || isMuted}
               onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
             />
-
-
-            {initialRoom.mediaUrl.startsWith('/demo/') && (
-              <p className="text-xs text-muted">
-                Kredit video demo: <strong>Big Buck Bunny</strong> — Blender Foundation (CC-BY 3.0).
-              </p>
+            {isDesktop && chatOpen && (
+              <div className="grid gap-3 md:grid-cols-2">{renderSidePanels()}</div>
             )}
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className={panelClass('participants')}>
-                {sheetHeader('Sekarang di Room')}
-                <ParticipantList
-                  members={members}
-                  kicked={kickedMembers}
-                  currentUserId={currentUser.userId}
-                  isHost={isHost}
-                  readOnly={readOnly}
-                  onToggleMute={(targetUserId, muted) =>
-                    socketRef.current?.emit('member:mute', { targetUserId, muted })
-                  }
-                  onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
-                  onRestore={(targetUserId) =>
-                    socketRef.current?.emit('member:unkick', { targetUserId })
-                  }
-                />
-              </div>
-
-              <div className={panelClass('moments')}>
-                {sheetHeader('Tandai Momen')}
-                <MomentMarker
-                  bookmarks={bookmarks}
-                  currentUserId={currentUser.userId}
-                  isHost={isHost}
-                  isMuted={isMuted}
-                  readOnly={readOnly}
-                  onAddBookmark={handleAddBookmark}
-                  onUpdateBookmark={(bookmarkId, note) =>
-                    socketRef.current?.emit('mark:update', { bookmarkId, note })
-                  }
-                  onDeleteBookmark={(bookmarkId) =>
-                    socketRef.current?.emit('mark:delete', { bookmarkId })
-                  }
-                  onHostSeekBookmark={handleHostSeekBookmark}
-                />
-              </div>
-            </div>
+            {!isDesktop && <div className="grid gap-3 md:grid-cols-2">{renderSidePanels()}</div>}
             <button
               type="button"
               onClick={openQueue}
@@ -957,6 +975,9 @@ export function RoomClient({
               </span>
             </button>
           </div>
+          {isDesktop && !chatOpen && (
+            <div className="space-y-3 lg:col-start-2 lg:row-start-1">{renderSidePanels()}</div>
+          )}
           {chatOpen && isDesktop && (
             <aside className="sticky top-20 hidden h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] lg:flex">
               <ChatPanel
