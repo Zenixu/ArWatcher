@@ -71,7 +71,13 @@ type RoomClientProps = {
   initialClosedBookmarks?: BookmarkItem[];
 };
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001';
+// Produksi: socket dilayani origin yang sama (ingress tunnel/proxy
+// meneruskan /socket.io/* ke proses socket), jadi default-nya origin
+// halaman ini. NEXT_PUBLIC_SOCKET_URL hanya untuk dev atau topology
+// terpisah. Variabel NEXT_PUBLIC_* dibakar saat build: ubah, lalu build ulang.
+const SOCKET_URL =
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3001');
 
 export function RoomClient({
   initialRoom,
