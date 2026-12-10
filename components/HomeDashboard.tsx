@@ -818,7 +818,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 [
                   ['all', 'Semua'],
                   ['active', 'Aktif'],
-                  ['closed', 'Arsip'],
+                  ['closed', 'Selesai'],
                 ] as const
               ).map(([value, label]) => (
                 <button
