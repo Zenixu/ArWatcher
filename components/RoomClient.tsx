@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
   CLOCK_SYNC_REFRESH_MS,
@@ -132,6 +132,16 @@ export function RoomClient({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  // The chat is a docked rail on desktop and a drawer below lg; only one is mounted.
+  const isDesktop = useSyncExternalStore(
+    (onChange: () => void) => {
+      const query = window.matchMedia('(min-width: 1024px)');
+      query.addEventListener('change', onChange);
+      return () => query.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia('(min-width: 1024px)').matches,
+    () => false,
+  );
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatToast, setChatToast] = useState<ChatMessageItem | null>(null);
   const chatOpenRef = useRef(false);
@@ -704,7 +714,7 @@ export function RoomClient({
   return (
     <div data-theme="dark" className="min-h-screen bg-[var(--bg-void)]">
       <header className="glass-strong sticky top-0 z-40 border-b border-[var(--line-subtle)]">
-        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:min-h-16">
+        <div className="mx-auto flex min-h-14 max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5 sm:min-h-16 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/dashboard"
@@ -817,7 +827,7 @@ export function RoomClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-4 p-4">
+      <main className="mx-auto max-w-[1600px] space-y-3 p-3 sm:p-4">
         {!hostOnline && !readOnly && !isHost && (
           <div role="status" className="status-banner status-banner-amber">
             <Radio className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -843,8 +853,12 @@ export function RoomClient({
           </div>
         )}
 
-        <div className="grid gap-4 pb-24 lg:grid-cols-3 lg:pb-0">
-          <div className="space-y-4 lg:col-span-2">
+        <div
+          className={`grid gap-3 pb-24 lg:items-start lg:pb-0 ${
+            chatOpen ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
+          }`}
+        >
+          <div className="min-w-0 space-y-3">
             <VideoPlayer
               ref={playerRef}
               mediaUrl={mediaUrl}
@@ -883,40 +897,39 @@ export function RoomClient({
                 Kredit video demo: <strong>Big Buck Bunny</strong> — Blender Foundation (CC-BY 3.0).
               </p>
             )}
-          </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className={panelClass('participants')}>
+                {sheetHeader('Sekarang di Room')}
+                <ParticipantList
+                  members={members}
+                  currentUserId={currentUser.userId}
+                  isHost={isHost}
+                  readOnly={readOnly}
+                  onToggleMute={(targetUserId, muted) =>
+                    socketRef.current?.emit('member:mute', { targetUserId, muted })
+                  }
+                  onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
+                />
+              </div>
 
-          <aside className="space-y-4">
-            <div className={panelClass('participants')}>
-              {sheetHeader('Sekarang di Room')}
-              <ParticipantList
-                members={members}
-                currentUserId={currentUser.userId}
-                isHost={isHost}
-                readOnly={readOnly}
-                onToggleMute={(targetUserId, muted) =>
-                  socketRef.current?.emit('member:mute', { targetUserId, muted })
-                }
-                onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
-              />
-            </div>
-
-            <div className={panelClass('moments')}>
-              {sheetHeader('Tandai Momen')}
-              <MomentMarker
-                bookmarks={bookmarks}
-                currentUserId={currentUser.userId}
-                isHost={isHost}
-                isMuted={isMuted}
-                readOnly={readOnly}
-                onAddBookmark={handleAddBookmark}
-                onUpdateBookmark={(bookmarkId, note) =>
-                  socketRef.current?.emit('mark:update', { bookmarkId, note })
-                }
-                onDeleteBookmark={(bookmarkId) =>
-                  socketRef.current?.emit('mark:delete', { bookmarkId })
-                }
-                onHostSeekBookmark={handleHostSeekBookmark}
-              />
+              <div className={panelClass('moments')}>
+                {sheetHeader('Tandai Momen')}
+                <MomentMarker
+                  bookmarks={bookmarks}
+                  currentUserId={currentUser.userId}
+                  isHost={isHost}
+                  isMuted={isMuted}
+                  readOnly={readOnly}
+                  onAddBookmark={handleAddBookmark}
+                  onUpdateBookmark={(bookmarkId, note) =>
+                    socketRef.current?.emit('mark:update', { bookmarkId, note })
+                  }
+                  onDeleteBookmark={(bookmarkId) =>
+                    socketRef.current?.emit('mark:delete', { bookmarkId })
+                  }
+                  onHostSeekBookmark={handleHostSeekBookmark}
+                />
+              </div>
             </div>
             <button
               type="button"
@@ -931,7 +944,22 @@ export function RoomClient({
                 {mediaRequests.filter((request) => request.status === 'pending').length}
               </span>
             </button>
-          </aside>
+          </div>
+          {chatOpen && isDesktop && (
+            <aside className="sticky top-20 hidden h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] lg:flex">
+              <ChatPanel
+                messages={messages}
+                hasOlder={Boolean(nextCursor)}
+                loadingOlder={loadingOlder}
+                isMuted={isMuted}
+                readOnly={readOnly}
+                fill
+                onClose={() => setChatOpen(false)}
+                onLoadOlder={handleLoadOlderMessages}
+                onSendMessage={(body) => socketRef.current?.emit('chat:send', { body })}
+              />
+            </aside>
+          )}
         </div>
       </main>
 
@@ -1158,18 +1186,18 @@ export function RoomClient({
           </div>
         </div>
       )}
-      {chatOpen && (
+      {chatOpen && !isDesktop && (
         <>
           <button
             type="button"
             aria-label="Tutup overlay chat"
             onClick={() => setChatOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-[var(--bg-void)]/70 backdrop-blur-sm"
+            className="fixed inset-0 z-40 cursor-default bg-[var(--bg-void)]/70 backdrop-blur-sm lg:hidden"
           />
           <aside
             role="dialog"
             aria-label="Chat Room"
-            className="glass-strong fixed inset-y-0 right-0 z-50 w-full border-l border-[var(--line-glass)] shadow-2xl sm:w-1/2 lg:w-[42%]"
+            className="glass-strong fixed inset-y-0 right-0 z-50 w-full border-l border-[var(--line-glass)] shadow-2xl sm:w-[420px] lg:hidden"
           >
             <ChatPanel
               messages={messages}

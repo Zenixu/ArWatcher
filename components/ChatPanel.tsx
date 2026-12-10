@@ -12,6 +12,8 @@ type ChatPanelProps = {
   isMuted: boolean;
   readOnly: boolean;
   floating?: boolean;
+  /** Stretches the panel to its parent height instead of a fixed card. */
+  fill?: boolean;
   onClose?: () => void;
   onLoadOlder: () => void;
   onSendMessage: (body: string) => void;
@@ -25,6 +27,7 @@ export function ChatPanel({
   isMuted,
   readOnly,
   floating = false,
+  fill = false,
   onClose,
   onLoadOlder,
   onSendMessage,
@@ -43,12 +46,14 @@ export function ChatPanel({
   return (
     <section
       className={
-        floating
-          ? 'flex h-full flex-col p-4 sm:p-5'
-          : 'flex h-[360px] flex-col rounded-[20px] border border-[var(--line-glass)] bg-[var(--glass)] p-4 backdrop-blur-xl'
+        fill
+          ? 'flex h-full min-h-0 flex-col p-4'
+          : floating
+            ? 'flex h-full flex-col p-4 sm:p-5'
+            : 'flex h-[360px] flex-col rounded-[20px] border border-[var(--line-glass)] bg-[var(--glass)] p-4 backdrop-blur-xl'
       }
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-moment" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">Chat Room</h2>
@@ -59,7 +64,7 @@ export function ChatPanel({
               type="button"
               disabled={loadingOlder}
               onClick={onLoadOlder}
-              className="min-h-11 px-2 text-xs font-medium text-sync hover:text-white disabled:opacity-50"
+              className="min-h-11 shrink-0 px-2 text-xs font-medium whitespace-nowrap text-sync hover:text-white disabled:opacity-50"
             >
               {loadingOlder ? 'Memuat...' : 'Muat pesan lama'}
             </button>
@@ -77,24 +82,34 @@ export function ChatPanel({
         </div>
       </div>
 
-      <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 ? (
           <div className="surface-inset rounded-xl px-4 py-8 text-center text-xs text-muted">
             Belum ada pesan. Mulai diskusi di sini.
           </div>
         ) : (
           messages.map((msg) => (
-            <div key={msg.id} className="surface-inset rounded-xl px-3 py-2">
-              <div className="mb-0.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--moment-text)]">{msg.displayName}</span>
-                <span className="mono text-[11px] text-muted">
-                  {new Date(msg.createdAt).toLocaleTimeString('id-ID', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
+            <div key={msg.id} className="flex gap-2.5">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[11px] font-bold text-secondary"
+              >
+                {msg.displayName.trim().charAt(0).toUpperCase() || '?'}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="truncate text-xs font-semibold text-[var(--moment-text)]">
+                    {msg.displayName}
+                  </span>
+                  <span className="mono shrink-0 text-[10px] text-muted">
+                    {new Date(msg.createdAt).toLocaleTimeString('id-ID', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+                <p className="break-words text-sm leading-relaxed text-secondary">{msg.body}</p>
               </div>
-              <p className="break-words text-sm leading-relaxed text-secondary">{msg.body}</p>
             </div>
           ))
         )}

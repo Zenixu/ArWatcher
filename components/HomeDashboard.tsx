@@ -349,7 +349,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="relative mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[var(--moment-soft)] blur-3xl"
@@ -365,7 +365,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             {user
               ? activeHostedRoom
                 ? `Room ${activeHostedRoom.code} masih aktif. Tutup dulu sebelum membuat room baru.`
-                : `Belum ada room aktif. Buat room baru atau gabung pakai kode${rooms.length > 0 ? `, ${rooms.length} sesi tersimpan di riwayat` : ''}.`
+                : 'Kamu belum punya room. Buat room baru, atau gabung ke room publik di bawah.'
               : 'Room publik, kode undangan, dan riwayat sesi tersedia setelah kamu masuk. Cukup satu akun.'}
           </p>
         </section>
