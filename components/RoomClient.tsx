@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -41,7 +42,7 @@ import { uploadLocalFile, type UploadKind } from '@/lib/upload-client';
 import { ChatPanel } from './ChatPanel';
 import { MediaRequestPanel, type MediaLibraryItem } from './MediaRequestPanel';
 import { MomentMarker } from './MomentMarker';
-import { ParticipantList, type PresenceMember } from './ParticipantList';
+import { ParticipantList, type KickedMember, type PresenceMember } from './ParticipantList';
 import { ReactionOverlay, type FloatingReaction } from './ReactionOverlay';
 import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer';
 
@@ -79,6 +80,7 @@ export function RoomClient({
   initialClosedNextCursor = null,
   initialClosedBookmarks = [],
 }: RoomClientProps) {
+  const router = useRouter();
   const isHost = initialRoom.role === 'host';
   const playerRef = useRef<VideoPlayerHandle | null>(null);
   const socketRef = useRef<Socket | null>(null);
@@ -104,6 +106,7 @@ export function RoomClient({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(initialRoom.isMuted);
   const [members, setMembers] = useState<PresenceMember[]>([]);
+  const [kickedMembers, setKickedMembers] = useState<KickedMember[]>([]);
   const [messages, setMessages] = useState<ChatMessageItem[]>(initialClosedMessages);
   const [nextCursor, setNextCursor] = useState<string | null>(initialClosedNextCursor);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -282,6 +285,7 @@ export function RoomClient({
 
     socket.on('connect', () => {
       setConnected(true);
+      if (isHost) socket.emit('member:kicked:list');
       setErrorBanner(null);
       ntpSamplesRef.current = [];
       triggerClockBurst(socket);
@@ -416,6 +420,10 @@ export function RoomClient({
       setSyncLabel('Masa aktif room diperpanjang 24 jam');
     });
 
+    socket.on('member:kicked:list', (payload: { members: KickedMember[] }) => {
+      setKickedMembers(payload.members);
+    });
+
     socket.on('presence:update', (payload: { members: PresenceMember[] }) => {
       setMembers(payload.members);
       const self = payload.members.find((m) => m.userId === currentUser.userId);
@@ -429,8 +437,7 @@ export function RoomClient({
       if (!isHost || readOnly || arrived.length === 0) return;
       setJoinNotice(`${arrived.map((member) => member.displayName).join(', ')} masuk ke room`);
       if (joinNoticeTimerRef.current) clearTimeout(joinNoticeTimerRef.current);
-      if (fullscreenNoticeTimerRef.current) clearTimeout(fullscreenNoticeTimerRef.current);
-      joinNoticeTimerRef.current = setTimeout(() => setJoinNotice(null), 4000);
+      joinNoticeTimerRef.current = setTimeout(() => setJoinNotice(null), 5000);
     });
 
     socket.on('chat:new', (payload: { message: ChatMessageItem }) => {
@@ -489,6 +496,7 @@ export function RoomClient({
       setErrorBanner(payload.reason);
       setRoomStatus('closed');
       socket.disconnect();
+      router.replace('/dashboard');
     });
 
     socket.on('room:closed', () => {
@@ -520,7 +528,7 @@ export function RoomClient({
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [applySyncSnapshot, currentUser.userId, initialRoom.code, isHost, readOnly, triggerClockBurst]);
+  }, [applySyncSnapshot, currentUser.userId, initialRoom.code, isHost, readOnly, router, triggerClockBurst]);
 
   // Host sends heartbeat every 3 seconds while playing without writing to DB on each tick.
   useEffect(() => {
@@ -902,6 +910,7 @@ export function RoomClient({
                 {sheetHeader('Sekarang di Room')}
                 <ParticipantList
                   members={members}
+                  kicked={kickedMembers}
                   currentUserId={currentUser.userId}
                   isHost={isHost}
                   readOnly={readOnly}
@@ -909,6 +918,9 @@ export function RoomClient({
                     socketRef.current?.emit('member:mute', { targetUserId, muted })
                   }
                   onKick={(targetUserId) => socketRef.current?.emit('member:kick', { targetUserId })}
+                  onRestore={(targetUserId) =>
+                    socketRef.current?.emit('member:unkick', { targetUserId })
+                  }
                 />
               </div>
 
@@ -1112,11 +1124,19 @@ export function RoomClient({
       )}
       {joinNotice && (
         <div
+          role="status"
           aria-live="polite"
-          className="glass-float fixed top-32 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white sm:top-20"
+          className="notice-slide fixed top-[7.5rem] right-3 z-50 flex max-w-[min(20rem,calc(100vw-1.5rem))] items-center gap-2.5 rounded-xl border border-[var(--sync)]/50 bg-[#072b25]/95 px-3 py-2.5 shadow-[0_10px_30px_rgb(0_0_0_/_50%)] backdrop-blur-md sm:top-20"
         >
-          <Users className="h-3.5 w-3.5 text-[var(--sync)]" aria-hidden="true" />
-          {joinNotice}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--sync)] text-[#03211c]">
+            <Users className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-extrabold tracking-[0.16em] text-[var(--sync)] uppercase">
+              Peserta baru
+            </span>
+            <span className="block truncate text-sm font-semibold text-white">{joinNotice}</span>
+          </span>
         </div>
       )}
 
@@ -1125,7 +1145,7 @@ export function RoomClient({
           type="button"
           onClick={openChat}
           aria-live="polite"
-          className="glass-float fixed inset-x-4 bottom-24 z-50 flex items-start gap-3 rounded-[16px] p-3 text-left sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-80"
+          className="notice-slide fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex w-[min(20rem,calc(100vw-1.5rem))] items-start gap-3 rounded-xl border border-[var(--line-glass)] bg-[var(--bg-void)]/65 p-3 text-left shadow-[0_10px_30px_rgb(0_0_0_/_45%)] backdrop-blur-md sm:bottom-6"
         >
           <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sync)]" aria-hidden="true" />
           <span className="min-w-0">
@@ -1188,16 +1208,10 @@ export function RoomClient({
       )}
       {chatOpen && !isDesktop && (
         <>
-          <button
-            type="button"
-            aria-label="Tutup overlay chat"
-            onClick={() => setChatOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-[var(--bg-void)]/70 backdrop-blur-sm lg:hidden"
-          />
           <aside
             role="dialog"
             aria-label="Chat Room"
-            className="glass-strong fixed inset-y-0 right-0 z-50 w-full border-l border-[var(--line-glass)] shadow-2xl sm:w-[420px] lg:hidden"
+            className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 flex h-[52vh] flex-col rounded-t-2xl border-t border-[var(--line-glass)] bg-[var(--bg-void)]/95 shadow-[0_-12px_40px_rgb(0_0_0_/_55%)] backdrop-blur-xl sm:inset-x-auto sm:right-3 sm:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:h-[60vh] sm:w-[420px] sm:rounded-2xl sm:border"
           >
             <ChatPanel
               messages={messages}

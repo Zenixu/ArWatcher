@@ -10,13 +10,20 @@ export type PresenceMember = {
   isMuted: boolean;
 };
 
+export type KickedMember = {
+  userId: string;
+  displayName: string;
+};
+
 type ParticipantListProps = {
   members: PresenceMember[];
+  kicked: KickedMember[];
   currentUserId: string;
   isHost: boolean;
   readOnly: boolean;
   onToggleMute: (targetUserId: string, nextMuted: boolean) => void;
   onKick: (targetUserId: string) => void;
+  onRestore: (targetUserId: string) => void;
 };
 
 /** Reads the first letter of a display name for the fallback avatar. */
@@ -27,11 +34,13 @@ function initialOf(name: string) {
 /** Room presence list with host-only moderation kept behind a per-member menu. */
 export function ParticipantList({
   members,
+  kicked,
   currentUserId,
   isHost,
   readOnly,
   onToggleMute,
   onKick,
+  onRestore,
 }: ParticipantListProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
@@ -129,6 +138,35 @@ export function ParticipantList({
             );
           })}
         </ul>
+      )}
+      {isHost && !readOnly && kicked.length > 0 && (
+        <div className="mt-3 border-t border-[var(--line-subtle)] pt-3">
+          <p className="text-[10px] font-extrabold tracking-[0.16em] text-muted uppercase">
+            Dikeluarkan ({kicked.length})
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {kicked.map((member) => (
+              <li
+                key={member.userId}
+                className="flex items-center gap-2 rounded-lg bg-[var(--bg-void)]/60 px-2.5 py-1.5"
+              >
+                <span className="min-w-0 flex-1 truncate text-xs text-secondary">
+                  {member.displayName}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRestore(member.userId)}
+                  className="min-h-9 shrink-0 rounded-md border border-[var(--line-strong)] px-2 text-[11px] font-bold text-[var(--sync)] hover:border-[var(--sync)]"
+                >
+                  Pulihkan
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            Peserta yang dipulihkan bisa masuk lagi dengan kode room.
+          </p>
+        </div>
       )}
     </section>
   );

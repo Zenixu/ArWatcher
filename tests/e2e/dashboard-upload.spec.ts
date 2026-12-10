@@ -20,7 +20,6 @@ test('dashboard upload fills create-room form and starts room with local file', 
 
   await expect(page.getByText(/File siap:/)).toBeVisible();
   await expect(page.getByLabel('URL Video')).toHaveValue(/\/api\/media\/[a-f0-9-]+\.mp4$/);
-  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: /Buat room/i }).click();
   await expect(page).toHaveURL(/\/room\/[A-Z0-9]{6}/);
   await expect(page.locator('video')).toHaveAttribute('src', /\/api\/media\/[a-f0-9-]+\.mp4$/);

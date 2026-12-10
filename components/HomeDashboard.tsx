@@ -88,7 +88,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const [roomTitle, setRoomTitle] = useState('');
   const [visibility, setVisibility] = useState<'private' | 'public'>('private');
   const [mediaUrl, setMediaUrl] = useState('');
-  const [legalConfirmed, setLegalConfirmed] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number } | null>(
@@ -187,7 +186,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
       const res = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: roomTitle.trim(), visibility, mediaUrl, legalConfirmed }),
+        body: JSON.stringify({ title: roomTitle.trim(), visibility, mediaUrl }),
       });
       const data = (await res.json().catch(() => null)) as
         | { code?: string; error?: { message?: string } }
@@ -609,18 +608,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   </div>
                 )}
 
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <input
-                    type="checkbox"
-                    checked={legalConfirmed}
-                    onChange={(event) => setLegalConfirmed(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-[var(--line-strong)] bg-[var(--bg-void)] accent-[var(--moment)]"
-                  />
-                  <span>
-                    Saya menyatakan sumber video ini legal, memiliki izin penayangan/edukasi, dan bukan
-                    tautan bajakan.
-                  </span>
-                </label>
 
                 {createError && (
                   <div role="alert" className={errorBannerClass}>

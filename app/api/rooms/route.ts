@@ -68,7 +68,7 @@ export async function GET() {
  * Creates a room, deriving mediaType on the server and enrolling the creator as host.
  * One host may own only one active room at a time.
  *
- * @param request HTTP POST request with `{ title, visibility, mediaUrl, legalConfirmed }`.
+ * @param request HTTP POST request with `{ title, visibility, mediaUrl }`.
  * @returns 201 `{ code, title, visibility, mediaType, expiresAt }` or 401/409/422 JSON error.
  */
 export async function POST(request: Request) {
@@ -99,8 +99,7 @@ export async function POST(request: Request) {
   const parsed = createRoomSchema.safeParse(body);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    const code = issue?.path[0] === 'legalConfirmed' ? 'LEGAL_CONFIRM_REQUIRED' : 'INVALID_INPUT';
-    return apiError(422, code, issue?.message ?? 'Input tidak valid');
+    return apiError(422, 'INVALID_INPUT', issue?.message ?? 'Input tidak valid');
   }
 
   const mediaCheck = validateAndClassifyMediaUrl(parsed.data.mediaUrl);

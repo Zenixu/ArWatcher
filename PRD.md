@@ -22,7 +22,7 @@ Nilai utama: menghilangkan jarak saat menonton bersama. Digunakan untuk teman, k
 
 Pembeda dibanding produk sejenis: **Tandai Momen** yang terintegrasi dengan **riwayat room**. Peserta menandai detik tertentu disertai catatan singkat, host melompat ke momen itu untuk semua orang, lalu room dapat dibuka kembali dalam mode baca-saja untuk membaca ulang catatannya.
 
-Sumber video: YouTube, klip demo lokal (`/demo/*`), MP4/WebM hasil unggahan, dan HLS (`m3u8`) eksternal HTTPS yang dinyatakan legal oleh pembuat room.
+Sumber video: YouTube, klip demo lokal (`/demo/*`), MP4/WebM hasil unggahan, dan HLS (`m3u8`) eksternal HTTPS.
 
 ---
 
@@ -110,7 +110,7 @@ Mengontrol video, pause untuk diskusi, memoderasi room, memilih tontonan dari an
 | # | Fitur | Status |
 |---|---|---|
 | 1 | Register dan login email + password. | Selesai |
-| 2 | Buat room privat berkode dari URL video legal + pernyataan legalitas. | Selesai |
+| 2 | Buat room privat berkode dari URL video. | Selesai |
 | 3 | Gabung room lewat kode 6 karakter (idempoten; host tetap host). | Selesai |
 | 4 | Daftar peserta dan status presence real-time. | Selesai |
 | 5 | Sinkronisasi `play`, `pause`, `seek` dari host + auto-pause & banner saat host terputus. | Selesai |
@@ -258,7 +258,7 @@ Format error: `{ "error": { "code": "ROOM_NOT_FOUND", "message": "Room tidak dit
 | GET | `/api/rooms` | – | 200 `{ rooms }` (kode, peran, status, host, jumlah bookmark/pesan/peserta, `expiresAt`) | 401 `UNAUTHENTICATED` |
 | GET | `/api/rooms/public` | – | 200 `{ rooms }` room publik aktif milik host lain | 401 `UNAUTHENTICATED` |
 | GET | `/api/youtube/search?q=` | – | 200 `{ items, source: "youtube"\|"curated" }` | 401, 429 `RATE_LIMITED` |
-| POST | `/api/rooms` | `{ title, visibility, mediaUrl, legalConfirmed }` | 201 `{ code, title, visibility, mediaType, expiresAt }` | 409 `ACTIVE_ROOM_EXISTS`, 422 `INVALID_MEDIA_URL` / `LEGAL_CONFIRM_REQUIRED` |
+| POST | `/api/rooms` | `{ title, visibility, mediaUrl }` | 201 `{ code, title, visibility, mediaType, expiresAt }` | 409 `ACTIVE_ROOM_EXISTS`, 422 `INVALID_MEDIA_URL` |
 | GET | `/api/rooms/[code]` | – | 200 info minimal; member mendapat `mediaUrl`, `hostId`, `role`, `isMuted`, `expiresAt` | 404 `ROOM_NOT_FOUND`, 403 `ROOM_KICKED` |
 | POST | `/api/rooms/[code]/join` | – | 200 `{ role }` (idempoten) | 404, 403 `ROOM_KICKED`, 409 `ROOM_CLOSED`, 429 |
 | DELETE | `/api/rooms/[code]/membership` | – | 200 `{ deleted: "room" \| "membership" }` | 401, 403, 404 |
@@ -462,7 +462,6 @@ Aturan visual & aksesibilitas:
   - Host YouTube hanya `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`.
   - `mediaType` (`youtube | mp4 | hls`) diturunkan **sepenuhnya oleh server** dari host/path/ekstensi — tanpa outbound HTTP fetch/HEAD ke URL input user.
   - Opsional env `ALLOWED_MEDIA_HOSTS` untuk membatasi domain eksternal.
-  - Pembuat room wajib mencentang pernyataan legalitas (`legalConfirmed: true`).
   - Embed YouTube yang dimatikan pemiliknya ditolak dengan pesan jelas.
 - Upload lokal:
   - Ekstensi di-whitelist; nama file asli tidak dipakai sebagai path.

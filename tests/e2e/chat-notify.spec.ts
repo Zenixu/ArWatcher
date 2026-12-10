@@ -17,7 +17,6 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await hostPage.getByLabel('Nama room').fill('Room Notif E2E');
   await hostPage.getByRole('button', { name: 'Lanjut atur video' }).click();
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
-  await hostPage.getByRole('checkbox').check();
   await hostPage.getByRole('button', { name: /Buat room/i }).click();
   await expect(hostPage).toHaveURL(/\/room\/[A-Z0-9]{6}/, { timeout: 15_000 });
   const roomCode = hostPage.url().split('/').pop()!;

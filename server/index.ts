@@ -28,6 +28,25 @@ import {
 import type { ActiveRoom } from './room-manager';
 import type { MediaRequestItem, SyncAction } from './types';
 
+
+/**
+ * Sends the host the members currently blocked from the room so a mistaken
+ * kick can be undone without closing the room.
+ *
+ * @param socket Host socket that receives the list.
+ * @param roomId Database id of the active room.
+ */
+async function sendKickedMembers(socket: Socket, roomId: string) {
+  const rows = await prisma.roomMember.findMany({
+    where: { roomId, kickedAt: { not: null } },
+    select: { userId: true, user: { select: { displayName: true } } },
+  });
+  const members = rows
+    .map((row) => ({ userId: row.userId, displayName: row.user.displayName }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  socket.emit('member:kicked:list', { members });
+}
+
 const SOCKET_PORT = Number(process.env.SOCKET_PORT || 3001);
 const ALLOWED_ORIGIN = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
@@ -300,7 +319,30 @@ function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
       room.onlineUsers.delete(payload.targetUserId);
     }
 
+    await sendKickedMembers(socket, room.roomId);
     io.to(room.code).emit('presence:update', { members: serializeOnlineMembers(room) });
+  });
+
+  socket.on('member:kicked:list', async () => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user) return;
+    const room = getActiveRoom(roomCode);
+    if (!room || room.hostId !== user.userId) return;
+    await sendKickedMembers(socket, room.roomId);
+  });
+
+  socket.on('member:unkick', async (payload: { targetUserId?: unknown }) => {
+    const roomCode = socket.data.roomCode as string | undefined;
+    const user = socket.data.user as SessionPayload | undefined;
+    if (!roomCode || !user || typeof payload?.targetUserId !== 'string') return;
+    const room = getActiveRoom(roomCode);
+    if (!room || room.hostId !== user.userId) return;
+    await prisma.roomMember.updateMany({
+      where: { roomId: room.roomId, userId: payload.targetUserId, kickedAt: { not: null } },
+      data: { kickedAt: null },
+    });
+    await sendKickedMembers(socket, room.roomId);
   });
 
   socket.on('member:mute', async (payload: { targetUserId?: unknown; muted?: unknown }) => {

@@ -75,9 +75,6 @@ export const createRoomSchema = z.object({
     .max(60, 'Nama room maksimal 60 karakter'),
   visibility: roomVisibilitySchema,
   mediaUrl: z.string().trim().min(1, 'URL video wajib diisi').max(2048),
-  legalConfirmed: z.literal(true, {
-    error: 'Konfirmasi legalitas sumber video wajib dicentang',
-  }),
 });
 
 export const roomCodeSchema = z
