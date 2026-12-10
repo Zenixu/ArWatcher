@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { touchUploadIfStale } from '@/lib/local-media';
+import { touchUploadIfStale } from '@/lib/media/local-media';
 
 let tempDir: string | null = null;
 

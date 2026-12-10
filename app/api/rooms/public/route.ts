@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { prisma } from '@/lib/db';
-import { getSessionUser } from '@/lib/session';
+import { apiError } from '@/lib/shared/api-response';
+import { prisma } from '@/lib/shared/db';
+import { getSessionUser } from '@/lib/auth/session';
 
 /**
  * Lists active public rooms other hosts opened, so anyone can join without a code.

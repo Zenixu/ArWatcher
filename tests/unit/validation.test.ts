@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_CODE_ALPHABET } from '@/lib/constants';
-import { generateRoomCode, isLocalSubtitleUrl, validateAndClassifyMediaUrl } from '@/lib/validation';
+import { ROOM_CODE_ALPHABET } from '@/lib/shared/constants';
+import { generateRoomCode, isLocalSubtitleUrl, validateAndClassifyMediaUrl } from '@/lib/room/validation';
 
 describe('lib/validation', () => {
   it('allows internal /demo/*.mp4 paths and classifies as mp4', () => {

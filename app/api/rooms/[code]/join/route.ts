@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { apiError, getClientIp } from '@/lib/api-response';
-import { JOIN_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room-service';
-import { getSessionUser } from '@/lib/session';
-import { roomCodeSchema } from '@/lib/validation';
+import { apiError, getClientIp } from '@/lib/shared/api-response';
+import { JOIN_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { checkRateLimit } from '@/lib/room/rate-limit';
+import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room/room-service';
+import { getSessionUser } from '@/lib/auth/session';
+import { roomCodeSchema } from '@/lib/room/validation';
 
 type RouteContext = {
   params: Promise<{ code: string }>;

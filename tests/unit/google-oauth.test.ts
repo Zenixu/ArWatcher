@@ -7,7 +7,7 @@ import {
   safeNextPath,
   signOAuthState,
   verifyOAuthState,
-} from '@/lib/google-oauth';
+} from '@/lib/auth/google-oauth';
 
 const ORIGINAL_ENV = { ...process.env };
 

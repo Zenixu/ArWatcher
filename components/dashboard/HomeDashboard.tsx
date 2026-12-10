@@ -16,11 +16,11 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/ui/Logo';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import type { SessionPayload } from '@/lib/session';
-import { uploadLocalFile } from '@/lib/upload-client';
+import type { SessionPayload } from '@/lib/auth/session';
+import { uploadLocalFile } from '@/lib/media/upload-client';
 
 export type RoomHistoryItem = {
   code: string;

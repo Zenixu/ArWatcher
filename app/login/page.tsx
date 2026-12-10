@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Bookmark, Loader2, LogIn, MessageSquare, Play, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/ui/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
 

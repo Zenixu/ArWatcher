@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { SESSION_COOKIE_NAME } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { getSessionCookieOptions, getSessionUser, signSessionToken } from '@/lib/session';
+import { apiError } from '@/lib/shared/api-response';
+import { SESSION_COOKIE_NAME } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { getSessionCookieOptions, getSessionUser, signSessionToken } from '@/lib/auth/session';
 import {
   DEFAULT_USER_PREFERENCES,
   preferencesSchema,
   profileSchema,
   type UserPreferences,
-} from '@/lib/validation';
+} from '@/lib/room/validation';
 
 /**
  * Returns the signed-in user's editable profile and stored display preferences.

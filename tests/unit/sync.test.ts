@@ -6,7 +6,7 @@ import {
   detectSeekJump,
   evaluateDriftCorrection,
   pickBestClockOffset,
-} from '@/lib/sync';
+} from '@/lib/room/sync';
 
 describe('lib/sync', () => {
   it('computes NTP clock offset accounting for half RTT', () => {

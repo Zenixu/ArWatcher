@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { ROOM_EXPIRY_HOURS } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { getSessionUser } from '@/lib/session';
+import { apiError } from '@/lib/shared/api-response';
+import { ROOM_EXPIRY_HOURS } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { getSessionUser } from '@/lib/auth/session';
 import {
   createRoomSchema,
   generateRoomCode,
   validateAndClassifyMediaUrl,
-} from '@/lib/validation';
+} from '@/lib/room/validation';
 
 const MAX_CODE_ATTEMPTS = 5;
 

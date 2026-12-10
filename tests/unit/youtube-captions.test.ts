@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/youtube-captions';
+import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/media/youtube-captions';
 
 describe('youtube caption vars', () => {
   it('turns captions off for an empty language', () => {

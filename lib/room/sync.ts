@@ -2,7 +2,7 @@ import {
   DRIFT_IGNORE_SEC,
   DRIFT_SEEK_SEC,
   YOUTUBE_SEEK_THRESHOLD_SEC,
-} from './constants';
+} from '../shared/constants';
 
 export type NtpSample = {
   rtt: number;

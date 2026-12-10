@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlaybackTime, formatTimestampSec, mediaLabel } from '@/lib/format';
+import { formatPlaybackTime, formatTimestampSec, mediaLabel } from '@/lib/shared/format';
 
 describe('formatTimestampSec', () => {
   it('keeps the bookmark export format padded to MM:SS', () => {

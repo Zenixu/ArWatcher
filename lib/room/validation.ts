@@ -6,7 +6,7 @@ import {
   EMOJI_WHITELIST,
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
-} from './constants';
+} from '../shared/constants';
 
 export type ClassifiedMedia = {
   mediaUrl: string;

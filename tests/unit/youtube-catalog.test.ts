@@ -4,7 +4,7 @@ import {
   filterYouTubeCatalog,
   YOUTUBE_CATALOG,
   youTubeThumbnailUrl,
-} from '@/lib/youtube-catalog';
+} from '@/lib/media/youtube-catalog';
 
 describe('youtube catalog helpers', () => {
   it('builds a watch URL only for valid 11-character ids', () => {

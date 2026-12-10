@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room-service';
-import { getSessionUser } from '@/lib/session';
-import { roomCodeSchema } from '@/lib/validation';
+import { apiError } from '@/lib/shared/api-response';
+import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room/room-service';
+import { getSessionUser } from '@/lib/auth/session';
+import { roomCodeSchema } from '@/lib/room/validation';
 
 type RouteContext = {
   params: Promise<{ code: string }>;

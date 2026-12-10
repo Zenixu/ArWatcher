@@ -6,7 +6,7 @@ import {
   resolveAppOrigin,
   safeNextPath,
   signOAuthState,
-} from '@/lib/google-oauth';
+} from '@/lib/auth/google-oauth';
 
 const OAUTH_STATE_MAX_AGE = 600;
 

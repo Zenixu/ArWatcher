@@ -5,13 +5,13 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/ui/Logo';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Pause, Play } from 'lucide-react';
 
 // Decorative Three.js hero background, lazy-loaded so three.js stays
 // out of the first-load bundle and never blocks the hero content.
-const HeroScene = dynamic(() => import('@/components/HeroScene'), { ssr: false });
+const HeroScene = dynamic(() => import('@/components/marketing/HeroScene'), { ssr: false });
 
 const TOTAL_SEC = 1448; // 24:08
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I

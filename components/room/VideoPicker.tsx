@@ -2,7 +2,7 @@
 
 import { Loader2, Play, Search, X } from 'lucide-react';
 import { useCallback, useState, type FormEvent } from 'react';
-import { YOUTUBE_CATALOG, youTubeThumbnailUrl, type YouTubePick } from '@/lib/youtube-catalog';
+import { YOUTUBE_CATALOG, youTubeThumbnailUrl, type YouTubePick } from '@/lib/media/youtube-catalog';
 
 type VideoPickerProps = {
   disabled: boolean;

@@ -1,25 +1,25 @@
-import { apiError } from '@/lib/api-response';
+import { apiError } from '@/lib/shared/api-response';
 import {
   LOCAL_UPLOAD_MAX_SUBTITLE_BYTES,
   LOCAL_UPLOAD_MAX_VIDEO_BYTES,
   UPLOAD_RATE_LIMIT_MAX,
   UPLOAD_RATE_LIMIT_WINDOW_MS,
-} from '@/lib/constants';
+} from '@/lib/shared/constants';
 import {
   createUploadTarget,
   hasFreeDiskSpace,
   UploadTooLargeError,
   writeUploadBuffer,
   writeUploadStream,
-} from '@/lib/local-media';
+} from '@/lib/media/local-media';
 import {
   InvalidMediaError,
   MediaToolMissingError,
   prepareVideoUpload,
-} from '@/lib/media-process';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { getSessionUser } from '@/lib/session';
-import { toWebVtt } from '@/lib/subtitle';
+} from '@/lib/media/media-process';
+import { checkRateLimit } from '@/lib/room/rate-limit';
+import { getSessionUser } from '@/lib/auth/session';
+import { toWebVtt } from '@/lib/media/subtitle';
 
 export const runtime = 'nodejs';
 

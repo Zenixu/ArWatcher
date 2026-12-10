@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { apiError, getClientIp } from '@/lib/api-response';
-import { AUTH_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS, SESSION_COOKIE_NAME } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { hashPassword } from '@/lib/password';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { getSessionCookieOptions, signSessionToken } from '@/lib/session';
-import { registerSchema } from '@/lib/validation';
+import { apiError, getClientIp } from '@/lib/shared/api-response';
+import { AUTH_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS, SESSION_COOKIE_NAME } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { hashPassword } from '@/lib/auth/password';
+import { checkRateLimit } from '@/lib/room/rate-limit';
+import { getSessionCookieOptions, signSessionToken } from '@/lib/auth/session';
+import { registerSchema } from '@/lib/room/validation';
 
 /**
  * Registers a new user account and sets the httpOnly session cookie.

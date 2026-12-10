@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toWebVtt } from '@/lib/subtitle';
+import { toWebVtt } from '@/lib/media/subtitle';
 
 describe('lib/subtitle', () => {
   it('converts SRT timestamps to WebVTT', () => {

@@ -2,9 +2,9 @@ import 'dotenv/config';
 import type { AddressInfo } from 'node:net';
 import { io as createClient, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { prisma } from '@/lib/db';
-import { signSocketToken } from '@/lib/socket-token';
-import { generateRoomCode } from '@/lib/validation';
+import { prisma } from '@/lib/shared/db';
+import { signSocketToken } from '@/lib/auth/socket-token';
+import { generateRoomCode } from '@/lib/room/validation';
 import { createSocketServer } from '@/server/index';
 
 let serverPort = 0;

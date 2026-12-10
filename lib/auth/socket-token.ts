@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
-import { SOCKET_TOKEN_TTL_SECONDS } from './constants';
-import { prisma } from './db';
+import { SOCKET_TOKEN_TTL_SECONDS } from '../shared/constants';
+import { prisma } from '../shared/db';
 import type { SessionPayload } from './session';
 
 /**

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { SESSION_COOKIE_NAME } from '@/lib/constants';
+import { SESSION_COOKIE_NAME } from '@/lib/shared/constants';
 
 /**
  * Clears the httpOnly session cookie to log out the current user.

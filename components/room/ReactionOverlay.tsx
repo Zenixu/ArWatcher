@@ -1,6 +1,6 @@
 'use client';
 
-import { EMOJI_WHITELIST, type AllowedEmoji } from '@/lib/constants';
+import { EMOJI_WHITELIST, type AllowedEmoji } from '@/lib/shared/constants';
 
 type ReactionOverlayProps = {
   disabled: boolean;

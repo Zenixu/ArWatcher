@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { SESSION_COOKIE_NAME } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { hashPassword, verifyPassword } from '@/lib/password';
-import { getSessionCookieOptions, getSessionUser, signSessionToken } from '@/lib/session';
-import { passwordChangeSchema } from '@/lib/validation';
+import { apiError } from '@/lib/shared/api-response';
+import { SESSION_COOKIE_NAME } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { hashPassword, verifyPassword } from '@/lib/auth/password';
+import { getSessionCookieOptions, getSessionUser, signSessionToken } from '@/lib/auth/session';
+import { passwordChangeSchema } from '@/lib/room/validation';
 
 /**
  * Changes the signed-in user's password and revokes all previously issued sessions.

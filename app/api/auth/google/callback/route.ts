@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { SESSION_COOKIE_NAME } from '@/lib/constants';
-import { prisma } from '@/lib/db';
+import { SESSION_COOKIE_NAME } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
 import {
   exchangeGoogleCode,
   fetchGoogleProfile,
@@ -9,8 +9,8 @@ import {
   OAUTH_STATE_COOKIE,
   resolveAppOrigin,
   verifyOAuthState,
-} from '@/lib/google-oauth';
-import { getSessionCookieOptions, signSessionToken } from '@/lib/session';
+} from '@/lib/auth/google-oauth';
+import { getSessionCookieOptions, signSessionToken } from '@/lib/auth/session';
 
 /**
  * Completes Google OAuth: validates state, exchanges the code, links or creates the user,

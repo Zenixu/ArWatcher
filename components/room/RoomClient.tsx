@@ -28,8 +28,8 @@ import {
   CLOCK_SYNC_SAMPLE_COUNT,
   HEARTBEAT_INTERVAL_MS,
   type AllowedEmoji,
-} from '@/lib/constants';
-import { formatTimestampSec, mediaLabel } from '@/lib/format';
+} from '@/lib/shared/constants';
+import { formatTimestampSec, mediaLabel } from '@/lib/shared/format';
 import {
   canAutoSeek,
   computeExpectedPositionSec,
@@ -37,9 +37,9 @@ import {
   evaluateDriftCorrection,
   pickBestClockOffset,
   type NtpSample,
-} from '@/lib/sync';
+} from '@/lib/room/sync';
 import type { BookmarkItem, ChatMessageItem, MediaRequestItem, SyncStatePayload } from '@/server/types';
-import { uploadLocalFile, type UploadKind } from '@/lib/upload-client';
+import { uploadLocalFile, type UploadKind } from '@/lib/media/upload-client';
 import { ChatPanel } from './ChatPanel';
 import { MediaRequestPanel, type MediaLibraryItem } from './MediaRequestPanel';
 import { MomentMarker } from './MomentMarker';

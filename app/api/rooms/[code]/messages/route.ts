@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { MESSAGES_PAGE_SIZE } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { authorizeRoomMemberRequest } from '@/lib/room-service';
+import { MESSAGES_PAGE_SIZE } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { authorizeRoomMemberRequest } from '@/lib/room/room-service';
 
 type RouteContext = {
   params: Promise<{ code: string }>;

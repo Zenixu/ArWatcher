@@ -4,11 +4,11 @@ import { ArrowLeft, Check, Loader2, LogOut, Palette, Save, Shield, UserRound } f
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/ui/Logo';
 import {
   DEFAULT_USER_PREFERENCES,
   type UserPreferences,
-} from '@/lib/validation';
+} from '@/lib/room/validation';
 
 type SettingsTab = 'profile' | 'display' | 'security';
 

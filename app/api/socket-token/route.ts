@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { SOCKET_TOKEN_TTL_SECONDS } from '@/lib/constants';
-import { getSessionUser } from '@/lib/session';
-import { signSocketToken } from '@/lib/socket-token';
+import { apiError } from '@/lib/shared/api-response';
+import { SOCKET_TOKEN_TTL_SECONDS } from '@/lib/shared/constants';
+import { getSessionUser } from '@/lib/auth/session';
+import { signSocketToken } from '@/lib/auth/socket-token';
 
 /**
  * Mints a short-lived Socket.io handshake token for the currently authenticated user.

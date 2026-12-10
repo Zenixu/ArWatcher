@@ -16,10 +16,10 @@ import {
   SEEK_NOTICE_VISIBLE_MS,
   YOUTUBE_END_THRESHOLD_SEC,
   YOUTUBE_SEEK_POLL_MS,
-} from '@/lib/constants';
-import { formatPlaybackTime } from '@/lib/format';
-import { detectSeekJump } from '@/lib/sync';
-import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/youtube-captions';
+} from '@/lib/shared/constants';
+import { formatPlaybackTime } from '@/lib/shared/format';
+import { detectSeekJump } from '@/lib/room/sync';
+import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/media/youtube-captions';
 import { FloatingReactions, type FloatingReaction } from './FloatingReactions';
 
 export type VideoPlayerHandle = {

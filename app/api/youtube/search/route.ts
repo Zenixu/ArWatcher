@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { YOUTUBE_SEARCH_RATE_MAX, RATE_LIMIT_WINDOW_MS } from '@/lib/constants';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { getSessionUser } from '@/lib/session';
-import { filterYouTubeCatalog, type YouTubePick } from '@/lib/youtube-catalog';
+import { apiError } from '@/lib/shared/api-response';
+import { YOUTUBE_SEARCH_RATE_MAX, RATE_LIMIT_WINDOW_MS } from '@/lib/shared/constants';
+import { checkRateLimit } from '@/lib/room/rate-limit';
+import { getSessionUser } from '@/lib/auth/session';
+import { filterYouTubeCatalog, type YouTubePick } from '@/lib/media/youtube-catalog';
 
 type YouTubeSearchResponse = {
   items?: Array<{

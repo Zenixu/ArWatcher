@@ -1,6 +1,6 @@
-import { HomeDashboard, type RoomHistoryItem } from '@/components/HomeDashboard';
-import { prisma } from '@/lib/db';
-import { getSessionUser } from '@/lib/session';
+import { HomeDashboard, type RoomHistoryItem } from '@/components/dashboard/HomeDashboard';
+import { prisma } from '@/lib/shared/db';
+import { getSessionUser } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
 

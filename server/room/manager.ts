@@ -4,12 +4,12 @@ import {
   HOST_DISCONNECT_GRACE_MS,
   MESSAGES_PAGE_SIZE,
   ROOM_EXPIRY_HOURS,
-} from '../lib/constants';
-import { prisma } from '../lib/db';
-import { deleteUploadsByUrl } from '../lib/local-media';
-import { findRoomWithExpiryByCode, getRoomMembership } from '../lib/room-service';
-import type { SessionPayload } from '../lib/session';
-import type { MediaRequestItem, OnlineMember, RoomStateSnapshot, SyncAction } from './types';
+} from '../../lib/shared/constants';
+import { prisma } from '../../lib/shared/db';
+import { deleteUploadsByUrl } from '../../lib/media/local-media';
+import { findRoomWithExpiryByCode, getRoomMembership } from '../../lib/room/room-service';
+import type { SessionPayload } from '../../lib/auth/session';
+import type { MediaRequestItem, OnlineMember, RoomStateSnapshot, SyncAction } from '../types';
 
 export type ActiveRoom = {
   roomId: string;

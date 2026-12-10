@@ -1,7 +1,7 @@
-import type { Room, RoomMember } from '../generated/prisma/client';
-import { apiError } from './api-response';
-import { prisma } from './db';
-import { getSessionUser, type SessionPayload } from './session';
+import type { Room, RoomMember } from '../../generated/prisma/client';
+import { apiError } from '../shared/api-response';
+import { prisma } from '../shared/db';
+import { getSessionUser, type SessionPayload } from '../auth/session';
 import { roomCodeSchema } from './validation';
 
 /**

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { apiError } from '@/lib/api-response';
-import { SESSION_COOKIE_NAME } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { getSessionUser } from '@/lib/session';
+import { apiError } from '@/lib/shared/api-response';
+import { SESSION_COOKIE_NAME } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { getSessionUser } from '@/lib/auth/session';
 
 /**
  * Revokes every session of the signed-in user, including the current browser.

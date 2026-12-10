@@ -2,8 +2,8 @@
 
 import { Bookmark, Check, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { BOOKMARK_MAX_LENGTH } from '@/lib/constants';
-import { formatTimestampSec } from '@/lib/format';
+import { BOOKMARK_MAX_LENGTH } from '@/lib/shared/constants';
+import { formatTimestampSec } from '@/lib/shared/format';
 import type { BookmarkItem } from '@/server/types';
 
 type MomentMarkerProps = {

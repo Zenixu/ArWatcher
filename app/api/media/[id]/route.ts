@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { resolveUploadPath, touchUploadIfStale } from '@/lib/local-media';
+import { resolveUploadPath, touchUploadIfStale } from '@/lib/media/local-media';
 
 type RouteContext = { params: Promise<{ id: string }> };
 

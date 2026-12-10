@@ -1,6 +1,6 @@
 'use client';
 import { AnimatePresence, motion } from 'motion/react';
-import type { AllowedEmoji } from '@/lib/constants';
+import type { AllowedEmoji } from '@/lib/shared/constants';
 
 export type FloatingReaction = {
   id: string;

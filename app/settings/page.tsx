@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { SettingsClient } from '@/components/SettingsClient';
-import { getSessionUser } from '@/lib/session';
+import { SettingsClient } from '@/components/settings/SettingsClient';
+import { getSessionUser } from '@/lib/auth/session';
 
 /**
  * Server-guarded entry point for the account settings screen.

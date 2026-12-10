@@ -2,7 +2,7 @@
 
 import { MessageSquare, Send, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { CHAT_MAX_LENGTH } from '@/lib/constants';
+import { CHAT_MAX_LENGTH } from '@/lib/shared/constants';
 import type { ChatMessageItem } from '@/server/types';
 
 type ChatPanelProps = {

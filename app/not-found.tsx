@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { Logo } from '@/components/ui/Logo';
 
 /**
  * Branded catch-all 404 for unmatched routes, so a typo lands on a useful screen

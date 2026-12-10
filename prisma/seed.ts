@@ -1,5 +1,5 @@
-import { prisma } from '../lib/db';
-import { hashPassword } from '../lib/password';
+import { prisma } from '../lib/shared/db';
+import { hashPassword } from '../lib/auth/password';
 
 const DEMO_HOST_EMAIL = 'demo@arwatcher.local';
 const DEMO_GUEST_EMAIL = 'guest@arwatcher.local';

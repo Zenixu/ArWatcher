@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { RoomClient } from '@/components/RoomClient';
-import { MESSAGES_PAGE_SIZE } from '@/lib/constants';
-import { prisma } from '@/lib/db';
-import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room-service';
-import { getSessionUser } from '@/lib/session';
-import { roomCodeSchema } from '@/lib/validation';
+import { RoomClient } from '@/components/room/RoomClient';
+import { MESSAGES_PAGE_SIZE } from '@/lib/shared/constants';
+import { prisma } from '@/lib/shared/db';
+import { findRoomWithExpiryByCode, getRoomMembership } from '@/lib/room/room-service';
+import { getSessionUser } from '@/lib/auth/session';
+import { roomCodeSchema } from '@/lib/room/validation';
 import type { BookmarkItem, ChatMessageItem } from '@/server/types';
 
 export const dynamic = 'force-dynamic';

@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from './constants';
-import { prisma } from './db';
+import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from '../shared/constants';
+import { prisma } from '../shared/db';
 
 export type SessionPayload = {
   userId: string;

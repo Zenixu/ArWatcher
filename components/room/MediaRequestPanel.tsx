@@ -2,8 +2,8 @@
 
 import { Check, Film, ListVideo, Lock, Play, Search, Send, Upload, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { mediaLabel } from '@/lib/format';
-import { buildYouTubeWatchUrl, type YouTubePick } from '@/lib/youtube-catalog';
+import { mediaLabel } from '@/lib/shared/format';
+import { buildYouTubeWatchUrl, type YouTubePick } from '@/lib/media/youtube-catalog';
 import type { MediaRequestItem } from '@/server/types';
 import { VideoPicker } from './VideoPicker';
 
