@@ -55,7 +55,6 @@ type HomeDashboardProps = {
 
 type HistoryFilter = 'all' | 'active' | 'closed';
 
-const HISTORY_PAGE_SIZE = 8;
 
 const monoStyle = {
   fontFamily: 'var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -81,7 +80,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   const router = useRouter();
   const [rooms, setRooms] = useState<RoomHistoryItem[]>(initialRooms);
   const [filter, setFilter] = useState<HistoryFilter>('all');
-  const [showAllHistory, setShowAllHistory] = useState(false);
   const [confirmDeleteCode, setConfirmDeleteCode] = useState<string | null>(null);
   const [deletingCode, setDeletingCode] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -131,10 +129,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         room.hostName.toLowerCase().includes(needle),
     );
   }, [publicQuery, publicRooms]);
-  const shownRooms =
-    showAllHistory || historyQuery.trim()
-      ? visibleRooms
-      : visibleRooms.slice(0, HISTORY_PAGE_SIZE);
   const activeHostedRoom = rooms.find((room) => room.role === 'host' && room.status === 'active');
 
   useEffect(() => {
@@ -356,19 +350,28 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
-        <section>
-          <h1 className="max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {user ? 'Nonton bersama. Tetap sinkron.' : 'Masuk untuk mulai nonton bareng.'}
+      <main className="relative mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[var(--moment-soft)] blur-3xl"
+        />
+        <section className="rise">
+          <p className="mono text-[11px] font-semibold tracking-[0.24em] text-[var(--text-muted)] uppercase">
+            {user ? 'Dashboard' : 'Belum masuk'}
+          </p>
+          <h1 className="mt-2 max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {user ? `Halo, ${user.displayName.split(' ')[0]}.` : 'Masuk untuk mulai nonton bareng.'}
           </h1>
           <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">
             {user
-              ? 'Momen penting tidak lewat. Buat room, bagikan kode, lalu mulai sesi belajar bersama.'
+              ? activeHostedRoom
+                ? `Room ${activeHostedRoom.code} masih aktif. Tutup dulu sebelum membuat room baru.`
+                : `Belum ada room aktif. Buat room baru atau gabung pakai kode${rooms.length > 0 ? `, ${rooms.length} sesi tersimpan di riwayat` : ''}.`
               : 'Room publik, kode undangan, dan riwayat sesi tersedia setelah kamu masuk. Cukup satu akun.'}
           </p>
         </section>
 
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="rise grid items-start gap-4 lg:grid-cols-2" style={{ animationDelay: '60ms' }}>
           {!user ? (
             <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
               <div className="flex items-center gap-2.5">
@@ -687,7 +690,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
 
         <section
           id="room-publik"
-          className="panel-card scroll-mt-20 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5"
+          className="rise panel-card scroll-mt-20 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5"
+          style={{ animationDelay: '120ms' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -796,7 +800,10 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         </section>
 
         {user && (
-        <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5">
+        <section
+          className="rise panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-4 sm:p-5"
+          style={{ animationDelay: '180ms' }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <History className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
@@ -819,7 +826,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   type="button"
                   onClick={() => {
                     setFilter(value);
-                    setShowAllHistory(false);
                   }}
                   aria-pressed={filter === value}
                   className={`inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-bold ${
@@ -840,10 +846,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             <input
               type="search"
               value={historyQuery}
-              onChange={(event) => {
-                setHistoryQuery(event.target.value);
-                setShowAllHistory(false);
-              }}
+              onChange={(event) => setHistoryQuery(event.target.value)}
               placeholder="Cari nama room, kode, atau host"
               aria-label="Cari riwayat room"
               className="field-base field-search"
@@ -879,7 +882,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           ) : (
             <>
               <ul className="mt-3 grid max-h-[23rem] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
-                {shownRooms.map((room) => {
+                {visibleRooms.map((room) => {
                   const confirming = confirmDeleteCode === room.code;
                   const deleting = deletingCode === room.code;
                   return (
@@ -985,17 +988,6 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                   );
                 })}
               </ul>
-              {visibleRooms.length > HISTORY_PAGE_SIZE && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllHistory((v) => !v)}
-                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] px-4 text-sm font-bold hover:border-[var(--line-strong)]"
-                >
-                  {showAllHistory
-                    ? 'Tampilkan lebih sedikit'
-                    : `Tampilkan semua (${visibleRooms.length})`}
-                </button>
-              )}
             </>
           )}
         </section>
