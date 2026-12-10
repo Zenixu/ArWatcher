@@ -20,6 +20,7 @@ import {
 import { formatPlaybackTime } from '@/lib/format';
 import { detectSeekJump } from '@/lib/sync';
 import { buildYouTubeCaptionVars, YOUTUBE_CAPTION_LANGUAGES } from '@/lib/youtube-captions';
+import { FloatingReactions, type FloatingReaction } from './FloatingReactions';
 
 export type VideoPlayerHandle = {
   getCurrentTime: () => number;
@@ -33,6 +34,7 @@ type VideoPlayerProps = {
   mediaUrl: string;
   mediaType: 'youtube' | 'mp4' | 'hls';
   subtitleUrl: string | null;
+  floatingReactions?: FloatingReaction[];
   mediaTitle: string | null;
   momentPositions: number[];
   connectionLost: boolean;
@@ -54,6 +56,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       mediaUrl,
       mediaType,
       subtitleUrl,
+      floatingReactions = [],
       mediaTitle,
       momentPositions,
       connectionLost,
@@ -131,6 +134,24 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       pendingCaptionSeekRef.current = readPlayerTime();
       setCaptionLang(event.target.value);
     }
+    /**
+     * Applies the local caption choice through the YouTube IFrame API.
+     *
+     * `cc_load_policy=0` only means "do not force captions on"; YouTube then keeps the
+     * viewer's own preference, so the track has to be cleared explicitly.
+     *
+     * @param language Caption language code, or an empty string for off.
+     */
+    function applyYouTubeCaptions(language: string) {
+      const element = containerRef.current?.querySelector('youtube-video') as
+        | {
+            api?: {
+              setOption?: (module: string, option: string, value: unknown) => void;
+            };
+          }
+        | null;
+      element?.api?.setOption?.('captions', 'track', language ? { languageCode: language } : {});
+    }
     /** Seeks the freshly mounted iframe back to where the viewer was before the language change. */
     function handleYouTubeReady() {
       const seek = pendingCaptionSeekRef.current;
@@ -162,6 +183,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       return () => clearTimeout(timer);
     }, [durationSec, readOnly, seekNotice]);
 
+    // The player element mounts lazily and its API object appears only once the YouTube
+    // iframe is ready, so the track is applied on a short retry schedule after mount.
+    useEffect(() => {
+      if (mediaType !== 'youtube') return;
+      const timers = [400, 1200, 2500, 5000].map((delay) =>
+        setTimeout(() => applyYouTubeCaptions(captionLang), delay),
+      );
+      return () => timers.forEach((timer) => clearTimeout(timer));
+    }, [captionLang, mediaType]);
     useEffect(() => {
       setYtPlaying(isPlaying && !readOnly);
     }, [isPlaying, readOnly]);
@@ -467,6 +497,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           </video>
         )}
 
+        <FloatingReactions items={floatingReactions} />
         {mediaType === 'youtube' && !readOnly && (
           <div className="absolute top-3 left-3 z-30">
             <select

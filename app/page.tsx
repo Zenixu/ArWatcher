@@ -23,10 +23,10 @@ const MOMENTS = [
 ];
 
 const POSTERS = [
-  { title: 'Big Buck Bunny', meta: 'Klip demo · 24:08', image: '/thumbs/bunny-1.webp', video: '/thumbs/bunny-loop.mp4' },
-  { title: 'Movie Night', meta: 'Room · 6 peserta', image: '/thumbs/bunny-2.webp' },
-  { title: 'Review Ujian', meta: 'Kelompok belajar', image: '/thumbs/bunny-3.webp' },
-  { title: 'Diskusi Film', meta: 'Room · Arsip', image: '/thumbs/bunny-4.webp' },
+  { title: 'Big Buck Bunny', meta: 'Klip demo · 9:56', image: '/thumbs/film-bunny.webp', video: '/thumbs/bunny-loop.mp4' },
+  { title: 'Sintel', meta: 'Film pendek · 14:48', image: '/thumbs/film-sintel.webp' },
+  { title: 'Caminandes: Llamigos', meta: 'Film pendek · 2:30', image: '/thumbs/film-cam.webp' },
+  { title: 'Elephants Dream', meta: 'Film pendek · 10:53', image: '/thumbs/film-ed.webp' },
 ];
 
 const RUNDOWN = [
@@ -203,10 +203,7 @@ export default function LandingPage() {
           </div>
           <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:pt-12 lg:pb-16">
             <motion.div {...reveal}>
-              <p className="mono text-[11px] font-semibold tracking-[0.28em] text-[var(--text-muted)] uppercase">
-                Room nonton bersama
-              </p>
-              <h1 className="mt-4 max-w-[15ch] text-[2.4rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
+              <h1 className="max-w-[15ch] text-[2.4rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
                 Bikin room, bagikan kode, nonton bareng.
               </h1>
               <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
@@ -450,6 +447,9 @@ export default function LandingPage() {
                 </article>
               ))}
             </div>
+            <p className="mt-3 text-xs text-[var(--text-muted)]">
+              Gambar dari film terbuka Blender Foundation (CC BY 3.0).
+            </p>
           </motion.div>
         </section>
 

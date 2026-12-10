@@ -129,11 +129,13 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
   }, [publicQuery, publicRooms]);
   const activeHostedRoom = rooms.find((room) => room.role === 'host' && room.status === 'active');
 
+  // Public rooms are fetched on mount and again whenever the tab regains focus, so a room
+  // created or closed elsewhere appears without a manual reload.
   useEffect(() => {
     let cancelled = false;
     async function loadPublicRooms() {
       try {
-        const res = await fetch('/api/rooms/public');
+        const res = await fetch('/api/rooms/public', { cache: 'no-store' });
         const data = (await res.json().catch(() => null)) as
           | { rooms?: PublicRoomItem[]; error?: { message?: string } }
           | null;
@@ -145,9 +147,16 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         if (!cancelled) setPublicLoading(false);
       }
     }
+    function reloadWhenVisible() {
+      if (document.visibilityState === 'visible') void loadPublicRooms();
+    }
     void loadPublicRooms();
+    window.addEventListener('focus', reloadWhenVisible);
+    document.addEventListener('visibilitychange', reloadWhenVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', reloadWhenVisible);
+      document.removeEventListener('visibilitychange', reloadWhenVisible);
     };
   }, []);
 
@@ -360,10 +369,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
           className="pointer-events-none absolute -top-16 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[var(--moment-soft)] blur-3xl"
         />
         <section className="rise">
-          <p className="mono text-[11px] font-semibold tracking-[0.24em] text-[var(--text-muted)] uppercase">
-            {user ? 'Dashboard' : 'Belum masuk'}
-          </p>
-          <h1 className="mt-2 max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h1 className="max-w-3xl text-2xl font-extrabold tracking-tight sm:text-3xl">
             {user ? `Halo, ${user.displayName.split(' ')[0]}.` : 'Masuk untuk mulai nonton bareng.'}
           </h1>
           {user && (

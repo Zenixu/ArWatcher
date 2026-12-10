@@ -44,7 +44,8 @@ import { ChatPanel } from './ChatPanel';
 import { MediaRequestPanel, type MediaLibraryItem } from './MediaRequestPanel';
 import { MomentMarker } from './MomentMarker';
 import { ParticipantList, type KickedMember, type PresenceMember } from './ParticipantList';
-import { ReactionOverlay, type FloatingReaction } from './ReactionOverlay';
+import { FloatingReaction } from './FloatingReactions';
+import { ReactionOverlay } from './ReactionOverlay';
 import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer';
 
 export type InitialRoomAccess = {
@@ -162,6 +163,7 @@ export function RoomClient({
   const [mobilePanel, setMobilePanel] = useState<'moments' | 'participants' | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [queueNotice, setQueueNotice] = useState<string | null>(null);
+  const pendingRequestIdsRef = useRef<Set<string>>(new Set());
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
   const seekNoticeIdRef = useRef(0);
 
@@ -169,6 +171,7 @@ export function RoomClient({
   // Title of the video currently on screen, shown under the player like a cinema card.
   // Generic generated labels (for example "YouTube dQw4w9WgXcQ") are dropped in favour of a plain fallback.
   const libraryLabel = library.find((item) => item.url === mediaUrl)?.label ?? null;
+  const pendingCount = mediaRequests.filter((request) => request.status === 'pending').length;
   const videoTitle = libraryLabel && !/^YouTube \S+$/.test(libraryLabel) ? libraryLabel : null;
 
   // Reading the open state in socket handlers needs a ref; the socket effect never re-subscribes.
@@ -384,6 +387,14 @@ export function RoomClient({
 
     socket.on('queue:update', (payload: { queue: MediaRequestItem[] }) => {
       setMediaRequests(payload.queue);
+      const pending = payload.queue.filter((item) => item.status === 'pending');
+      const fresh = pending.filter((item) => !pendingRequestIdsRef.current.has(item.id));
+      pendingRequestIdsRef.current = new Set(pending.map((item) => item.id));
+      // The host has no other signal that a guest asked for something to watch.
+      const firstFresh = fresh[0];
+      if (isHost && firstFresh) {
+        setQueueNotice(`${firstFresh.displayName} mengajukan ${mediaLabel(firstFresh.mediaUrl)}`);
+      }
       setLibrary((prev) => {
         const added = payload.queue
           .filter((item) => !prev.some((entry) => entry.url === item.mediaUrl))
@@ -517,6 +528,8 @@ export function RoomClient({
 
     socket.on('room:closed', () => {
       setRoomStatus('closed');
+      // Drop the cached dashboard payload so the closed room shows up without a manual reload.
+      router.refresh();
       setIsPlaying(false);
       playerRef.current?.pause();
       setSyncLabel('Room ditutup oleh host (mode baca-saja)');
@@ -853,6 +866,20 @@ export function RoomClient({
             </button>
             <button
               type="button"
+              onClick={openQueue}
+              aria-label="Antrean Tonton"
+              className="btn-base btn-secondary relative h-11 w-11 px-0 sm:w-auto sm:px-3"
+            >
+              <ListVideo className="h-4 w-4 text-moment" aria-hidden="true" />
+              <span className="hidden sm:inline">Antrean</span>
+              {pendingCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-extrabold text-white">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
               aria-expanded={chatOpen}
               aria-label={
@@ -933,6 +960,7 @@ export function RoomClient({
               mediaUrl={mediaUrl}
               mediaType={mediaType}
               subtitleUrl={subtitleUrl}
+              floatingReactions={reactions}
               mediaTitle={videoTitle}
               momentPositions={bookmarks.map((bookmark) => bookmark.positionSec)}
               connectionLost={!hostOnline && !isHost && !readOnly}
@@ -953,7 +981,8 @@ export function RoomClient({
               }}
               onMediaEnded={() => socketRef.current?.emit('queue:advance')}
             />
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight text-white sm:text-xl">
                 {videoTitle ?? (mediaType === 'youtube' ? 'Video YouTube' : 'Video di room ini')}
               </h2>
@@ -969,29 +998,16 @@ export function RoomClient({
                   </span>
                 )
               )}
+              </div>
+              <ReactionOverlay
+                disabled={readOnly || isMuted}
+                onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
+              />
             </div>
-            <ReactionOverlay
-              reactions={reactions}
-              disabled={readOnly || isMuted}
-              onReact={(emoji) => socketRef.current?.emit('reaction:send', { emoji })}
-            />
             {isDesktop && chatOpen && (
               <div className="grid gap-3 md:grid-cols-2">{renderSidePanels()}</div>
             )}
             {!isDesktop && <div className="grid gap-3 md:grid-cols-2">{renderSidePanels()}</div>}
-            <button
-              type="button"
-              onClick={openQueue}
-              className="btn-base btn-secondary hidden w-full justify-between md:inline-flex"
-            >
-              <span className="inline-flex items-center gap-2">
-                <ListVideo className="h-4 w-4 text-moment" aria-hidden="true" />
-                Antrean Tonton
-              </span>
-              <span className="chip">
-                {mediaRequests.filter((request) => request.status === 'pending').length}
-              </span>
-            </button>
           </div>
           {isDesktop && !chatOpen && (
             <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1">
