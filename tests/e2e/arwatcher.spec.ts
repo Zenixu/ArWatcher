@@ -53,7 +53,7 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   // The queue is a glass overlay opened from a button, not an inline panel.
   await hostPage.getByRole('button', { name: /Antrean Tonton/ }).click();
   // Picker works without pasting a link: curated thumbnails load from the API route.
-  await hostPage.getByRole('button', { name: 'Pilih video YouTube' }).click();
+  await hostPage.getByRole('button', { name: 'Cari video di YouTube' }).click();
   await expect(hostPage.getByRole('button', { name: /Big Buck Bunny/ })).toBeVisible({ timeout: 10_000 });
   await hostPage.getByRole('button', { name: 'Tutup pemilih video' }).click();
   await hostPage.getByRole('button', { name: 'Tutup antrean' }).click();

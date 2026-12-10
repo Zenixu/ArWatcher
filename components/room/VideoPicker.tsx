@@ -24,7 +24,8 @@ type VideoPickerProps = {
 export function VideoPicker({ disabled, isHost, onPick, onClose }: VideoPickerProps) {
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<YouTubePick[]>(YOUTUBE_CATALOG);
-  const [source, setSource] = useState<'curated' | 'youtube' | null>('curated');
+  // null = belum ada pencarian; katalog awal hanya contoh cepat.
+  const [source, setSource] = useState<'curated' | 'youtube' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +57,9 @@ export function VideoPicker({ disabled, isHost, onPick, onClose }: VideoPickerPr
     <div>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-white">
-          Pilih video YouTube
+          Cari video di YouTube
           <span className="ml-1.5 font-normal text-muted">
-            {isHost ? '· klik untuk langsung putar' : '· klik untuk request ke host'}
+            {isHost ? '· klik hasil untuk langsung putar' : '· klik hasil untuk minta ke host'}
           </span>
         </p>
         <button
@@ -76,7 +77,7 @@ export function VideoPicker({ disabled, isHost, onPick, onClose }: VideoPickerPr
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cari judul video…"
+          placeholder="Cari judul video"
           aria-label="Cari video YouTube"
           className="field-base"
         />
@@ -96,6 +97,9 @@ export function VideoPicker({ disabled, isHost, onPick, onClose }: VideoPickerPr
         </p>
       )}
 
+      {source === null && (
+        <p className="mt-3 text-[11px] text-muted">Pilihan cepat — atau ketik judul di atas.</p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {items.map((item) => (
           <button
@@ -132,7 +136,7 @@ export function VideoPicker({ disabled, isHost, onPick, onClose }: VideoPickerPr
       )}
       {source === 'curated' && (
         <p className="mt-2 text-[10px] text-muted">
-          Katalog kurasi (tanpa API key). Isi `YOUTUBE_API_KEY` untuk pencarian penuh.
+          YouTube sedang tidak bisa dihubungi. Ini video pilihan yang tetap bisa diputar.
         </p>
       )}
     </div>

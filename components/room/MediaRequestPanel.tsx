@@ -173,6 +173,41 @@ export function MediaRequestPanel({
         )}
       </div>
 
+      <div className="mt-4 space-y-2">
+        <button
+          type="button"
+          onClick={() => setPickerOpen((open) => !open)}
+          disabled={controlsDisabled}
+          aria-expanded={pickerOpen}
+          className="btn-base btn-primary min-h-12 w-full justify-start gap-2 px-3 text-sm"
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+          Cari video di YouTube
+        </button>
+        <label
+          className={`btn-base btn-secondary min-h-11 w-full justify-start px-3 text-xs ${
+            controlsDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+          }`}
+        >
+          <Upload className="h-4 w-4 text-moment" aria-hidden="true" />
+          Upload film dari HP atau laptop (MP4/MKV)
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
+            disabled={controlsDisabled || uploadState !== null}
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onUpload(file, 'video');
+              event.target.value = '';
+            }}
+          />
+        </label>
+        <p className="text-[11px] leading-relaxed text-muted">
+          Ketik judul, pilih video, lalu tekan Putar (host) atau Kirim (peserta). Link YouTube
+          atau file .mp4 juga bisa ditempel di kolom bawah.
+        </p>
+      </div>
       <div className="mt-4 space-y-4">
         <div>
           <p className="mb-2 text-[11px] font-semibold tracking-widest text-muted uppercase">Diputar</p>
@@ -276,37 +311,6 @@ export function MediaRequestPanel({
         </div>
       )}
 
-      <div className="mt-4 grid gap-2 border-t border-[var(--line-subtle)] pt-3 sm:grid-cols-2">
-        <label
-          className={`btn-base btn-secondary justify-start px-3 text-xs ${
-            controlsDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
-          }`}
-        >
-          <Upload className="h-4 w-4 text-moment" aria-hidden="true" />
-          Upload film (MP4/MKV)
-          <input
-            type="file"
-            accept="video/mp4,video/webm,video/x-matroska,.mp4,.m4v,.mov,.mkv,.webm"
-            disabled={controlsDisabled || uploadState !== null}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) onUpload(file, 'video');
-              event.target.value = '';
-            }}
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() => setPickerOpen((open) => !open)}
-          disabled={controlsDisabled}
-          aria-expanded={pickerOpen}
-          className="btn-base btn-secondary justify-start px-3 text-xs"
-        >
-          <Search className="h-4 w-4 text-moment" aria-hidden="true" />
-          Pilih video YouTube
-        </button>
-      </div>
 
       {pickerOpen && (
         <div
