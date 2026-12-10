@@ -5,10 +5,14 @@ import type { BookmarkItem } from '@/server/types';
 import { MomentMarker } from './MomentMarker';
 import { ParticipantList, type KickedMember, type PresenceMember } from './ParticipantList';
 
+/** Undoes the mobile sheet layout from md up, where panels live in the rail. */
+const DESKTOP_RESET =
+  'md:static md:z-auto md:block md:h-auto md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none';
+
 type RoomSidePanelsProps = {
   /** Stretch the moments panel to fill the desktop rail. */
   fill?: boolean;
-  mobilePanel: 'moments' | 'participants' | null;
+  mobilePanel: 'participants' | null;
   onCloseMobilePanel: () => void;
   members: PresenceMember[];
   kickedMembers: KickedMember[];
@@ -50,13 +54,16 @@ export function RoomSidePanels({
   onDeleteBookmark,
   onHostSeekBookmark,
 }: RoomSidePanelsProps) {
-  /** Builds the responsive class set for a mobile bottom-sheet panel. */
-  function panelClass(id: 'moments' | 'participants') {
+  /**
+   * Class set for the participants sheet: a bottom sheet while open on mobile,
+   * a plain rail block from md up. Moments are always inline on mobile.
+   */
+  function participantsClass() {
     return [
-      mobilePanel === id
+      mobilePanel === 'participants'
         ? 'fixed inset-x-0 bottom-0 z-50 h-[82vh] overflow-y-auto rounded-t-2xl border border-[var(--line-glass)] bg-[var(--glass-strong)] p-4 pb-24 shadow-2xl backdrop-blur-xl'
         : 'hidden',
-      'md:static md:z-auto md:block md:h-auto md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none',
+      DESKTOP_RESET,
     ].join(' ');
   }
 
@@ -79,7 +86,7 @@ export function RoomSidePanels({
 
   return (
     <>
-      <div className={panelClass('participants')}>
+      <div className={participantsClass()}>
         {sheetHeader('Sekarang di Room')}
         <ParticipantList
           members={members}
@@ -92,8 +99,10 @@ export function RoomSidePanels({
           onRestore={onRestore}
         />
       </div>
-      <div className={`${panelClass('moments')} ${fill ? 'lg:flex lg:min-h-0 lg:flex-1' : ''}`}>
-        {sheetHeader('Tandai Momen')}
+      <div
+        id="momen"
+        className={`block scroll-mt-24 ${DESKTOP_RESET} ${fill ? 'lg:flex lg:min-h-0 lg:flex-1' : ''}`}
+      >
         <MomentMarker
           bookmarks={bookmarks}
           currentUserId={currentUserId}

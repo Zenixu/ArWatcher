@@ -113,7 +113,7 @@ export function RoomClient({
   const [fullscreenNotice, setFullscreenNotice] = useState<{ id: number; text: string } | null>(
     null,
   );
-  const [mobilePanel, setMobilePanel] = useState<'moments' | 'participants' | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<'participants' | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [queueNotice, setQueueNotice] = useState<string | null>(null);
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
@@ -494,7 +494,19 @@ export function RoomClient({
               openChat();
             },
           },
-          { id: 'moments', label: 'Momen', icon: Bookmark, action: () => setMobilePanel('moments') },
+          {
+            id: 'moments',
+            label: 'Momen',
+            icon: Bookmark,
+            // Moments sit inline under the video, so the tab only scrolls there.
+            action: () => {
+              setMobilePanel(null);
+              const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              document
+                .getElementById('momen')
+                ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+            },
+          },
           { id: 'queue', label: 'Antrean', icon: ListVideo, action: () => openQueue() },
           {
             id: 'participants',
