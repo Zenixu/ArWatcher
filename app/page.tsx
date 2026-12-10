@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Logo } from '@/components/Logo';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Bookmark, ListVideo, MessageCircle, Pause, Play, Users } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 
 // Decorative Three.js hero background, lazy-loaded so three.js stays
 // out of the first-load bundle and never blocks the hero content.
@@ -31,22 +31,18 @@ const POSTERS = [
 
 const RUNDOWN = [
   {
-    icon: Users,
     title: 'Selalu di detik yang sama',
     body: 'Host mengatur play, pause, dan lompat. Semua peserta ikut otomatis, tanpa perlu menekan apa pun.',
   },
   {
-    icon: Bookmark,
     title: 'Tandai Momen',
     body: 'Tandai detik penting, tulis catatan singkat, lalu unduh catatan sesi sebagai Markdown atau JSON.',
   },
   {
-    icon: MessageCircle,
     title: 'Chat dan reaksi',
     body: 'Ngobrol di samping video tanpa menutupi layar, dan kirim reaksi cepat tanpa menggeser tampilan.',
   },
   {
-    icon: ListVideo,
     title: 'Daftar tonton',
     body: 'Kirim link atau unggah film dari perangkat. Host mengatur urutan pemutarannya.',
   },
@@ -207,16 +203,12 @@ export default function LandingPage() {
           </div>
           <div className="relative z-10 mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24">
             <motion.div {...reveal}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--moment)]" aria-hidden="true" />
-                Nonton bareng, tanpa ribet
-              </span>
-              <h1 className="mt-6 text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.035em] sm:text-6xl lg:text-7xl">
-                Bikin room.
-                <br />
-                Bagikan kode.
-                <br />
-                <span className="text-[var(--moment)]">Nonton bareng.</span>
+              <p className="mono text-[11px] font-semibold tracking-[0.28em] text-[var(--text-muted)] uppercase">
+                Room nonton bersama
+              </p>
+              <h1 className="mt-4 max-w-[15ch] text-[2.4rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
+                Bikin room, bagikan kode,{' '}
+                <span className="text-[var(--moment)]">nonton bareng.</span>
               </h1>
               <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
                 Buat room, bagikan kode enam karakter, lalu tonton video yang sama bersama teman.
@@ -423,7 +415,7 @@ export default function LandingPage() {
                   key={poster.title}
                   className="rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--moment)]/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
-                  <div className="flex aspect-[3/4] items-end rounded-md bg-[var(--bg-surface)] p-3">
+                  <div className="flex aspect-[16/10] items-end rounded-md bg-[var(--bg-surface)] p-3">
                     <p className="text-sm leading-snug font-extrabold">{poster.title}</p>
                   </div>
                   <p className="mt-2.5 text-xs text-[var(--text-muted)]">{poster.meta}</p>
@@ -433,21 +425,30 @@ export default function LandingPage() {
           </motion.div>
         </section>
 
-        <section id="fitur" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-6">
+        <section id="fitur" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6">
           <motion.div {...reveal}>
-            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Fitur utama</h2>
-            <div className="mt-8 border-t border-[var(--line-strong)]">
+            <div className="flex items-baseline justify-between gap-4 border-b border-[var(--line-strong)] pb-4">
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Fitur utama</h2>
+              <span className="mono text-[11px] tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                04
+              </span>
+            </div>
+            <div className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2">
               {RUNDOWN.map((item, i) => (
                 <motion.div
                   key={item.title}
                   {...reveal}
-                  transition={{ ...reveal.transition, delay: i * 0.05 }}
-                  className="grid gap-2 border-b border-[var(--line-strong)] py-6 transition-colors hover:border-[var(--moment)]/50 sm:grid-cols-[2.5rem_1fr]"
+                  transition={{ ...reveal.transition, delay: i * 0.04 }}
+                  className="grid grid-cols-[2rem_1fr] gap-x-3"
                 >
-                  <item.icon className="h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
+                  <span className="mono pt-0.5 text-xs font-semibold text-[var(--moment-text)]">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
                   <div>
-                    <h3 className="text-base font-extrabold">{item.title}</h3>
-                    <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">{item.body}</p>
+                    <h3 className="text-base font-bold">{item.title}</h3>
+                    <p className="mt-1 max-w-[46ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {item.body}
+                    </p>
                   </div>
                 </motion.div>
               ))}
