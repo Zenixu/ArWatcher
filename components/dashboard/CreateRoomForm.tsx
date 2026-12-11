@@ -192,10 +192,15 @@ export function CreateRoomForm({
           <button
             type="submit"
             disabled={roomTitle.trim().length < 2}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)] disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white hover:bg-[var(--moment-strong)] disabled:cursor-not-allowed disabled:border disabled:border-[var(--line-strong)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-muted)]"
           >
             Lanjut atur video
           </button>
+          {roomTitle.trim().length < 2 && (
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Isi nama room dulu, minimal 2 karakter.
+            </p>
+          )}
         </form>
       ) : (
         <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">

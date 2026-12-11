@@ -345,7 +345,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
         </section>
 
         <div
-          className={`rise grid gap-4 lg:grid-cols-2 ${user ? 'items-start' : 'items-stretch'}`}
+          className="rise grid items-stretch gap-4 lg:grid-cols-2"
           style={{ animationDelay: '60ms' }}
         >
           <CreateRoomForm
@@ -369,7 +369,7 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             handleCreateRoom={handleCreateRoom}
             handleUploadFile={handleUploadFile}
           />
-          <section className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
+          <section className="panel-card flex flex-col rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
               <Users className="h-5 w-5 text-[var(--sync)]" aria-hidden="true" />
               <h2 className="text-lg font-extrabold">Gabung room</h2>
@@ -404,13 +404,22 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
               <button
                 type="submit"
                 disabled={joinLoading}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-surface)] px-4 text-sm font-bold hover:border-[var(--line-strong)] disabled:opacity-50"
+                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--moment)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--moment-strong)] disabled:opacity-50"
               >
                 {joinLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 Gabung ke Room
               </button>
             </form>
-
+            <p className="mt-auto pt-5 text-[11px] text-[var(--text-muted)]">
+              Belum punya kode?{' '}
+              <a
+                href="#room-publik"
+                className="font-bold text-[var(--text-primary)] underline underline-offset-2"
+              >
+                Pilih room publik
+              </a>{' '}
+              di bawah.
+            </p>
           </section>
         </div>
 
