@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, LogIn, LogOut, Settings, Users } from 'lucide-react';
+import { BookOpen, Loader2, LogIn, LogOut, Settings, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/Logo';
 import { useRouter } from 'next/navigation';
@@ -297,6 +297,14 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
                 <p className="text-sm font-bold">{user.displayName}</p>
                 <p className="text-xs text-[var(--text-muted)]">{user.email}</p>
               </div>
+              <Link
+                href="/panduan"
+                aria-label="Panduan penggunaan"
+                title="Panduan penggunaan"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] hover:border-[var(--line-strong)]"
+              >
+                <BookOpen className="h-5 w-5" aria-hidden="true" />
+              </Link>
               <Link
                 href="/settings"
                 aria-label="Pengaturan akun"

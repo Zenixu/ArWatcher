@@ -9,7 +9,8 @@ test('dashboard upload fills create-room form and starts room with local file', 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(page).toHaveURL('/dashboard');
+  await expect(page).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await page.goto('/dashboard');
   await page.getByLabel('Nama room').fill('Room Upload E2E');
   await page.getByRole('button', { name: 'Lanjut atur video' }).click();
 

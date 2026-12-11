@@ -31,7 +31,8 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await hostPage.getByLabel('Email').fill(`sync-host-${Date.now()}@example.test`);
   await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(hostPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await hostPage.goto('/dashboard');
 
   // Recover if a previous failed run left the demo host with an active room.
   const activeRoomLink = hostPage.getByRole('link', { name: 'Buka room untuk menutup sesi' });
@@ -65,7 +66,8 @@ test('host and guest sync local MP4 under CDP network throttling, chat, and Tand
   await guestPage.getByLabel('Email').fill(`sync-guest-${Date.now()}@example.test`);
   await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
   await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(guestPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await guestPage.goto('/dashboard');
 
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();

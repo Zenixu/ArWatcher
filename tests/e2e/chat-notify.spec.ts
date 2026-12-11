@@ -14,7 +14,8 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await hostPage.getByLabel('Email').fill(email);
   await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(hostPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await hostPage.goto('/dashboard');
   await hostPage.getByLabel('Nama room').fill('Room Notif E2E');
   await hostPage.getByRole('button', { name: 'Lanjut atur video' }).click();
   await hostPage.getByRole('button', { name: 'Pakai video demo offline' }).click();
@@ -27,7 +28,8 @@ test('closed chat shows a floating notification and unread badge', async ({ brow
   await guestPage.getByLabel('Email').fill(`guest-${Date.now()}@example.test`);
   await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
   await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(guestPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await guestPage.goto('/dashboard');
   await guestPage.getByLabel(/Kode Room/i).fill(roomCode);
   await guestPage.getByRole('button', { name: 'Gabung ke Room' }).click();
   await expect(guestPage).toHaveURL(new RegExp(`/room/${roomCode}$`), { timeout: 15_000 });

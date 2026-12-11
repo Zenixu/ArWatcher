@@ -168,7 +168,12 @@ function LoginFormContent() {
         return;
       }
 
-      router.push(nextPath.startsWith('/') ? nextPath : '/dashboard');
+      // Akun baru langsung diarahkan ke panduan singkat sebelum dashboard.
+      if (mode === 'register') {
+        router.push('/panduan?baru=1');
+      } else {
+        router.push(nextPath.startsWith('/') ? nextPath : '/dashboard');
+      }
       router.refresh();
     } catch {
       setError('Gagal terhubung ke server');

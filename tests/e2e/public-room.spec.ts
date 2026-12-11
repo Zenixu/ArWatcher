@@ -14,7 +14,8 @@ test('public room appears on other dashboards and blocks a second room for its h
   await hostPage.getByLabel('Email').fill(`public-host-${Date.now()}@example.test`);
   await hostPage.getByLabel('Password').fill(TEST_PASSWORD);
   await hostPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(hostPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(hostPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await hostPage.goto('/dashboard');
 
   await hostPage.getByLabel('Nama room').fill('Room Publik E2E');
   await hostPage.getByRole('button', { name: 'Publik' }).click();
@@ -33,7 +34,8 @@ test('public room appears on other dashboards and blocks a second room for its h
   await guestPage.getByLabel('Email').fill(`public-guest-${Date.now()}@example.test`);
   await guestPage.getByLabel('Password').fill(TEST_PASSWORD);
   await guestPage.getByRole('button', { name: 'Buat Akun Baru' }).click();
-  await expect(guestPage).toHaveURL('/dashboard', { timeout: 15_000 });
+  await expect(guestPage).toHaveURL('/panduan?baru=1', { timeout: 15_000 });
+  await guestPage.goto('/dashboard');
 
   const publicRow = guestPage.locator('section#room-publik li', { hasText: roomCode });
   await expect(publicRow).toContainText('Room Publik E2E');
