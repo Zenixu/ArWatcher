@@ -243,6 +243,7 @@ export function useRoomSocket(options: UseRoomSocketOptions): { connected: boole
         mediaType: 'youtube' | 'mp4' | 'hls';
         by: string;
         removedMediaUrl?: string | null;
+        autoPlay?: boolean;
       }) => {
         const o = opts();
         o.setMediaUrl(payload.mediaUrl);
@@ -261,10 +262,16 @@ export function useRoomSocket(options: UseRoomSocketOptions): { connected: boole
             },
           ];
         });
-        o.setIsPlaying(false);
-        o.playerRef.current?.pause();
         o.playerRef.current?.seekTo(0);
-        o.setSyncLabel(`${payload.by} mengganti video. Tekan play untuk mulai bareng.`);
+        if (payload.autoPlay) {
+          o.setIsPlaying(true);
+          void o.playerRef.current?.play();
+          o.setSyncLabel(`${payload.by} memutar video baru`);
+        } else {
+          o.setIsPlaying(false);
+          o.playerRef.current?.pause();
+          o.setSyncLabel(`${payload.by} mengganti video. Tekan play untuk mulai bareng.`);
+        }
       },
     );
 

@@ -55,6 +55,7 @@ type YtPlayer = {
   setVolume: (volume: number) => void;
   mute: () => void;
   unMute: () => void;
+  loadVideoById: (options: { videoId: string; startSeconds?: number }) => void;
   loadModule: (module: string) => void;
   unloadModule: (module: string) => void;
   setOption: (module: string, option: string, value: unknown) => void;
@@ -131,6 +132,7 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
     const readyRef = useRef(false);
     const stateRef = useRef(-1);
     const pendingSeekRef = useRef<number | null>(null);
+    const currentVideoRef = useRef<string | null>(null);
     const callbacksRef = useRef({ onPlay, onPause, onWaiting, onPlaying, onEnded, onError });
     callbacksRef.current = { onPlay, onPause, onWaiting, onPlaying, onEnded, onError };
     const propsRef = useRef({ playing, volume, muted, captionLang });
@@ -152,13 +154,20 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
       }
     }
 
+    const videoIdRef = useRef(videoId);
+    videoIdRef.current = videoId;
+
+    // Satu player per room: ganti video lewat loadVideoById supaya iframe tidak
+    // dibuat ulang. Iframe baru kehilangan izin autoplay, jadi host terpaksa
+    // menekan "Putar bareng" lagi setiap kali antrean berganti.
     useEffect(() => {
+      const initialVideoId = videoIdRef.current;
       setHasStarted(false);
       readyRef.current = false;
       stateRef.current = -1;
       pendingSeekRef.current = null;
-      if (!videoId || !hostRef.current) {
-        if (!videoId) callbacksRef.current.onError();
+      if (!initialVideoId || !hostRef.current) {
+        if (!initialVideoId) callbacksRef.current.onError();
         return;
       }
       let cancelled = false;
@@ -171,7 +180,7 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
         .then((YT) => {
           if (cancelled) return;
           const player = new YT.Player(mount, {
-            videoId,
+            videoId: initialVideoId,
             playerVars: {
               autoplay: 0,
               controls: 0,
@@ -187,6 +196,11 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
               onReady: () => {
                 if (cancelled) return;
                 readyRef.current = true;
+                const latestVideoId = videoIdRef.current;
+                currentVideoRef.current = latestVideoId;
+                if (latestVideoId && initialVideoId !== latestVideoId) {
+                  player.loadVideoById({ videoId: latestVideoId });
+                }
                 player.setVolume(Math.round(propsRef.current.volume * 100));
                 if (propsRef.current.muted) player.mute();
                 applyCaptionsTo(player, propsRef.current.captionLang);
@@ -229,10 +243,20 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
         }
         playerRef.current = null;
       };
-      // Recreate only when the video changes; caption/volume/playing are
-      // applied to the live player by the effects below.
-    }, [videoId]);
+    }, []);
 
+    // Video berganti (approve antrean atau lanjut otomatis): muat di player
+    // yang sama lalu mainkan tanpa membuat iframe baru.
+    useEffect(() => {
+      if (!videoId) return;
+      setHasStarted(false);
+      const player = playerRef.current;
+      if (!player || !readyRef.current) return;
+      if (currentVideoRef.current === videoId) return;
+      currentVideoRef.current = videoId;
+      player.loadVideoById({ videoId, startSeconds: 0 });
+      if (propsRef.current.playing) player.playVideo();
+    }, [videoId]);
     useEffect(() => {
       const player = playerRef.current;
       if (!player || !readyRef.current) return;

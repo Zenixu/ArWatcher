@@ -11,6 +11,7 @@ import type { ActiveRoom } from './manager';
  * @param socket Host socket used for validation errors.
  * @param room Active room to update.
  * @param rawUrl Candidate media URL from a request, upload, or queued item.
+ * @param options.autoPlay Start the new media right away (host-approved queue item).
  * @returns True when the media switch succeeded.
  */
 export async function changeRoomMedia(
@@ -18,6 +19,7 @@ export async function changeRoomMedia(
   socket: Socket,
   room: ActiveRoom,
   rawUrl: string,
+  options: { autoPlay?: boolean } = {},
 ): Promise<boolean> {
   const classified = validateAndClassifyMediaUrl(rawUrl);
   if (!classified.ok) {
@@ -26,11 +28,12 @@ export async function changeRoomMedia(
   }
 
   const user = socket.data.user as SessionPayload;
+  const autoPlay = options.autoPlay ?? false;
   const nowMs = Date.now();
   const previousMediaUrl = room.mediaUrl;
   room.mediaUrl = classified.data.mediaUrl;
   room.mediaType = classified.data.mediaType;
-  room.isPlaying = false;
+  room.isPlaying = autoPlay;
   room.positionSec = 0;
   room.positionUpdatedAtMs = nowMs;
 
@@ -39,7 +42,7 @@ export async function changeRoomMedia(
     data: {
       mediaUrl: room.mediaUrl,
       mediaType: room.mediaType,
-      isPlaying: false,
+      isPlaying: autoPlay,
       positionSec: 0,
       positionUpdatedAt: new Date(nowMs),
     },
@@ -60,6 +63,7 @@ export async function changeRoomMedia(
     mediaType: room.mediaType,
     by: user.displayName,
     removedMediaUrl: removedUploadUrl,
+    autoPlay,
   });
   if (removedUploadUrl) {
     io.to(room.code).emit('queue:update', { queue: room.queue });

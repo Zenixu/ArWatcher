@@ -303,7 +303,10 @@ export function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
       return;
     }
 
-    const changed = await changeRoomMedia(io, socket, room, String(payload.mediaUrl ?? ''));
+    // Host accepted a request: play it right away instead of asking for a second click.
+    const changed = await changeRoomMedia(io, socket, room, String(payload.mediaUrl ?? ''), {
+      autoPlay: true,
+    });
     if (!changed) return;
 
     queued.status = 'accepted';
@@ -318,7 +321,7 @@ export function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
 
     const room = getActiveRoom(roomCode);
     if (!room || room.status !== 'active' || room.hostId !== user.userId) return;
-    await changeRoomMedia(io, socket, room, payload.mediaUrl);
+    await changeRoomMedia(io, socket, room, payload.mediaUrl, { autoPlay: true });
   });
 
   socket.on('queue:next', (payload: { requestId?: unknown }) => {
@@ -348,7 +351,8 @@ export function registerRoomFeatureHandlers(io: Server, socket: Socket): void {
     );
     if (!next) return;
 
-    const changed = await changeRoomMedia(io, socket, room, next.mediaUrl);
+    // Auto-advance keeps the room watching without another host click.
+    const changed = await changeRoomMedia(io, socket, room, next.mediaUrl, { autoPlay: true });
     if (changed) io.to(room.code).emit('queue:update', { queue: room.queue });
   });
 
