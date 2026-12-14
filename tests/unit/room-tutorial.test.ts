@@ -103,6 +103,11 @@ describe('storage keys', () => {
     expect(tutorialStorageKey(null)).toContain('umum');
     expect(tutorialStorageKey('  ')).toContain('umum');
   });
+
+  it('uses v2 keys so poisoned v1 markers are left behind', () => {
+    expect(tutorialStorageKey('user-1')).toBe('arwatcher:tutorial:v2:user-1');
+    expect(welcomeStorageKey('user-1')).toBe('arwatcher:welcome:v2:user-1');
+  });
 });
 
 describe('computeTutorialPlacement', () => {

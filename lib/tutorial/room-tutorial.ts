@@ -101,14 +101,19 @@ export function tutorialStepsForRole(role: TutorialRole): readonly TutorialStep[
   return role === 'host' ? HOST_TUTORIAL_STEPS : GUEST_TUTORIAL_STEPS;
 }
 
-/** Kunci localStorage penanda tutorial, terpisah per pengguna. */
+/**
+ * Kunci localStorage penanda tutorial, terpisah per pengguna.
+ * Versi v2: penanda v1 bisa teracun bug lama (petunjuk ditandai seen padahal
+ * tidak pernah tampil), jadi kunci lama sengaja ditinggalkan tanpa migrasi
+ * agar semua pengguna melihat tutorial lagi sekali dengan awal yang bersih.
+ */
 export function tutorialStorageKey(userId: string | null | undefined): string {
-  return `arwatcher:tutorial:v1:${userId?.trim() ? userId.trim() : 'umum'}`;
+  return `arwatcher:tutorial:v2:${userId?.trim() ? userId.trim() : 'umum'}`;
 }
 
-/** Kunci localStorage kartu sapaan dashboard, terpisah per pengguna. */
+/** Kunci localStorage kartu sapaan dashboard, terpisah per pengguna (v2, lihat di atas). */
 export function welcomeStorageKey(userId: string | null | undefined): string {
-  return `arwatcher:welcome:v1:${userId?.trim() ? userId.trim() : 'umum'}`;
+  return `arwatcher:welcome:v2:${userId?.trim() ? userId.trim() : 'umum'}`;
 }
 
 /**
