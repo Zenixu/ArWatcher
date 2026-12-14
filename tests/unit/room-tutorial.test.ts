@@ -65,6 +65,23 @@ describe('seen markers', () => {
     expect(seen).toContain('guest-chat');
   });
 
+  it('session-skipped hints are not consumed permanently', () => {
+    const steps = tutorialStepsForRole('host');
+    // Target not found this visit: hint is skipped for the session only...
+    const skipped = [steps[0]!.id];
+    expect(nextUnseenStep(steps, [], skipped)?.id).toBe(steps[1]!.id);
+    // ...and on the next visit (no session skips, nothing persisted as
+    // seen) the same hint is offered again instead of being lost forever.
+    expect(nextUnseenStep(steps, [])?.id).toBe(steps[0]!.id);
+  });
+
+  it('all hints session-skipped ends the visit but not the tutorial', () => {
+    const steps = tutorialStepsForRole('guest');
+    const skipped = steps.map((step) => step.id);
+    expect(nextUnseenStep(steps, [], skipped)).toBeNull();
+    expect(nextUnseenStep(steps, [])?.id).toBe(steps[0]!.id);
+  });
+
   it('parses stored markers tolerantly', () => {
     expect(parseSeenStepIds(null)).toEqual([]);
     expect(parseSeenStepIds('bukan json')).toEqual([]);

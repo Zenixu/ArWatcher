@@ -2,7 +2,7 @@
 
 import { Clapperboard, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { welcomeStorageKey } from '@/lib/tutorial/room-tutorial';
 
 type WelcomeCardProps = {
@@ -18,20 +18,22 @@ type WelcomeCardProps = {
 export function WelcomeCard({ userId, displayName }: WelcomeCardProps) {
   const storageKey = welcomeStorageKey(userId);
   const [dismissedNow, setDismissedNow] = useState(false);
-  const dismissedBefore = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener('storage', onChange);
-      return () => window.removeEventListener('storage', onChange);
-    },
-    () => {
-      try {
-        return window.localStorage.getItem(storageKey) === 'dismissed';
-      } catch {
-        return false;
-      }
-    },
-    () => true,
-  );
+  // Stable subscribe/snapshot: inline closures resubscribe on every render.
+  // Server snapshot is "dismissed" so SSR renders nothing; after hydration
+  // the client snapshot decides. A brand-new account has no marker, so the
+  // card always appears on its first dashboard visit.
+  const subscribe = useCallback((onChange: () => void) => {
+    window.addEventListener('storage', onChange);
+    return () => window.removeEventListener('storage', onChange);
+  }, []);
+  const getSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(storageKey) === 'dismissed';
+    } catch {
+      return false;
+    }
+  }, [storageKey]);
+  const dismissedBefore = useSyncExternalStore(subscribe, getSnapshot, () => true);
 
   if (dismissedBefore || dismissedNow) return null;
 

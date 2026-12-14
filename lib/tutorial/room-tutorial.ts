@@ -126,13 +126,22 @@ export function parseSeenStepIds(raw: string | null | undefined): string[] {
   }
 }
 
-/** Petunjuk berikutnya yang belum pernah ditampilkan, atau null bila habis. */
+/**
+ * Petunjuk berikutnya yang belum pernah ditampilkan, atau null bila habis.
+ *
+ * `skippedIds` adalah petunjuk yang dilewati hanya untuk sesi ini (mis.
+ * targetnya tidak ditemukan di layout saat ini). Petunjuk seperti itu TIDAK
+ * boleh ikut ditandai seen secara permanen: ia belum pernah tampil, jadi
+ * kunjungan berikutnya harus mencobanya lagi.
+ */
 export function nextUnseenStep(
   steps: readonly TutorialStep[],
   seenIds: readonly string[],
+  skippedIds: readonly string[] = [],
 ): TutorialStep | null {
   const seen = new Set(seenIds);
-  return steps.find((step) => !seen.has(step.id)) ?? null;
+  const skipped = new Set(skippedIds);
+  return steps.find((step) => !seen.has(step.id) && !skipped.has(step.id)) ?? null;
 }
 
 /** Menandai satu petunjuk sebagai sudah ditampilkan (tanpa duplikat). */
