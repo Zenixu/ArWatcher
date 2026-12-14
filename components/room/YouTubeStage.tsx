@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { buildYouTubeCaptionVars } from '@/lib/media/youtube-captions';
+import { buildYouTubeCaptionVars, captionModuleAction } from '@/lib/media/youtube-captions';
 import { extractYouTubeVideoId } from '@/lib/media/youtube-catalog';
 
 /**
@@ -71,6 +71,7 @@ type YtNamespace = {
       events: {
         onReady: () => void;
         onStateChange: (event: { data: number }) => void;
+        onApiChange: () => void;
         onError: () => void;
       };
     },
@@ -143,10 +144,15 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
 
     function applyCaptionsTo(player: YtPlayer, language: string) {
       try {
-        if (language) {
+        if (captionModuleAction(language) === 'load') {
           player.loadModule('captions');
           player.setOption('captions', 'track', { languageCode: language });
         } else {
+          // cc_load_policy: 0 follows the viewer's YouTube preference, so
+          // "off" must actively clear the track and unload the module.
+          // This only sticks once the module has loaded; onApiChange and
+          // first playback re-apply it (see below).
+          player.setOption('captions', 'track', {});
           player.unloadModule('captions');
         }
       } catch {
@@ -210,9 +216,21 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
                 }
                 if (propsRef.current.playing) player.playVideo();
               },
+              onApiChange: () => {
+                // The captions module loads after onReady (often only when
+                // playback starts), so an unload in onReady alone is a
+                // no-op and YouTube then shows captions per the viewer's
+                // account preference even though the picker says "CC off".
+                // Re-apply the picker state the moment the module exists.
+                if (cancelled) return;
+                applyCaptionsTo(player, propsRef.current.captionLang);
+              },
               onStateChange: (event) => {
                 stateRef.current = event.data;
                 if (event.data === YT_PLAYING) {
+                  // Belt and braces: captions can (re)appear when playback
+                  // starts; keep them off until the picker chooses a language.
+                  if (!propsRef.current.captionLang) applyCaptionsTo(player, '');
                   setHasStarted(true);
                   callbacksRef.current.onPlay();
                   callbacksRef.current.onPlaying();
@@ -255,6 +273,9 @@ export const YouTubeStage = forwardRef<YouTubeStageHandle, YouTubeStageProps>(
       if (currentVideoRef.current === videoId) return;
       currentVideoRef.current = videoId;
       player.loadVideoById({ videoId, startSeconds: 0 });
+      // A new video can re-enable captions from the viewer's preference;
+      // re-apply the picker state (onApiChange also fires for the new video).
+      applyCaptionsTo(player, propsRef.current.captionLang);
       if (propsRef.current.playing) player.playVideo();
     }, [videoId]);
     useEffect(() => {

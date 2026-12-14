@@ -30,6 +30,10 @@ const TARGET_RETRY_MS = 400;
 const TARGET_MAX_RETRIES = 5;
 /** Frames a shown target may vanish (panel closed) before the hint is skipped. */
 const TARGET_MISSING_MAX_FRAMES = 30;
+/** How often the watchdog re-checks a waiting tutorial that never fired. */
+const WATCHDOG_INTERVAL_MS = 1500;
+/** Minimum quiet time before the watchdog may retry showing a hint. */
+const WATCHDOG_QUIET_MS = 2500;
 const DIM_COLOR = 'rgba(4, 8, 18, 0.72)';
 
 /** First visible element carrying the given data-tour token, if any. */
@@ -74,6 +78,12 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
   const [phase, setPhase] = useState<Phase>('waiting');
   const [current, setCurrent] = useState<TutorialStep | null>(null);
   const seenRef = useRef<string[]>([]);
+  // Hints skipped only for this visit (target not found). Never persisted:
+  // a hint that never appeared must be retried on the next visit instead of
+  // being marked seen forever.
+  const skippedRef = useRef<string[]>([]);
+  const phaseRef = useRef<Phase>('waiting');
+  const lastAttemptRef = useRef(0);
   const timersRef = useRef<number[]>([]);
   const acknowledgeRef = useRef<HTMLButtonElement | null>(null);
   const blockedRef = useRef(blocked);
@@ -91,6 +101,10 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
   useEffect(() => {
     blockedRef.current = blocked;
   }, [blocked]);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   const persist = useCallback(() => {
     try {
@@ -111,11 +125,12 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
 
   const showNext = useCallback(
     (attempt: number) => {
+      lastAttemptRef.current = Date.now();
       if (blockedRef.current) {
         later(() => showNextRef.current(attempt), TARGET_RETRY_MS);
         return;
       }
-      const step = nextUnseenStep(steps, seenRef.current);
+      const step = nextUnseenStep(steps, seenRef.current, skippedRef.current);
       if (!step) {
         setCurrent(null);
         targetRef.current = null;
@@ -128,9 +143,10 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
           later(() => showNextRef.current(attempt + 1), TARGET_RETRY_MS);
           return;
         }
-        // Target never appeared (panel closed, layout variant): skip safely.
-        seenRef.current = markStepSeen(seenRef.current, step.id);
-        persist();
+        // Target never appeared (panel closed, layout variant): skip for
+        // this visit only. Do NOT persist a seen marker for a hint that
+        // never appeared, or the tutorial silently dies for this user.
+        skippedRef.current = markStepSeen(skippedRef.current, step.id);
         later(() => showNextRef.current(0), BETWEEN_HINTS_DELAY_MS);
         return;
       }
@@ -164,12 +180,25 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
         !fullyVisible && !reduceMotion ? 400 : 0,
       );
     },
-    [later, persist, steps],
+    [later, steps],
   );
 
   useEffect(() => {
     showNextRef.current = showNext;
   }, [showNext]);
+
+  // Watchdog: the first hint depends on a single timer. If that timer was
+  // cleared (remount race), the room was blocked for a long time, or the
+  // target only appeared late, a waiting tutorial re-checks periodically
+  // instead of silently never showing.
+  useEffect(() => {
+    const watchdog = window.setInterval(() => {
+      if (phaseRef.current !== 'waiting') return;
+      if (Date.now() - lastAttemptRef.current < WATCHDOG_QUIET_MS) return;
+      showNextRef.current(0);
+    }, WATCHDOG_INTERVAL_MS);
+    return () => window.clearInterval(watchdog);
+  }, []);
 
   // Load seen markers and schedule the first hint once the room UI settles.
   // Replay works by remounting this component (key change in RoomClient).
@@ -292,14 +321,15 @@ export function RoomTutorial({ role, userId, blocked }: RoomTutorialProps) {
       missingFramesRef.current += 1;
       if (missingFramesRef.current > TARGET_MISSING_MAX_FRAMES) {
         cancelAnimationFrame(frame);
-        seenRef.current = markStepSeen(seenRef.current, current.id);
-        persist();
+        // Vanished before being acknowledged: skip this visit only, do not
+        // persist seen for a hint the user may not have read.
+        skippedRef.current = markStepSeen(skippedRef.current, current.id);
         advanceAfterCurrent();
       }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, current, placeOverlay, persist, advanceAfterCurrent]);
+  }, [phase, current, placeOverlay, advanceAfterCurrent]);
 
   // Focus the acknowledge button so keyboard users land on the hint,
   // without the browser scrolling the page to it.
