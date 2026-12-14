@@ -34,7 +34,7 @@ const TARGET_MISSING_MAX_FRAMES = 30;
 const WATCHDOG_INTERVAL_MS = 1500;
 /** Minimum quiet time before the watchdog may retry showing a hint. */
 const WATCHDOG_QUIET_MS = 2500;
-const DIM_COLOR = 'rgba(4, 8, 18, 0.72)';
+const DIM_COLOR = 'rgba(4, 8, 18, 0.55)';
 
 /** First visible element carrying the given data-tour token, if any. */
 function findVisibleTarget(target: string): HTMLElement | null {

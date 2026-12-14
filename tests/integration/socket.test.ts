@@ -57,6 +57,23 @@ describe('Socket.io room sync & authorization integration', () => {
       signSocketToken({ userId: guestUser.id, email: guestUser.email, displayName: guestUser.displayName, sessionVersion: guestUser.sessionVersion }),
     ]);
 
+    // Own room per run: the seeded DEMK42 expires, and cleanup must not break this test.
+    const code = generateRoomCode();
+    const room = await prisma.room.create({
+      data: {
+        code,
+        hostId: hostUser.id,
+        mediaUrl: '/demo/sample.mp4',
+        mediaType: 'mp4',
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        members: {
+          create: [
+            { userId: hostUser.id, role: 'host' },
+            { userId: guestUser.id, role: 'guest' },
+          ],
+        },
+      },
+    });
     const hostSocket = await connectWithToken(hostToken);
     const guestSocket = await connectWithToken(guestToken);
 
@@ -68,8 +85,8 @@ describe('Socket.io room sync & authorization integration', () => {
         guestSocket.once('room:state', resolve),
       );
 
-      hostSocket.emit('room:join', { code: 'DEMK42' });
-      guestSocket.emit('room:join', { code: 'DEMK42' });
+      hostSocket.emit('room:join', { code });
+      guestSocket.emit('room:join', { code });
 
       await Promise.all([hostStatePromise, guestStatePromise]);
 
@@ -95,11 +112,12 @@ describe('Socket.io room sync & authorization integration', () => {
       expect(synced.positionSec).toBe(7.5);
       expect(deliveryMs).toBeLessThan(1000);
 
-      // Pause cleanly back to 0 so seeded demo room stays tidy.
+      // Pause cleanly back to 0 before the room is removed.
       hostSocket.emit('sync:action', { action: 'pause', positionSec: 0 });
     } finally {
       hostSocket.disconnect();
       guestSocket.disconnect();
+      await prisma.room.delete({ where: { id: room.id } });
     }
   });
 

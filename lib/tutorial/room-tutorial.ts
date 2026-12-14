@@ -41,7 +41,7 @@ export const HOST_TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'host-moment',
     target: 'moment',
     title: 'Tandai Momen',
-    body: 'Ada adegan penting? Tandai detiknya di panel Momen dan beri catatan. Semua momen bisa diekspor ke Markdown atau JSON buat dibagikan.',
+    body: 'Ada adegan penting? Tandai detiknya di panel Momen dan beri catatan. Semua peserta melihat daftar momen yang sama, dan host bisa langsung melompat ke detik itu.',
   },
   {
     id: 'host-chat',
@@ -80,7 +80,7 @@ export const GUEST_TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'guest-moment',
     target: 'moment',
     title: 'Tandai Momen',
-    body: 'Tandai adegan yang menurutmu penting di panel Momen. Momenmu tersimpan dan bisa diekspor ke Markdown atau JSON.',
+    body: 'Tandai adegan yang menurutmu penting di panel Momen. Momenmu tersimpan di room dan ikut terbaca saat room dibuka lagi sebagai arsip.',
   },
   {
     id: 'guest-queue',
