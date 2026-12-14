@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeTutorialPlacement,
   markAllStepsSeen,
   markStepSeen,
   nextUnseenStep,
   parseSeenStepIds,
+  tutorialCardWidth,
   tutorialStepsForRole,
   tutorialStorageKey,
   welcomeStorageKey,
@@ -83,5 +85,77 @@ describe('storage keys', () => {
   it('falls back to a shared key without a user id', () => {
     expect(tutorialStorageKey(null)).toContain('umum');
     expect(tutorialStorageKey('  ')).toContain('umum');
+  });
+});
+
+describe('computeTutorialPlacement', () => {
+  const cardHeight = 240;
+
+  it('fits the card inside a 320px phone viewport below the target', () => {
+    const placement = computeTutorialPlacement({
+      target: { left: 16, top: 64, width: 120, height: 44 },
+      cardHeight,
+      viewportWidth: 320,
+      viewportHeight: 640,
+    });
+    expect(placement.cardWidth).toBe(296);
+    expect(placement.side).toBe('below');
+    expect(placement.cardLeft).toBeGreaterThanOrEqual(12);
+    expect(placement.cardLeft + placement.cardWidth).toBeLessThanOrEqual(320 - 12);
+    expect(placement.cardTop + cardHeight).toBeLessThanOrEqual(640 - 12);
+  });
+
+  it('places the card above a bottom mobile nav target without covering it', () => {
+    // Chat tab in the bottom nav of a 390x844 phone.
+    const target = { left: 300, top: 780, width: 72, height: 56 };
+    const placement = computeTutorialPlacement({
+      target,
+      cardHeight,
+      viewportWidth: 390,
+      viewportHeight: 844,
+    });
+    expect(placement.side).toBe('above');
+    // Card bottom stays above the ring around the target.
+    expect(placement.cardTop + cardHeight).toBeLessThanOrEqual(target.top - 6 - 12);
+    expect(placement.cardLeft + placement.cardWidth).toBeLessThanOrEqual(390 - 12);
+  });
+
+  it('handles the large video player target on tablet and desktop', () => {
+    const viewports: Array<[number, number]> = [
+      [768, 1024],
+      [1280, 800],
+      [1920, 1080],
+    ];
+    for (const [viewportWidth, viewportHeight] of viewports) {
+      const placement = computeTutorialPlacement({
+        target: { left: 24, top: 120, width: viewportWidth - 380, height: 360 },
+        cardHeight,
+        viewportWidth,
+        viewportHeight,
+      });
+      expect(placement.cardWidth).toBe(340);
+      expect(placement.cardLeft).toBeGreaterThanOrEqual(12);
+      expect(placement.cardLeft + placement.cardWidth).toBeLessThanOrEqual(viewportWidth - 12);
+      expect(placement.cardTop).toBeGreaterThanOrEqual(12);
+      expect(placement.cardTop + cardHeight).toBeLessThanOrEqual(viewportHeight - 12);
+    }
+  });
+
+  it('clamps inside a short landscape phone viewport', () => {
+    const placement = computeTutorialPlacement({
+      target: { left: 600, top: 300, width: 90, height: 44 },
+      cardHeight,
+      viewportWidth: 740,
+      viewportHeight: 360,
+    });
+    expect(placement.cardTop).toBeGreaterThanOrEqual(12);
+    expect(placement.cardTop).toBeLessThanOrEqual(360 - cardHeight - 12);
+    expect(placement.cardLeft + placement.cardWidth).toBeLessThanOrEqual(740 - 12);
+  });
+
+  it('never returns a negative or overflowing width', () => {
+    expect(tutorialCardWidth(320)).toBe(296);
+    expect(tutorialCardWidth(430)).toBe(340);
+    expect(tutorialCardWidth(1920)).toBe(340);
   });
 });

@@ -62,7 +62,7 @@ export function WelcomeCard({ userId, displayName }: WelcomeCardProps) {
           <Clapperboard className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 pr-10">
-          <h2 className="text-lg font-extrabold tracking-tight">
+          <h2 className="text-lg font-extrabold tracking-tight break-words">
             Selamat datang di ArWatcher, {displayName.split(' ')[0]}.
           </h2>
           <p className="mt-1 max-w-[68ch] text-sm leading-relaxed text-[var(--text-secondary)]">

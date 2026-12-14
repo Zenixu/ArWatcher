@@ -147,3 +147,70 @@ export function markAllStepsSeen(
 ): string[] {
   return steps.reduce<string[]>((acc, step) => markStepSeen(acc, step.id), [...seenIds]);
 }
+
+/** Lebar maksimum kartu petunjuk; di layar sempit mengikuti viewport. */
+export const TUTORIAL_CARD_MAX_WIDTH = 340;
+/** Jarak minimum kartu/ring dari tepi viewport. */
+export const TUTORIAL_VIEWPORT_MARGIN = 12;
+/** Jarak antara ring sorotan dan kartu petunjuk. */
+export const TUTORIAL_CARD_GAP = 12;
+/** Ruang napas ring di sekeliling elemen target. */
+export const TUTORIAL_RING_PADDING = 6;
+
+export type TutorialRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+export type TutorialPlacement = {
+  cardWidth: number;
+  cardLeft: number;
+  cardTop: number;
+  /** Kartu diletakkan di bawah atau di atas target. */
+  side: 'below' | 'above';
+};
+
+/** Lebar kartu untuk lebar viewport tertentu (320px sampai layar lebar). */
+export function tutorialCardWidth(viewportWidth: number): number {
+  return Math.max(0, Math.min(TUTORIAL_CARD_MAX_WIDTH, viewportWidth - TUTORIAL_VIEWPORT_MARGIN * 2));
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+/**
+ * Posisi kartu petunjuk untuk target dan viewport tertentu.
+ *
+ * Kartu diletakkan di bawah target bila muat, kalau tidak di atasnya; bila
+ * dua-duanya sempit (target besar seperti pemutar, atau layar pendek),
+ * dipilih sisi dengan ruang lebih besar lalu posisi dijepit ke dalam
+ * viewport supaya kartu tidak pernah overflow dan sebisa mungkin tidak
+ * menutupi target. `cardHeight` adalah tinggi kartu terukur, bukan tebakan.
+ */
+export function computeTutorialPlacement(input: {
+  target: TutorialRect;
+  cardHeight: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}): TutorialPlacement {
+  const { target, cardHeight, viewportWidth, viewportHeight } = input;
+  const margin = TUTORIAL_VIEWPORT_MARGIN;
+  const gap = TUTORIAL_CARD_GAP;
+  const ringTop = target.top - TUTORIAL_RING_PADDING;
+  const ringBottom = target.top + target.height + TUTORIAL_RING_PADDING;
+
+  const cardWidth = tutorialCardWidth(viewportWidth);
+  const cardLeft = clamp(target.left, margin, viewportWidth - cardWidth - margin);
+
+  const spaceBelow = viewportHeight - margin - (ringBottom + gap);
+  const spaceAbove = ringTop - gap - margin;
+  const side: 'below' | 'above' =
+    spaceBelow >= cardHeight || spaceBelow >= spaceAbove ? 'below' : 'above';
+  const rawTop = side === 'below' ? ringBottom + gap : ringTop - gap - cardHeight;
+  const cardTop = clamp(rawTop, margin, viewportHeight - cardHeight - margin);
+
+  return { cardWidth, cardLeft, cardTop, side };
+}
