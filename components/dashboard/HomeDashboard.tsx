@@ -10,6 +10,7 @@ import { uploadLocalFile } from '@/lib/media/upload-client';
 import { CreateRoomForm } from './CreateRoomForm';
 import { HistoryList, type HistoryFilter, type RoomHistoryItem } from './HistoryList';
 import { PublicRoomGrid, type PublicRoomItem } from './PublicRoomGrid';
+import { WelcomeCard } from './WelcomeCard';
 
 export type { RoomHistoryItem } from './HistoryList';
 
@@ -351,6 +352,8 @@ export function HomeDashboard({ user, initialRooms }: HomeDashboardProps) {
             </p>
           )}
         </section>
+
+        {user && <WelcomeCard userId={user.userId} displayName={user.displayName} />}
 
         <div
           className="rise grid items-stretch gap-4 lg:grid-cols-2"

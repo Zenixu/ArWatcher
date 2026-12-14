@@ -411,6 +411,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     return (
       <div
         ref={containerRef}
+        data-tour="controls"
         onPointerMove={revealOverlayControls}
         onPointerDown={revealOverlayControls}
         onFocusCapture={revealOverlayControls}
