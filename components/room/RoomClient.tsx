@@ -15,6 +15,8 @@ import type { VideoPlayerHandle } from './VideoPlayer';
 import { RoomHeader } from './RoomHeader';
 import { RoomSidePanels } from './RoomSidePanels';
 import { RoomStage } from './RoomStage';
+import { RoomTutorial } from './RoomTutorial';
+import { tutorialStepsForRole, tutorialStorageKey } from '@/lib/tutorial/room-tutorial';
 import { useRoomSync } from './hooks/useRoomSync';
 import { useRoomSocket } from './hooks/useRoomSocket';
 
@@ -117,6 +119,7 @@ export function RoomClient({
   const [queueOpen, setQueueOpen] = useState(false);
   const [queueNotice, setQueueNotice] = useState<string | null>(null);
   const [seekNotice, setSeekNotice] = useState<{ id: number; positionSec: number } | null>(null);
+  const [tutorialResetNonce, setTutorialResetNonce] = useState(0);
 
   const readOnly = roomStatus === 'closed';
   // Title of the video currently on screen, shown under the player like a cinema card.
@@ -334,6 +337,25 @@ export function RoomClient({
     if (isHost || readOnly || allowRequests) return;
     setQueueNotice('Host menonaktifkan request tonton');
   }, [allowRequests, isHost, readOnly]);
+  /** Clears this user's tutorial markers for the current role and replays the hints. */
+  const replayTutorial = useCallback(() => {
+    try {
+      const key = tutorialStorageKey(currentUser.userId);
+      const roleIds = new Set(
+        tutorialStepsForRole(isHost ? 'host' : 'guest').map((step) => step.id),
+      );
+      const raw = window.localStorage.getItem(key);
+      const seen: unknown = raw ? JSON.parse(raw) : [];
+      const kept = Array.isArray(seen)
+        ? seen.filter((id): id is string => typeof id === 'string' && !roleIds.has(id))
+        : [];
+      window.localStorage.setItem(key, JSON.stringify(kept));
+    } catch {
+      // Storage unavailable: replay simply starts from current markers.
+    }
+    setTutorialResetNonce((nonce) => nonce + 1);
+  }, [currentUser.userId, isHost]);
+
   const renderSidePanels = (fill = false) => (
     <RoomSidePanels
       fill={fill}
@@ -380,6 +402,7 @@ export function RoomClient({
         onOpenQueue={openQueue}
         onToggleChat={() => (chatOpen ? setChatOpen(false) : openChat())}
         onCloseRoom={() => socketRef.current?.emit('room:close')}
+        onReplayTutorial={replayTutorial}
       />
 
       <main className="mx-auto max-w-[1600px] space-y-3 p-3 sm:p-4">
@@ -521,6 +544,15 @@ export function RoomClient({
             <button
               key={tab.id}
               type="button"
+              data-tour={
+                tab.id === 'chat'
+                  ? 'chat'
+                  : tab.id === 'queue'
+                    ? 'media queue'
+                    : tab.id === 'moments'
+                      ? 'moment'
+                      : undefined
+              }
               onClick={tab.action}
               aria-pressed={active}
               aria-label={
@@ -721,6 +753,14 @@ export function RoomClient({
             />
           </div>
         </div>
+      )}
+      {!readOnly && (
+        <RoomTutorial
+          key={tutorialResetNonce}
+          role={isHost ? 'host' : 'guest'}
+          userId={currentUser.userId}
+          blocked={settingsOpen || queueOpen || mobilePanel !== null || (chatOpen && !isDesktop)}
+        />
       )}
       {chatOpen && !isDesktop && (
         <>

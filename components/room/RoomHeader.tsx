@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   Check,
+  CircleHelp,
   Copy,
   Globe,
   ListVideo,
@@ -34,6 +35,7 @@ type RoomHeaderProps = {
   onOpenQueue: () => void;
   onToggleChat: () => void;
   onCloseRoom: () => void;
+  onReplayTutorial: () => void;
 };
 
 /**
@@ -59,6 +61,7 @@ export function RoomHeader({
   onOpenQueue,
   onToggleChat,
   onCloseRoom,
+  onReplayTutorial,
 }: RoomHeaderProps) {
   return (
 <header className="glass-strong sticky top-0 z-40 border-b border-[var(--line-subtle)]">
@@ -66,6 +69,7 @@ export function RoomHeader({
     <div className="flex min-w-0 items-center gap-3">
       <Link
         href="/dashboard"
+        data-tour={isHost ? undefined : 'leave'}
         aria-label="Kembali ke dashboard"
         className="btn-base btn-secondary h-11 w-11 shrink-0 px-0"
       >
@@ -73,7 +77,10 @@ export function RoomHeader({
       </Link>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mono text-sm font-bold tracking-[0.18em] text-white sm:text-base">
+          <span
+            data-tour="code"
+            className="mono text-sm font-bold tracking-[0.18em] text-white sm:text-base"
+          >
             {code}
           </span>
           <span className="chip">
@@ -133,6 +140,7 @@ export function RoomHeader({
       <button
         type="button"
         onClick={onOpenQueue}
+        data-tour="media queue"
         aria-label="Antrean Tonton"
         className="btn-base btn-secondary relative hidden h-11 w-11 px-0 md:inline-flex md:w-auto md:px-3"
       >
@@ -147,6 +155,7 @@ export function RoomHeader({
       <button
         type="button"
         onClick={onToggleChat}
+        data-tour="chat"
         aria-expanded={chatOpen}
         aria-label={
           unreadChat > 0 && !chatOpen
@@ -174,10 +183,22 @@ export function RoomHeader({
       >
         <UserRound className="h-4 w-4" aria-hidden="true" />
       </Link>
+      {!readOnly && (
+        <button
+          type="button"
+          onClick={onReplayTutorial}
+          aria-label="Putar ulang tutorial room"
+          title="Putar ulang tutorial"
+          className="btn-base btn-secondary h-11 w-11 px-0"
+        >
+          <CircleHelp className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {isHost && !readOnly && (
         <button
           type="button"
           onClick={onCloseRoom}
+          data-tour="leave"
           aria-label="Tutup Room"
           className="btn-base btn-danger h-11 w-11 px-0 sm:w-auto sm:px-3"
         >

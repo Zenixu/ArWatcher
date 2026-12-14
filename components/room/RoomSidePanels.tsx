@@ -101,6 +101,7 @@ export function RoomSidePanels({
       </div>
       <div
         id="momen"
+        data-tour="moment"
         className={`block scroll-mt-24 ${DESKTOP_RESET} ${fill ? 'lg:flex lg:min-h-0 lg:flex-1' : ''}`}
       >
         <MomentMarker
