@@ -12,6 +12,7 @@ import { Pause, Play } from 'lucide-react';
 // Decorative Three.js hero background, lazy-loaded so three.js stays
 // out of the first-load bundle and never blocks the hero content.
 const HeroScene = dynamic(() => import('@/components/marketing/HeroScene'), { ssr: false });
+const PlayRoomScene = dynamic(() => import('@/components/marketing/PlayRoomScene'), { ssr: false });
 
 const TOTAL_SEC = 1448; // 24:08
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I
@@ -401,6 +402,22 @@ export default function LandingPage() {
               </div>
             </motion.div>
           </div>
+        </section>
+        <section aria-label="Ruang 3D interaktif" className="mx-auto max-w-6xl px-4 pt-12 pb-4 sm:px-6">
+          <motion.div {...reveal} className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                Ruang nonton yang bisa diklik.
+              </h2>
+              <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                Diorama 3D ringan: nyalakan TV, atur lampu, dan biarkan hujan turun di jendela.
+                Bukan sekadar hiasan — coba langsung dari mouse atau layar sentuh.
+              </p>
+            </div>
+            <div className="panel-card rounded-xl border border-[var(--line-strong)] bg-[var(--bg-raised)] p-3 sm:p-4">
+              <PlayRoomScene />
+            </div>
+          </motion.div>
         </section>
         <section aria-label="Film dan room" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           <motion.div {...reveal}>
